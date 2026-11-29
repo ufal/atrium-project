@@ -1,10 +1,10 @@
 <tool id="atrium_translator" name="ATRIUM XML translator" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="24.0">
-    <description>translates the text inside ALTO pages and AMČR metadata records, keeping their structure</description>
+    <description>translates the fields of AMČR metadata records an XPath list names, keeping their structure; ALTO pages for research</description>
     <macros>
-        <!-- The release of ufal/atrium-translator whose batch image this wrapper runs: the first whose
-             entry point runs Galaxy's job script (v1.7.8-beta). -->
-        <token name="@TOOL_VERSION@">1.7.8-beta</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <!-- The release of ufal/atrium-translator whose batch image this wrapper runs: v2.0.0-beta, which
+             writes nothing into a record and returns one only when one is sent (atrium-project#84). -->
+        <token name="@TOOL_VERSION@">2.0.0-beta</token>
+        <token name="@VERSION_SUFFIX@">0</token>
         <xml name="languages">
             <option value="cs">Czech (cs)</option>
             <option value="en">English (en)</option>
@@ -69,15 +69,17 @@ python3 /app/main.py 'input/${stem}${suffix}'
     #end if
     #if $baseline:
         --document-json '$baseline'
+        --document-json-out record.json
     #end if
-    --document-json-out record.json
 &&
 ## One document per job, so each pattern matches one file. The log is named after the document's
 ## canonical id, which can be shorter than the file name.
 mv out/*_${target_lang}${suffix} '$translated' &&
 mv out/*_log.csv '$log' &&
-mv out/paradata/*_translator.json '$paradata' &&
-mv record.json '$record'
+mv out/paradata/*_translator.json '$paradata'
+#if $baseline:
+    && mv record.json '$record'
+#end if
     ]]></command>
     <configfiles>
         <configfile name="empty_config"><![CDATA[# No settings: the Galaxy tool passes them all on the command line.
@@ -157,11 +159,13 @@ mv record.json '$record'
         <data name="translated" format="xml" label="${tool.name} on ${on_string}: translated (${target_lang})"/>
         <data name="log" format="csv" label="${tool.name} on ${on_string}: translation log"/>
         <data name="paradata" format="json" label="${tool.name} on ${on_string}: paradata"/>
-        <data name="record" format="json" label="${tool.name} on ${on_string}: document record"/>
+        <data name="record" format="json" label="${tool.name} on ${on_string}: document record">
+            <filter>baseline</filter>
+        </data>
     </outputs>
     <tests>
         <!-- An AMČR metadata record, Czech to English, with the template field list and the bundled vocabulary. -->
-        <test expect_num_outputs="4">
+        <test expect_num_outputs="3">
             <param name="document" value="sample_amcr.xml" ftype="xml"/>
             <conditional name="mode">
                 <param name="kind" value="metadata"/>
@@ -186,16 +190,13 @@ mv record.json '$record'
             <output name="paradata" ftype="json">
                 <assert_contents>
                     <has_text text="&quot;program&quot;: &quot;translator&quot;"/>
-                </assert_contents>
-            </output>
-            <output name="record" ftype="json">
-                <assert_contents>
-                    <has_text text="translations"/>
+                    <has_text text="&quot;name&quot;: &quot;metadata-en&quot;"/>
+                    <not_has_text text="testovací popis"/>
                 </assert_contents>
             </output>
         </test>
         <!-- An ALTO page, language detected, the translation added beside the source text. -->
-        <test expect_num_outputs="4">
+        <test expect_num_outputs="3">
             <param name="document" value="sample.alto.xml" ftype="xml"/>
             <conditional name="mode">
                 <param name="kind" value="alto"/>
@@ -244,8 +245,8 @@ release @TOOL_VERSION@, with the LINDAT translation service (CUBBITT) of ÚFAL, 
 - *A metadata record*, such as an AMČR OAI-PMH record: the fields an XPath list names are translated.
   The list comes with the job; there is no default. AMČR's list comes from AMČR; the translator
   repository's ``amcr-fields.example.txt`` is a template of one, not that list.
-- *An ALTO page*, for example from OCR: every text line is translated, and the translated words are
-  spread back over the lines of each block.
+- *An ALTO page*, for research use (ALTO translation is not part of the AMČR pilot): every text line is
+  translated, and the translated words are spread back over the lines of each block.
 
 **Languages**
 
@@ -267,7 +268,9 @@ written as the vocabulary translates them. The bundled one holds the AMČR and T
   translation and a status (``ok``, ``rerun``, ``approx_alignment``, ``untranslated``,
   ``unsupported_lang``). Review the rows that are not ``ok``.
 - *Paradata* (JSON): the run's provenance, with the components and their licences.
-- *Document record* (JSON): the ATRIUM document record with the translation's blocks.
+- *Document record* (JSON), only when one was sent: handed back unchanged. Since record schema 2.0 the
+  translator writes nothing into a record; its paradata name the record-level job's ``metadata`` in and
+  ``metadata-en`` out, with the field list and no field text.
 
 **Network and licences**
 
@@ -279,7 +282,7 @@ fastText language-identification model is CC BY-NC 4.0; the paradata lists each 
     <citations>
         <citation type="bibtex">@software{atrium_translator,
   author = {Lutsai, Kateryna and Novák, David and Straňák, Pavel},
-  title = {{ATRIUM's XMLs translator: in-place translation of ALTO XMLs text contents and AMCR XMLs metadata fields}},
+  title = {{ATRIUM's XML translator: in-place translation of AMČR metadata records' fields, and of ALTO pages for research}},
   version = {@TOOL_VERSION@},
   year = {2026},
   url = {https://github.com/ufal/atrium-translator}

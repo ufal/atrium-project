@@ -81,6 +81,7 @@ the site's rounds, the publishing setup and the repository review of July 2026.
 | Document                                                                         | What it answers                                                                        |
 |----------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [fixtures/e2e/README.md](fixtures/e2e/README.md)                                 | the fixtures of the end-to-end lanes                                                   |
+| [fixtures/chain/README.md](fixtures/chain/README.md)                             | one document through four tools at their `v2.0.0-beta` code, with each step's paradata |
 | [galaxy/README.md](galaxy/README.md)                                             | the Galaxy wrappers handed to DARIAH; further Galaxy work is parked                    |
 | `galaxy/tools/atrium_*/README.md`                                                | one per wrapped tool                                                                   |
 | [galaxy/workflows/atrium_ufal/README.md](galaxy/workflows/atrium_ufal/README.md) | the Galaxy workflows, and their [changelog](galaxy/workflows/atrium_ufal/CHANGELOG.md) |

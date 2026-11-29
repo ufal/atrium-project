@@ -313,7 +313,7 @@ and the image installs both files.
 ### Translation back-ends beyond CUBBITT
 
 **What it is.** The translator chooses its engine through a registry (`processors/backend.py`), so
-the same pipeline — ALTO reconstruction, vocabulary protection, the record — can run against a
+the same pipeline — vocabulary protection, the in-place rewrite of the XML — can run against a
 different model.
 
 **Where ATRIUM uses it.**

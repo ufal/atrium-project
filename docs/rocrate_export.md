@@ -369,7 +369,7 @@ the TEITOK file:
   "@id": "urn:uuid:9c8b7a6d-5e4f-4321-9abc-def012345678",
   "@type": "CreateAction",
   "name": "atrium-nlp-enrich run 260724-101500",
-  "instrument": { "@id": "https://github.com/ufal/atrium-nlp-enrich/releases/tag/v1.4.0" },
+  "instrument": { "@id": "https://github.com/ufal/atrium-nlp-enrich/releases/tag/v2.0.0-beta" },
   "object": [ { "@id": "#atrium/document-json@eeeeeeeeeeeeeeee" } ],
   "result": [ { "@id": "#atrium/document-json@aaaaaaaaaaaaaaaa" }, { "@id": "#atr/teitok-xml@ffffffffffffffff" } ],
   "startTime": "2026-07-24T10:15:00+00:00",

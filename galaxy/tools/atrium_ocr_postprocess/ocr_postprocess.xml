@@ -71,7 +71,8 @@
             <output name="record" ftype="json">
                 <assert_contents>
                     <has_text text="&quot;doc_id&quot;: &quot;CTX000000003&quot;"/>
-                    <has_text text="&quot;engine&quot;: &quot;alto-tools&quot;"/>
+                    <has_text text="&quot;schema_version&quot;: &quot;2.0&quot;"/>
+                    <has_text text="&quot;origin&quot;: &quot;legacy&quot;"/>
                 </assert_contents>
             </output>
             <output name="paradata" ftype="json">

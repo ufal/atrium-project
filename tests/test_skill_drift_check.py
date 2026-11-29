@@ -52,3 +52,13 @@ def test_experiment_scripts_a_readme_names_are_not_runtime():
     """page-classification's README names `result/stats/unused.sh`; a port must not need it."""
     assert not sdc._is_runtime_path("result/stats/unused.sh")
     assert sdc._is_runtime_path("scripts/server.sh")
+
+
+def test_the_dockerfile_is_compared():
+    """The skill branch carries the default branch's Dockerfile unchanged (2026-11-28)."""
+    assert not sdc.allowlisted("Dockerfile")
+    assert sdc.allowlisted("README.md") and sdc.allowlisted("docker-compose.yaml")
+
+
+def test_no_documented_divergence_hides_a_service_module():
+    assert not [key for key in sdc.DOCUMENTED_DIVERGENCES if key[1].endswith(".py")]

@@ -4309,3 +4309,58 @@ candidates are six `.3` releases carrying #6's step 1.
   #84 summary with the `doc-schema-v2` question to motyc, and the digital-convert#9 close (drafted, not posted).
   Snapshot: `digests/project_state_2811.md`.
 * Logs only; not pushed.
+
+## 2026-11-29 — #10 / #84: the check after v2.0.0-beta (`v2-beta-post`)
+
+* **Since 11-28:** both E2E lanes and Hub Self-Check green on the release images (`c8901b8`); the chain sample re-run
+  at the tags; #84 comment 8 (the tag question to motyc, 14:16) and digital-convert#9's decisions (14:09) posted. No
+  reply since; the issue exports are current.
+* **Asked (K4TEL, 11-28):** no crucial code or doc problem left in the hub and the tools; the pages checked; the
+  command lines aligned with the services on record 2.0 and paradata 3.0 (page-classification: the ensemble by
+  default); the `agent-skill` branches aligned with `test`; the Galaxy wrappers refreshed. Delivered as one zip per
+  branch: `v2-beta-post` (the hub and the six tools, into `test`), `agent-skill-v2-beta` (six, into `agent-skill`),
+  `gh-pages` (six).
+* **Hub:**
+  * Skill tooling: `skill_ify.py` trims `requirements-test.txt` at any depth and `decisions/`, keeps
+    `service/frontend/` as a skill-only overlay only where `test` has none, seeds the closure from the Dockerfile's
+    `ENTRYPOINT`/`CMD`, and lists the skill-only files that are no overlay as deletions; `skill_drift_check.py` no
+    longer allowlists the `Dockerfile`, drops the translator's `service/api.py` divergence and re-dates the runbook
+    entries. Tests for each rule.
+  * Cards: `_generators/` draws the contract's route (digital-convert, the ATR beside page-classification,
+    ocr-postprocess, nlp-enrich, keyword-extract; the translator apart, record-level), a release chip and 2.0
+    taglines, and points the footer at each tool's `README.md`; `PAGES_SETUP.md` follows.
+  * Docs: `status.md` and `pilot.md` with 2.0.0-beta released; `agent-skills.md`, the decision entry and strategy
+    §12.2 after the sync; the caller template pinned by commit, with digital-convert's row; `external-tools.md`,
+    `repository-map.md`, `rocrate_export.md`, `INDEX.md`.
+  * Galaxy: wrappers, macros and data managers on `2.0.0-beta+galaxy0`; digital-convert's wrapper writes the docproc;
+    the translator's needs the XPath list and returns a record only when sent one; the born-digital workflow builds
+    its records through ocr-postprocess (workflows 0.4.0). Four test assertions that named record-1.x content or a
+    stand-in's output corrected (ocr-postprocess, nlp-enrich, keyword-extract's record sample, now a 2.0 record);
+    keyword extraction's job fails with a failed document, and its per-page switch passes `--no-per-page`.
+* **Tools:** the per-tool entries; in short, one fail-fast per document on both entry points, `config` settings only,
+  `parameters` under the same keys, every parity test comparing paradata. page-classification's command line runs the
+  ensemble by default; digital-convert's README gives the office rule of 3(b).
+* **Skill branches:** derived from the `v2-beta-post` trees with the fixed `skill_ify.py`; the translator's client
+  fixed (the `limits_applied.json` part overwrote the record; the record's bytes kept as returned; `--paradata-out`),
+  page-classification's client and description no longer call it a first or routing stage. 6/6 aligned, steps 1–4b of
+  `skill-validate` replayed on each.
+* **Verified:** hub 819 passed, 42 skipped; `docs_check`, `runbook_check` (6/6), workflow lint, `mkdocs build
+  --strict`; `planemo lint` clean, `workflow_lint --iwc` but the ToolShed lookup (blocked here); the wrapper tests of
+  five tools replayed against their command lines (translator and nlp-enrich on live LINDAT), page-classification's
+  and line quality's checked statically (weights, GPU). Tools as CI runs them (`-m "not slow" --cov`):
+  digital-convert 1051 passed, 74.1 %; ocr-postprocess 2375, 78.7 %; page-classification 1038, 72.9 %; nlp-enrich
+  1095, 83.6 %; translator 1182, 85.7 %; keyword-extract 1089, 77.0 %; every floor met; ruff 0.15.18 check and format
+  clean in all six. Cards rendered with Playwright (desktop and phone: no console error, no horizontal scroll).
+* **Open:** motyc's answer on the tag. Left, documented: the translator's run counters in `config` (needs a shared
+  `atrium_paradata.py` change), its image's ALTO default command, nlp-enrich's `--strict-empty` off on the command
+  line, ocr-postprocess's request limits service-only, the parked `/describe`, the tag-push triggers (#40), LINDAT's
+  terms (#78). No release; a `v2.0.1-beta` to be proposed after the merges.
+* **Pushed (11-29):** #96 here; into `test` ufal/atrium-digital-convert#19, ufal/atrium-ocr-postprocess#20,
+  ufal/atrium-page-classification#80, ufal/atrium-nlp-enrich#51, ufal/atrium-keyword-extract#11,
+  ufal/atrium-translator#68; into `agent-skill` ufal/atrium-digital-convert#20, ufal/atrium-ocr-postprocess#21,
+  ufal/atrium-page-classification#81, ufal/atrium-nlp-enrich#52, ufal/atrium-keyword-extract#12,
+  ufal/atrium-translator#69, each with a follow-up commit for the deletions the first one missed (ocr-postprocess's
+  also restores 12 sample files); the six cards deployed (09:37–09:41). CI on the first commits: green, but
+  ufal/atrium-digital-convert#19's `build / test`, which failed on an Ubuntu mirror outage (`python3-uno`) before any
+  test ran and was re-run. Merge order: the six tool PRs, the six skill PRs, then #96; then both E2E lanes on the
+  `:test` images.

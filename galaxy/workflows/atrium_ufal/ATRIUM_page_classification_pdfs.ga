@@ -17,7 +17,7 @@
     "format-version": "0.1",
     "license": "MIT",
     "name": "ATRIUM page classification (PDF documents)",
-    "release": "0.3.0",
+    "release": "0.4.0",
     "report": {
         "markdown": "\n# Workflow Execution Report\n\n## Workflow Inputs\n```galaxy\ninvocation_inputs()\n```\n\n## Workflow Outputs\n```galaxy\ninvocation_outputs()\n```\n\n## Workflow\n```galaxy\nworkflow_display()\n```\n"
     },
@@ -99,7 +99,7 @@
             },
             "tool_id": "atrium_page_classification",
             "tool_state": "{\"input\": {\"kind\": \"pdf\", \"__current_case__\": 1, \"pdf\": {\"__class__\": \"ConnectedValue\"}, \"page_selection\": \"\", \"baseline\": null}, \"model\": {\"mode\": \"single\", \"__current_case__\": 0, \"revision\": \"v4.4\"}, \"models\": {\"source\": \"download\", \"__current_case__\": 0}, \"top_n\": \"3\", \"raw\": false, \"write_record\": true, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
-            "tool_version": "1.12.3-beta+galaxy0",
+            "tool_version": "2.0.0-beta+galaxy0",
             "type": "tool",
             "uuid": "cb42c949-3295-517f-9ae8-1409ec6cbf88",
             "when": null,

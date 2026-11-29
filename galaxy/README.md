@@ -1,8 +1,8 @@
 # ATRIUM tools in Galaxy
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. The wrappers run
-the released 1.x batch images, which predate release 2.0.0-beta, and they are not the pilot's route: in the AMČR
-pilot, AMČR's own pipeline calls the services.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
+2026-11-28/29 to the `2.0.0-beta` batch images (record schema 2.0, paradata 3.0; atrium-project#84), with no new tool or
+workflow. The wrappers are not the pilot's route: in the AMČR pilot, AMČR's own pipeline calls the services.
 
 Galaxy tool wrappers, data managers and workflows for the six ATRIUM tools of ÚFAL
 ([#66](https://github.com/ufal/atrium-project/issues/66)). The layout is that of
@@ -13,11 +13,11 @@ is the sandbox for external users; the production chain stays Temporal-based.
 ```text
 galaxy/
 ├── tools/atrium_page_classification/        page images or a PDF → page categories (CPU)
-├── tools/atrium_translator/                 ALTO pages, XML records → translated XML (CPU, LINDAT)
+├── tools/atrium_translator/                 XML records (+ ALTO pages, research) → translated XML (CPU, LINDAT)
 ├── tools/atrium_ocr_postprocess/            OCR output → line table, page texts (CPU); line quality (GPU)
 ├── tools/atrium_nlp_enrich/                 line table (+ ALTO) → CoNLL-U, entities, TEITOK (CPU, LINDAT)
 ├── tools/atrium_keyword_extract/            CoNLL-U, TEITOK, records, text → keywords (CPU)
-├── tools/atrium_digital_convert/            PDF, DOCX, XLSX → document record, Markdown (CPU)
+├── tools/atrium_digital_convert/            PDF, DOCX, XLSX → docproc layout, Markdown (CPU)
 ├── data_managers/data_manager_atrium_page_models/   stages the page classifier's models
 ├── data_managers/data_manager_atrium_hf_models/     stages KeyBERT's and the line classifier's models
 └── workflows/atrium_ufal/                   six .ga workflows, their -tests.yml, README, CHANGELOG
@@ -30,20 +30,20 @@ absolute path, so it runs under Docker (`docker run IMAGE /bin/sh tool_script.sh
 that script as given) and where the destination replaces the image's command (Kubernetes). No job writes into the
 image: every path is in the job directory, so any user id works.
 
-| Tool id                      | Image                                                    | Inputs → outputs                                                                          | Network                         | Compute |
-|------------------------------|----------------------------------------------------------|-------------------------------------------------------------------------------------------|---------------------------------|---------|
-| `atrium_page_classification` | `ghcr.io/ufal/atrium-page-classification:1.12.3-beta`    | page images or a PDF → Top-N table, votes, paradata, record(s), pages to route            | Hugging Face Hub, unless staged | CPU     |
-| `atrium_translator`          | `ghcr.io/ufal/atrium-translator:1.7.8-beta`              | an ALTO page, or an XML record + its XPath list → translated XML, log, paradata, record   | LINDAT translation and UDPipe   | CPU     |
-| `atrium_ocr_postprocess`     | `ghcr.io/ufal/atrium-ocr-postprocess:1.15.4-beta`        | ALTO, OCR JSON or a text-bearing file → line table, page texts, ALTO pages, stats, record | none                            | CPU     |
-| `atrium_ocr_line_quality`    | `ghcr.io/ufal/atrium-ocr-postprocess:1.15.4-beta`        | the same → lines with Clear/Noisy/Trash/Non-text/Empty, categories per page               | Hugging Face Hub, unless staged | **GPU** |
-| `atrium_nlp_enrich`          | `ghcr.io/ufal/atrium-nlp-enrich:1.3.4-beta`              | a line table (+ ALTO) → CoNLL-U, tokens, entities, TEITOK, record                         | LINDAT UDPipe and NameTag       | CPU     |
-| `atrium_keyword_extract`     | `ghcr.io/ufal/atrium-keyword-extract:1.6.5-beta`         | many documents per job → keyword table, per document and page, records                    | KeyBERT only, unless staged     | CPU     |
-| `atrium_digital_convert`     | `ghcr.io/ufal/atrium-digital-convert-digital:1.4.5-beta` | a PDF, DOCX or XLSX → record (pages needing OCR flagged), Markdown                        | none                            | CPU     |
+| Tool id                      | Image                                                    | Inputs → outputs                                                                                                             | Network                         | Compute |
+|------------------------------|----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|---------------------------------|---------|
+| `atrium_page_classification` | `ghcr.io/ufal/atrium-page-classification:2.0.0-beta`     | page images or a PDF → Top-N table, votes, paradata, record(s), pages to route                                               | Hugging Face Hub, unless staged | CPU     |
+| `atrium_translator`          | `ghcr.io/ufal/atrium-translator:2.0.0-beta`              | an XML record + its XPath list (or an ALTO page, research) → translated XML, log, paradata; the record only when one is sent | LINDAT translation and UDPipe   | CPU     |
+| `atrium_ocr_postprocess`     | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.0-beta`         | ALTO, OCR JSON or a text-bearing file → line table, page texts, ALTO pages, stats, record                                    | none                            | CPU     |
+| `atrium_ocr_line_quality`    | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.0-beta`         | the same → lines with Clear/Noisy/Trash/Non-text/Empty, categories per page                                                  | Hugging Face Hub, unless staged | **GPU** |
+| `atrium_nlp_enrich`          | `ghcr.io/ufal/atrium-nlp-enrich:2.0.0-beta`              | a line table (+ ALTO) → CoNLL-U, tokens, entities, TEITOK, record                                                            | LINDAT UDPipe and NameTag       | CPU     |
+| `atrium_keyword_extract`     | `ghcr.io/ufal/atrium-keyword-extract:2.0.0-beta`         | many documents per job → keyword table, per document and page, records                                                       | KeyBERT only, unless staged     | CPU     |
+| `atrium_digital_convert`     | `ghcr.io/ufal/atrium-digital-convert-digital:2.0.0-beta` | a PDF, DOCX or XLSX → docproc (a route for every page), Markdown                                                             | none                            | CPU     |
 
-| Data manager                      | Image                                                 | Stages                                                                                                                | Table                |
-|-----------------------------------|-------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|----------------------|
-| `data_manager_atrium_page_models` | `ghcr.io/ufal/atrium-page-classification:1.12.3-beta` | the five revisions of `ufal/vit-historical-page` (about 2.5 GB)                                                       | `atrium_page_models` |
-| `data_manager_atrium_hf_models`   | `ghcr.io/ufal/atrium-keyword-extract:1.6.5-beta`      | `paraphrase-multilingual-MiniLM-L12-v2` (KeyBERT, 0.5 GB); `Qwen/Qwen2.5-0.5B` (line quality, 1 GB), pinned revisions | `atrium_hf_models`   |
+| Data manager                      | Image                                                | Stages                                                                                                                | Table                |
+|-----------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|----------------------|
+| `data_manager_atrium_page_models` | `ghcr.io/ufal/atrium-page-classification:2.0.0-beta` | the five revisions of `ufal/vit-historical-page` (about 2.5 GB)                                                       | `atrium_page_models` |
+| `data_manager_atrium_hf_models`   | `ghcr.io/ufal/atrium-keyword-extract:2.0.0-beta`     | `paraphrase-multilingual-MiniLM-L12-v2` (KeyBERT, 0.5 GB); `Qwen/Qwen2.5-0.5B` (line quality, 1 GB), pinned revisions | `atrium_hf_models`   |
 
 Each tool folder has a README with its inputs, parameters, outputs, tests and licences. The workflows:
 [workflows/atrium_ufal/README.md](workflows/atrium_ufal/README.md).
@@ -107,6 +107,17 @@ config files rendered from the wrapper, `/bin/sh tool_script.sh` in a job direct
 the tools' released code at `/app` (read-only), with Galaxy's own output assertions; NLP enrichment against a
 stand-in for LINDAT. Not run here: the images themselves (ghcr.io's blobs are blocked in our build container), the
 Hugging Face downloads, KeyBERT and the GPU tool. The first `planemo test` with the images is the instance's.
+
+**Checked for the 2.0.0-beta refresh (2026-11-29).** `planemo lint` passes for every tool and data manager, and
+`planemo workflow_lint --iwc` but for the same ToolShed lookup. The tests of five tools were replayed against the
+2.0 command lines (the release plus atrium-project#84's alignment after it), with each test's output assertions:
+digital-convert, translator (live LINDAT), ocr-postprocess, nlp-enrich (live UDPipe and NameTag) and
+keyword-extract. Four assertions still named record-1.x content or a stand-in's output and were corrected: the
+record's `engine` (ocr-postprocess), `nlp-enrich` in the record and one CoNLL-U sentence that UDPipe itself splits
+otherwise (nlp-enrich), and keyword-extract's record sample, now a 2.0 record built from digital-convert's docproc.
+keyword-extract's job now fails when any document fails, as its command line does since 2.0 (fail-fast), and its
+*Also per page* switch passes `--no-per-page` when off. Not replayed: page-classification (the five models' weights)
+and line quality (GPU); their flags and output names were checked against the code.
 
 ## Moving to a new release
 

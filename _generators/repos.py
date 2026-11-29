@@ -6,15 +6,22 @@ own badge block, default branches from the repo metadata (first read 2026-09-18;
 re-read 2026-10-07 for the repositories of the 1 October split; the digital-convert and
 keyword-extract titles 2026-10-22, the nlp-enrich, page-classification and translator titles
 2026-10-25, after their READMEs moved to the #79 skeleton; all six titles and roles 2026-11-21, after
-the documentation round for the AMČR pilot's route). The
+the documentation round for the AMČR pilot's route; the taglines 2026-11-28, after release
+2.0.0-beta, from each README's lead, since the GitHub descriptions lag it). The
 Python chip follows the version the images and CI use; a README badge that lags it is a
 finding for that repository, not a reason to publish the old value.
 
-`docs_path` is where the card's "Documentation" button lands, relative to HUB_SITE: the
-tool's workflow page, which links the tool's own documentation. Since atrium-project#79
+`docs_path` is the tool's workflow page on the hub site (the card's "In the ATRIUM workflow"
+button); the card's "Documentation" button opens the repository's own README. Since atrium-project#79
 (2026-10-25) a tool's guides and references live in its repository, so the hub keeps no
 tool sections. The "SSH OMP" chip links the tool's SSH Open Marketplace record (#4).
+
+`release` is the tool's current release (a chip linking its GitHub release). `lane` is
+`chain` (the AMČR pilot's route, drawn in `stage` order) or `record` (a record-level job, drawn
+apart: the translator); `beside_atr` draws a stage beside the ATR rather than after it.
 """
+
+RELEASE = "v2.0.0-beta"
 
 HUB = "atrium-project"
 HUB_SITE = "https://ufal.github.io/atrium-project"
@@ -32,8 +39,10 @@ REPOS = [
         "default_branch": "main",
         "title": "Born-digital documents into docproc layout",
         "subtitle": "PDF · DOCX · ODT · ODS · XLSX · RTF · DOC · XLS → docproc, a verdict per page",
-        "tagline": "Digital-born documents transformed into JSON records, and page content information "
-        "for the pages that still need OCR.",
+        "release": RELEASE,
+        "lane": "chain",
+        "tagline": "Reads the text of born-digital PDFs and office files into the docproc layout, with a "
+        "verdict for every page; a page without usable text sends the whole document to the ATR.",
         "role": "The first step. Reads the text layer, gives every page a verdict; a page that needs it sends the document to the ATR.",
         "chips": [
             ("python", "3.11+", "https://www.python.org/downloads/", "py"),
@@ -56,13 +65,16 @@ REPOS = [
         "default_branch": "vit",
         "title": "Scanned archive pages sorted into eleven page types",
         "subtitle": "what each page holds, beside the ATR",
-        "tagline": "Classification of historical page images using ViT and CNN — decides which "
-        "downstream pipeline each page is worth sending to.",
+        "release": RELEASE,
+        "lane": "chain",
+        "beside_atr": True,
+        "tagline": "Classifies historical page images with ViT and CNN models into eleven page types, "
+        "beside the ATR; the categories describe the pages and route nothing.",
         "role": "Page types. Classifies the pages that go to the ATR; the categories join the record's pages.",
         "chips": [
             ("python", "3.11", "https://www.python.org/downloads/", "py"),
             ("🤗 HF", "vit-historical-page", "https://huggingface.co/ufal/vit-historical-page", "hf"),
-            ("dataset", "LINDAT", "http://hdl.handle.net/20.500.12800/1-6184", "data"),
+            ("dataset", "LINDAT", "https://hdl.handle.net/20.500.12800/1-6184", "data"),
             ("SSH OMP", "RER7Fw", "https://marketplace.sshopencloud.eu/tool-or-service/RER7Fw", "sshomp"),
             ("license", "MIT", "https://opensource.org/license/mit/", "lic"),
             ("funded by", "ATRIUM", "https://atrium-research.eu/", "atr"),
@@ -76,16 +88,18 @@ REPOS = [
         "default_branch": "master",
         "title": "The document record, with every text line sorted into five quality categories",
         "subtitle": "docproc → the record · language · quality",
-        "tagline": "Post-processing of OCR output — ALTO XML, and also PAGE XML, hOCR, PDF, office and "
-        "text files — into extracted text and a scored line-quality table, plus per-page ALTO.",
+        "release": RELEASE,
+        "lane": "chain",
+        "tagline": "Builds the document record from the docproc layout and scores every text line by "
+        "language and quality; research batches also read ALTO and other OCR output.",
         "role": "The record builder. Builds the record from docproc and scores every line; research "
         "batches over ALTO and other OCR output.",
         "chips": [
             ("python", "3.11", "https://www.python.org/downloads/", "py"),
             ("🤗 HF", "fasttext-langID", "https://huggingface.co/facebook/fasttext-language-identification", "hf"),
             ("🤗 HF", "Qwen2.5-0.5B", "https://huggingface.co/Qwen/Qwen2.5-0.5B", "hf"),
-            ("vendored", "alto-tools", "https://github.com/cneud/alto-tools", "dep"),
             ("SSH OMP", "YParYU", "https://marketplace.sshopencloud.eu/tool-or-service/YParYU", "sshomp"),
+            ("research", "alto-tools", "https://github.com/cneud/alto-tools", "dep"),
             ("license", "MIT", "https://opensource.org/license/mit/", "lic"),
             ("funded by", "ATRIUM", "https://atrium-research.eu/", "atr"),
         ],
@@ -98,8 +112,10 @@ REPOS = [
         "default_branch": "master",
         "title": "Lemmas, syntax and named entities of text lines, as TEITOK",
         "subtitle": "UDPipe · NameTag · TEITOK",
-        "tagline": "NLP enrichment of text lines from ALTO XML — morphology, named entities and "
-        "TEITOK XML with bounding boxes preserved.",
+        "release": RELEASE,
+        "lane": "chain",
+        "tagline": "Adds lemmas, morphology, syntax and named entities to the record's text lines, and "
+        "writes TEITOK XML with each line's box.",
         "role": "Morphosyntax and named entities. Reads the record, adds its linguistic layer, writes TEITOK.",
         "chips": [
             ("python", "3.11", "https://www.python.org/downloads/", "py"),
@@ -118,6 +134,8 @@ REPOS = [
         "default_branch": "master",
         "title": "Keywords of archival documents, statistical and vocabulary-controlled",
         "subtitle": "KeyBERT · YAKE · KER · AMČR and TEATER",
+        "release": RELEASE,
+        "lane": "chain",
         "tagline": "Extraction of statistical and vocabulary-controlled keywords from text-containing "
         "documents, with the method and score of every keyword.",
         "role": "Keywords of both kinds, kept apart. Reads the record after nlp-enrich.",
@@ -136,10 +154,12 @@ REPOS = [
         "docs_path": "workflows/translator/",
         "stage": 6,
         "default_branch": "master",
-        "title": "XML documents translated in place, AMČR metadata records and ALTO pages",
+        "title": "AMČR metadata records translated into English in place",
         "subtitle": "metadata → metadata-en, in place",
-        "tagline": "In-place translation of XML (ALTO/AMCR) files into English, preserving every "
-        "tag, namespace and coordinate.",
+        "release": RELEASE,
+        "lane": "record",
+        "tagline": "Translates the fields of an AMČR metadata record that AMČR lists with each job into "
+        "English, keeping every tag and namespace; ALTO pages for research only.",
         "role": "A record-level job. Turns an archived record's metadata into English; ALTO for research.",
         "chips": [
             ("python", "3.11", "https://www.python.org/downloads/", "py"),

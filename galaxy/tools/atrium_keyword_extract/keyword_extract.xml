@@ -2,8 +2,8 @@
     <description>finds the keywords of documents and their pages with KeyBERT, YAKE or lemma frequency</description>
     <macros>
         <!-- The release of ufal/atrium-keyword-extract whose batch image this wrapper runs: the first
-             whose entry point runs Galaxy's job script (v1.6.5-beta). -->
-        <token name="@TOOL_VERSION@">1.6.5-beta</token>
+             whose entry point runs Galaxy's job script, refreshed to v2.0.0-beta (record 2.0, atrium-project#84). -->
+        <token name="@TOOL_VERSION@">2.0.0-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
         <!-- KeyBERT's sentence-embedding model, as the atrium_hf_models table names it. -->
         <token name="@KEYBERT_MODEL@">sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</token>
@@ -47,8 +47,9 @@ mkdir -p input baselines out/docs out/pages out/records out/paradata "\$TMPDIR" 
     ln -s '$record' 'baselines/${name}.document.json' &&
 #end for
 
-## Failed documents are reported on stderr and skipped, and the run still exits 0: the job fails
-## only when no document at all could be read.
+## A document that cannot be read, or yields no keywords, is reported on stderr and gets no output; the
+## run then exits non-zero and the job fails (fail-fast, as the command line and the service since
+## v2.0.0-beta). A run where every document was read but none yielded keywords fails too.
 python3 /app/keywords.py
     -i input
     -o out/keywords.csv
@@ -75,7 +76,7 @@ python3 /app/keywords.py
     > keywords.log;
 status=\$?;
 cat keywords.log;
-[ "\$status" -eq 0 ] || exit "\$status";
+[ "\$status" -eq 0 ] || { echo 'A document failed: see the messages above. Nothing is kept.' >&2; exit "\$status"; };
 grep -q 'Done\. [1-9][0-9]*/' keywords.log || { echo 'No document yielded keywords: see the messages above.' >&2; exit 1; };
 mv out/keywords.csv '$keywords' &&
 mv out/paradata/*_keyword-extract.json '$paradata'
@@ -123,7 +124,7 @@ mv out/paradata/*_keyword-extract.json '$paradata'
             <option value="pl">Polish</option>
             <option value="sk">Slovak</option>
         </param>
-        <param name="per_page" type="boolean" truevalue="--per-page" falsevalue="" checked="false" label="Also per page"
+        <param name="per_page" type="boolean" truevalue="--per-page" falsevalue="--no-per-page" checked="false" label="Also per page"
             help="For inputs that have pages: TEITOK, records, line tables, text with form feeds. CoNLL-U has none."/>
         <param name="baselines" type="data" format="json" multiple="true" optional="true" label="Document records to add to"
             help="ATRIUM document records from an earlier stage, matched to the documents by name; the keywords are added to them. Not needed when the documents are records themselves."/>
@@ -178,7 +179,8 @@ mv out/paradata/*_keyword-extract.json '$paradata'
                 </assert_contents>
             </output>
         </test>
-        <!-- YAKE on a TEITOK file and on a record of ATRIUM born-digital conversion, per page too. -->
+        <!-- YAKE on a TEITOK file and on a born-digital record (digital-convert's docproc, built by
+             ocr-postprocess; record schema 2.0), per page too. -->
         <test expect_num_outputs="5">
             <param name="documents">
                 <collection type="list">
@@ -200,7 +202,7 @@ mv out/paradata/*_keyword-extract.json '$paradata'
                 <element name="rich" ftype="json">
                     <assert_contents>
                         <has_text text="&quot;method&quot;: &quot;yake&quot;"/>
-                        <has_text text="digital-convert"/>
+                        <has_text text="&quot;origin&quot;: &quot;digital&quot;"/>
                     </assert_contents>
                 </element>
             </output_collection>
@@ -210,7 +212,7 @@ mv out/paradata/*_keyword-extract.json '$paradata'
             <param name="documents" value="no_text_column.csv" ftype="csv"/>
             <assert_stderr>
                 <has_text text="A CSV input needs a 'text' column."/>
-                <has_text text="No document yielded keywords"/>
+                <has_text text="A document failed"/>
             </assert_stderr>
         </test>
     </tests>
@@ -236,9 +238,10 @@ offered here.
 
 **Inputs**
 
-CoNLL-U, TEITOK, ATRIUM document records (for example from *ATRIUM born-digital converter*), line
+CoNLL-U, TEITOK, ATRIUM document records (for example from *ATRIUM OCR post-processing*, which builds them), line
 tables with a ``text`` column (lines marked Trash, Garbage, Inverted or Empty are left out), and plain
-text. A document that cannot be read is reported and skipped; the job fails only if none can.
+text. A document that cannot be read, or yields no keywords, is reported and fails the job: nothing is
+kept, as the command line and the service do since v2.0.0-beta.
 
 **Outputs**
 

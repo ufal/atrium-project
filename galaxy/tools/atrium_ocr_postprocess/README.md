@@ -1,10 +1,10 @@
 # ATRIUM OCR post-processing: Galaxy tools
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. The tools run the
-1.15.4-beta batch image, which predates the record builder of release 2.0.0-beta.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
 
 Two tools run the batch image of [ufal/atrium-ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess) at
-release `1.15.4-beta` (`ghcr.io/ufal/atrium-ocr-postprocess:1.15.4-beta`). Both take one document per job; a
+release `2.0.0-beta` (`ghcr.io/ufal/atrium-ocr-postprocess:2.0.0-beta`). Both take one document per job; a
 collection maps over them.
 
 | Tool                                                  | Stages                                       | Runs on |

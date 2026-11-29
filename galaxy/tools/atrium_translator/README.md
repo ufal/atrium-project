@@ -1,14 +1,14 @@
 # ATRIUM XML translator: Galaxy tool
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. The tool runs the
-1.7.8-beta batch image, which predates release 2.0.0-beta.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
 
 `translator.xml` runs the batch image of [ufal/atrium-translator](https://github.com/ufal/atrium-translator) at
-release `1.7.8-beta` (`ghcr.io/ufal/atrium-translator:1.7.8-beta`). It translates one XML document per job, an
+release `2.0.0-beta` (`ghcr.io/ufal/atrium-translator:2.0.0-beta`). It translates one XML document per job, an
 AMČR metadata record or an ALTO page, and writes it back with its structure unchanged. A collection maps over the
 tool, one job per document.
 
-`1.7.8-beta` is the first release whose entry point runs Galaxy's job script (`docker run IMAGE /bin/sh
+The image's entry point runs Galaxy's job script (since `1.7.8-beta`) (`docker run IMAGE /bin/sh
 tool_script.sh`), through the hub-canonical `container_entrypoint.py`; earlier images fail with exit 2. (`v1.7.6-beta`
 and `v1.7.7-beta` were tagged on commits that could not be released, and never were.) **The tag must be pushed and its images published before this
 wrapper can run.**
@@ -18,7 +18,7 @@ wrapper can run.**
 | Inputs     | the document (`xml`); for metadata, the XPath list (`txt`, required) and an optional XML schema (`xml`); an optional vocabulary (`csv`); an optional baseline record (`json`)         |
 |------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Parameters | metadata or ALTO; source language (detected, or named) and the fallback for detection; target language; replace or append; the vocabulary (bundled, own, none); fast alignment (ALTO) |
-| Outputs    | the translated document (`xml`); the translation log (`csv`); paradata (`json`); the document record (`json`)                                                                         |
+| Outputs    | the translated document (`xml`); the translation log (`csv`); paradata (`json`); the record (`json`), only when one was sent, unchanged                                               |
 
 - **Names.** The document is linked as `<element identifier>.xml` or `.alto.xml`; known extensions in the
   identifier (`.xml`, `.alto.xml`, and image extensions from OCR) are dropped. The log and the record are named

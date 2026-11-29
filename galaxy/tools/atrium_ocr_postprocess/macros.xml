@@ -1,7 +1,7 @@
 <macros>
     <!-- The release of ufal/atrium-ocr-postprocess whose batch image both tools run: the first whose
-         entry point runs Galaxy's job script (v1.15.4-beta). -->
-    <token name="@TOOL_VERSION@">1.15.4-beta</token>
+         entry point runs Galaxy's job script, refreshed to v2.0.0-beta (record 2.0, atrium-project#84). -->
+    <token name="@TOOL_VERSION@">2.0.0-beta</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <!-- The perplexity model of the line classifier, as the atrium_hf_models table names it. -->
     <token name="@QWEN@">Qwen/Qwen2.5-0.5B</token>

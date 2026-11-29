@@ -39,16 +39,22 @@ def repo(tmp_path):
     _git(root, "checkout", "-q", "-b", "agent-skill")
     _commit(
         root,
-        {"README.md": "skill readme\n", "SKILL.md": "---\nname: tool\n---\n", "extra.txt": "skill only\n"},
+        {
+            "README.md": "skill readme\n",
+            "SKILL.md": "---\nname: tool\n---\n",
+            "small_data_samples/a.txt": "skill only\n",
+            "extra.txt": "orphan\n",
+        },
         "skill",
     )
     return root
 
 
-def test_apply_writes_skill_only_files_and_the_overlay(repo, tmp_path):
+def test_apply_writes_the_overlay_and_leaves_orphans_out(repo, tmp_path):
     into = tmp_path / "out"
     assert skill_ify.cmd_apply(repo, "test", "agent-skill", into) == 0
-    assert (into / "extra.txt").read_text(encoding="utf-8") == "skill only\n"
+    assert (into / "small_data_samples" / "a.txt").read_text(encoding="utf-8") == "skill only\n"
+    assert not (into / "extra.txt").exists()
     assert (into / "README.md").read_text(encoding="utf-8") == "skill readme\n"
     assert (into / "SKILL.md").is_file() and (into / "service" / "api.py").is_file()
     assert not (into / "tests").exists()
@@ -101,3 +107,73 @@ def test_no_dockerignore_keeps_the_old_trim():
     assert skill_ify.is_trimmed("data_samples/x.csv")
     assert skill_ify.is_trimmed("data_samples/x.csv", skill_ify.dockerignore_rules("data_samples/\n"))
     assert not skill_ify.is_trimmed("data_samples/x.csv", skill_ify.dockerignore_rules(""))
+
+
+def test_trimmed_file_names_match_at_any_depth():
+    """`setup/requirements-test.txt` (page-classification, ocr-postprocess) is development material too."""
+    assert skill_ify.is_trimmed("setup/requirements-test.txt")
+    assert skill_ify.is_trimmed("requirements-test.txt")
+    assert skill_ify.is_trimmed("decisions/page_routes.v2.json")
+    assert not skill_ify.is_trimmed("setup/requirements.txt")
+
+
+def test_a_frontend_the_default_branch_carries_is_ported(repo):
+    _git(repo, "checkout", "-q", "test")
+    _commit(repo, {"service/frontend/script.js": "test version\n"}, "frontend on test")
+    _git(repo, "checkout", "-q", "agent-skill")
+    _commit(repo, {"service/frontend/script.js": "old skill version\n"}, "frontend on skill")
+    derived = skill_ify.derive(repo, "test", "agent-skill")
+    blob = subprocess.run(
+        ["git", "-C", str(repo), "cat-file", "blob", derived["service/frontend/script.js"]],
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert blob == b"test version\n"
+
+
+def test_a_skill_authored_frontend_stays_where_the_default_branch_has_none(repo):
+    _commit(repo, {"service/frontend/index.html": "<p>skill</p>\n"}, "skill frontend")
+    assert "service/frontend/index.html" in skill_ify.derive(repo, "test", "agent-skill")
+
+
+def test_a_skill_only_file_outside_the_overlay_is_an_orphan(repo):
+    """`extra.txt` is neither overlay nor on the default branch: `plan` lists it for deletion."""
+    assert skill_ify.orphans(repo, "test", "agent-skill") == ["extra.txt"]
+    assert "extra.txt" not in skill_ify.derive(repo, "test", "agent-skill")
+    assert "SKILL.md" in skill_ify.derive(repo, "test", "agent-skill")
+
+
+def test_the_dockerfile_stages_are_closure_roots(repo):
+    _git(repo, "checkout", "-q", "test")
+    _commit(
+        repo,
+        {
+            "Dockerfile": (
+                'FROM python AS batch\nENTRYPOINT ["python3", "/app/entrypoint.py"]\nCMD ["--help"]\n'
+                'FROM python AS api\nENTRYPOINT ["python", "-m", "service.api"]\n'
+                'HEALTHCHECK --interval=30s \\\n    CMD ["python", "/app/service/healthcheck.py"]\n'
+            ),
+            "entrypoint.py": "import engine\n",
+            "engine.py": "try:\n    import optional_engine\nexcept ImportError:\n    optional_engine = None\n",
+            "optional_engine.py": "\n",
+            "research.py": "\n",
+            "service/healthcheck.py": "\n",
+        },
+        "stages",
+    )
+    files = set(skill_ify.tree(repo, "test"))
+    text = subprocess.run(["git", "-C", str(repo), "show", "test:Dockerfile"], capture_output=True).stdout.decode()
+    assert skill_ify.dockerfile_roots(text, files) == {"entrypoint.py", "service/api.py", "service/healthcheck.py"}
+    derived = skill_ify.derive(repo, "test", "agent-skill")
+    assert {"entrypoint.py", "engine.py", "optional_engine.py"} <= set(derived)
+    assert "research.py" not in derived
+
+
+def test_commands_named_only_by_the_default_branch_readme_are_not_carried(repo):
+    """page-classification's developer README names the parked `decide_pages.py`; the skill README does not."""
+    _git(repo, "checkout", "-q", "test")
+    _commit(repo, {"README.md": "Run `decide_pages.py`.\n", "decide_pages.py": "\n"}, "parked tool")
+    assert "decide_pages.py" not in skill_ify.derive(repo, "test", "agent-skill")
+    _git(repo, "checkout", "-q", "agent-skill")
+    _commit(repo, {"README.md": "Run `decide_pages.py`.\n"}, "skill names it")
+    assert "decide_pages.py" in skill_ify.derive(repo, "test", "agent-skill")

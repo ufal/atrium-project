@@ -1,4 +1,4 @@
-- doc: A PDF and a DOCX; their records and Markdown, and the keywords added to the records. No network.
+- doc: A PDF and a DOCX; their docproc and Markdown, their records, and the keywords added to the records. No network.
   job:
     Born-digital documents:
       class: Collection
