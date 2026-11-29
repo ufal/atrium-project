@@ -68,7 +68,8 @@ The handover, the runbooks and the contacts: [Production pilot](pilot.md).
 - **`doc-schema-v2`**, the record schema 2.0 as a published tag, is tagged only once the pilot has proven it
   end to end; until then the published record schema is `doc-schema-v1`.
 - **Parked during the AMČR pilot**, not part of the pipeline or the services: decision models
-  ([#83](https://github.com/ufal/atrium-project/issues/83)), Galaxy work beyond the wrappers handed to DARIAH,
+  ([their formats](contracts/schemas.md#decision-model-formats),
+  [#83](https://github.com/ufal/atrium-project/issues/83)), Galaxy work beyond the wrappers handed to DARIAH,
   digital-convert's `/describe`, the record's `forms` block, and full-text and ALTO translation.
 - **The document-understanding benchmark**, which compares off-the-shelf models with these tools, is deferred
   until after the pilot ([#22](https://github.com/ufal/atrium-project/issues/22)).

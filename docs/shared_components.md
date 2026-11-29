@@ -21,6 +21,10 @@
 | `decision_client.py` (decision-model client)                                     | page-classification | ocr-postprocess, keyword-extract, digital-convert               | parked during the AMČR pilot: offline research CLIs (`decide_pages.py`, `tools/decide_lines.py`, `tools/decide_documents.py`, `dm_run.py`); not used by the pipeline or the services | `ADOPTED` in each consumer's `tests/test_vendored_decision_parity.py`  |
 | The curated vocabulary (`atrium-vocabulary-<v>.zip`, a release asset)            | keyword-extract     | translator                                                      | data bundled in the image                                                                                                                                                            | `VOCABULARY_PIN` in translator `tests/test_vocabulary_pin.py`          |
 
+The decision-model formats (`decisions/question_set.schema.json`, `decisions/answers.schema.json`) are not
+shared components. Each of the four tools owns its own, in one layout by convention, and only
+`decision_client.py` is vendored ([Schemas](../docs_site/contracts/schemas.md#decision-model-formats)).
+
 The AMČR ↔ ÚFAL exchange contract (the record schema, its field meanings, the service responses
 AMČR consumes) is **jointly governed**: changes may start at ÚFAL, but a change to an agreed meaning
 needs AMČR's agreement (class (c) below).

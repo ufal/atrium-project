@@ -1,5 +1,5 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-11-28 (#84: merged, v2.0.0-beta released), at the end of the file (this file is not in date order)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-11-29 (#83: the DM issues and command lines re-based on record 2.0, not pushed), at the end of the file (this file is not in date order)._
 > _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_2811.md` (prior: `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
@@ -4364,3 +4364,35 @@ candidates are six `.3` releases carrying #6's step 1.
   ufal/atrium-digital-convert#19's `build / test`, which failed on an Ubuntu mirror outage (`python3-uno`) before any
   test ran and was re-run. Merge order: the six tool PRs, the six skill PRs, then #96; then both E2E lanes on the
   `:test` images.
+
+## 2026-11-29 — #83: the DM issues and command lines re-based on record 2.0
+
+* **Asked (K4TEL):** adapt the decision-model issues to the v2.0.0-beta record and paradata, with better JSON schemas
+  for DM use in the tools; then align the designs with #84's decisions (motyc,
+  [comment 7](https://github.com/ufal/atrium-project/issues/84#issuecomment-7223237348)). Still parked: no asks,
+  nothing run.
+* **Changed (tools, prepared locally):** one skeleton, per-tool schemas in each `decisions/`
+  (`atrium-decision-set/1`, `atrium-decisions/1`), examples and schema tests; page-classification `decide_pages.py`
+  (B3 → `page_processors.v1`, research only), digital-convert `tools/decide_documents.py` (`document_type.v4`, office
+  files, images, figure crops from the docproc), ocr-postprocess `tools/decide_lines.py` (`--records`), keyword-extract
+  `dm_run.py --dump-tree` (the tree as a question set). Their paradata as decisions 1, 2, 4, 5 and 6 set them.
+* **Changed (here):** `plans/83.plan.md`, section "Re-based on record 2.0 (2026-11-29)"; `digests/83.digest.md`
+  refreshed. The tools' plans, digests and logs carry their parts.
+* **Issue texts:** the five bodies and one comment on #83, as Markdown in chat; nothing posted.
+* **Tests (tools, `-m "not slow" --cov`, here without torch):** page-classification 930 passed (68.8 %),
+  digital-convert 1073 (74.7 %), ocr-postprocess 2393 (79.0 %), keyword-extract 997 (67.2 %); every floor met; ruff
+  0.15.18 check and format clean; the sets regenerate unchanged; `decision_client.py` byte-identical in the four
+  (SHA-256 `7031b3f5…`); `tools/docs_check.py` OK for the four.
+* **Left as is:** `decision_client.py` (its `schema_digest` is SHA-256, but no command line calls it any more; the
+  fake server's SHA-256 seeds are test-only); page-classification's Track 2 specified, not coded; keyword-extract's
+  line mode unwritten.
+* **Not pushed;** no release, no issue edit.
+* **Addendum, after the four tool PRs merged into `test`** (page-classification#82, digital-convert#21,
+  ocr-postprocess#22, keyword-extract#13): the hub documents the formats.
+  * `docs_site/contracts/schemas.md`: new section "Decision-model formats". It opens with the parked notice and has
+    a table per tool (question sets, answer keys, the tool's reference section on `test`). It then says what the
+    shared layout fixes and that nothing reaches the record or the docproc, plus a Sources row.
+  * `docs_site/status.md` links the parked bullet to that section.
+  * `docs/shared_components.md` says the formats are per tool, not shared; only `decision_client.py` is vendored.
+  * **Checks:** `mkdocs build --strict` clean; the four external anchors match the tools' headings on `test`;
+    `tools/docs_check.py --repo atrium-project` OK; the hub suite 770 passed, 44 skipped. Not pushed.
