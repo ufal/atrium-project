@@ -4387,3 +4387,12 @@ candidates are six `.3` releases carrying #6's step 1.
   fake server's SHA-256 seeds are test-only); page-classification's Track 2 specified, not coded; keyword-extract's
   line mode unwritten.
 * **Not pushed;** no release, no issue edit.
+* **Addendum, after the four tool PRs merged into `test`** (page-classification#82, digital-convert#21,
+  ocr-postprocess#22, keyword-extract#13): the hub documents the formats.
+  * `docs_site/contracts/schemas.md`: new section "Decision-model formats". It opens with the parked notice and has
+    a table per tool (question sets, answer keys, the tool's reference section on `test`). It then says what the
+    shared layout fixes and that nothing reaches the record or the docproc, plus a Sources row.
+  * `docs_site/status.md` links the parked bullet to that section.
+  * `docs/shared_components.md` says the formats are per tool, not shared; only `decision_client.py` is vendored.
+  * **Checks:** `mkdocs build --strict` clean; the four external anchors match the tools' headings on `test`;
+    `tools/docs_check.py --repo atrium-project` OK; the hub suite 770 passed, 44 skipped. Not pushed.
