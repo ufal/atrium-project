@@ -4355,4 +4355,12 @@ candidates are six `.3` releases carrying #6's step 1.
   `atrium_paradata.py` change), its image's ALTO default command, nlp-enrich's `--strict-empty` off on the command
   line, ocr-postprocess's request limits service-only, the parked `/describe`, the tag-push triggers (#40), LINDAT's
   terms (#78). No release; a `v2.0.1-beta` to be proposed after the merges.
-* Not pushed.
+* **Pushed (11-29):** #96 here; into `test` ufal/atrium-digital-convert#19, ufal/atrium-ocr-postprocess#20,
+  ufal/atrium-page-classification#80, ufal/atrium-nlp-enrich#51, ufal/atrium-keyword-extract#11,
+  ufal/atrium-translator#68; into `agent-skill` ufal/atrium-digital-convert#20, ufal/atrium-ocr-postprocess#21,
+  ufal/atrium-page-classification#81, ufal/atrium-nlp-enrich#52, ufal/atrium-keyword-extract#12,
+  ufal/atrium-translator#69, each with a follow-up commit for the deletions the first one missed (ocr-postprocess's
+  also restores 12 sample files); the six cards deployed (09:37–09:41). CI on the first commits: green, but
+  ufal/atrium-digital-convert#19's `build / test`, which failed on an Ubuntu mirror outage (`python3-uno`) before any
+  test ran and was re-run. Merge order: the six tool PRs, the six skill PRs, then #96; then both E2E lanes on the
+  `:test` images.

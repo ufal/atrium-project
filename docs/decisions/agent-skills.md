@@ -222,8 +222,10 @@ Route only `Clear`/`Noisy` lines from ocr-postprocess into the downstream NLP an
 
 The six branches were brought to the 2.0.0-beta services (record schema 2.0, paradata 3.0) and to the API–CLI
 alignment that followed them (atrium-project#84, the `v2-beta-post` pull requests). Each lands as one
-`agent-skill-v2-beta` → `agent-skill` pull request, after that repository's `v2-beta-post` pull request, derived
-from its `v2-beta-post` tree with `tools/skill_ify.py`.
+`agent-skill-v2-beta` → `agent-skill` pull request (ufal/atrium-digital-convert#20, ufal/atrium-ocr-postprocess#21,
+ufal/atrium-page-classification#81, ufal/atrium-nlp-enrich#52, ufal/atrium-keyword-extract#12,
+ufal/atrium-translator#69), after that repository's `v2-beta-post` pull request, derived from its `v2-beta-post` tree
+with `tools/skill_ify.py`.
 
 - **The derivation's rules.** `requirements-test.txt` is trimmed at any depth and `decisions/` (the parked decision
   models) is trimmed; `service/frontend/` is a skill-only overlay only where `test` has none; the Dockerfile's
