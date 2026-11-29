@@ -17,7 +17,7 @@
     "format-version": "0.1",
     "license": "MIT",
     "name": "ATRIUM scanned pages: classify, OCR, translate",
-    "release": "0.3.0",
+    "release": "0.4.0",
     "report": {
         "markdown": "\n# Workflow Execution Report\n\n## Workflow Inputs\n```galaxy\ninvocation_inputs()\n```\n\n## Workflow Outputs\n```galaxy\ninvocation_outputs()\n```\n\n## Workflow\n```galaxy\nworkflow_display()\n```\n"
     },
@@ -99,7 +99,7 @@
             },
             "tool_id": "atrium_page_classification",
             "tool_state": "{\"input\": {\"kind\": \"images\", \"__current_case__\": 0, \"pages\": {\"__class__\": \"ConnectedValue\"}, \"route_categories\": [\"TEXT_P\", \"TEXT_T\", \"TEXT\"]}, \"model\": {\"mode\": \"single\", \"__current_case__\": 0, \"revision\": \"v4.4\"}, \"models\": {\"source\": \"download\", \"__current_case__\": 0}, \"top_n\": \"3\", \"raw\": false, \"write_record\": true, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
-            "tool_version": "1.12.3-beta+galaxy0",
+            "tool_version": "2.0.0-beta+galaxy0",
             "type": "tool",
             "uuid": "1b78d9a0-f6b7-57c7-b41c-28c4f7e78613",
             "when": null,
@@ -252,7 +252,7 @@
             },
             "tool_id": "atrium_translator",
             "tool_state": "{\"document\": {\"__class__\": \"ConnectedValue\"}, \"mode\": {\"kind\": \"alto\", \"__current_case__\": 1, \"fast_align\": false}, \"source\": {\"source_lang\": \"auto\", \"__current_case__\": 0, \"default_source_lang\": \"cs\"}, \"target_lang\": \"en\", \"output_mode\": \"append\", \"vocabulary\": {\"source\": \"bundled\", \"__current_case__\": 0}, \"baseline\": null, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
-            "tool_version": "1.7.8-beta+galaxy1",
+            "tool_version": "2.0.0-beta+galaxy0",
             "type": "tool",
             "uuid": "df6f9021-51f4-58ef-a9dd-51f97324c322",
             "when": null,

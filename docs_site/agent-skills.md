@@ -53,29 +53,23 @@ Compared with its default branch, each skill branch leaves out what an agent doe
 need — the test suite, most workflows, `CONTRIBUTING.md`, `agent_dev_logs/`, lint and
 coverage configuration, and modules the service does not import — and keeps the
 `Dockerfile`, the compose files, the shared service module and the healthcheck unchanged,
-so the service it starts is the same one the default branch publishes. The translator's
-branch adds a small demonstration web page at `/frontend`.
+so the service it starts is the same one the default branch publishes.
 
 ## The six skills
 
-| Skill (`name:`)              | Branch                                                                                     | Does                                                                     | The client calls                                            | Client                          | Server URL      | Service on the branch |
-|------------------------------|--------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|-------------------------------------------------------------|---------------------------------|-----------------|-----------------------|
-| `atrium-page-classification` | [page-classification](https://github.com/ufal/atrium-page-classification/tree/agent-skill) | sorts page images and PDFs into the eleven page types                    | `POST /predict_image` · `/predict_document`                 | `scripts/atrium_classify.py`    | `ATRIUM_PC_URL` | `1.9.6-beta`          |
-| `atrium-ocr-postprocess`     | [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/tree/agent-skill)         | each line's language and quality category, from ALTO pages or text files | `POST /process`                                             | `scripts/atrium_postprocess.py` | `ATRIUM_AP_URL` | `1.12.1-beta`         |
-| `atrium-digital-convert`     | [digital-convert](https://github.com/ufal/atrium-digital-convert/tree/agent-skill)         | born-digital documents converted, with a verdict for every page          | `POST /reformat`; `/describe`, parked during the AMČR pilot | `scripts/atrium_convert.py`     | `ATRIUM_DC_URL` | `1.2.1-beta`          |
-| `atrium-nlp-enrich`          | [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/tree/agent-skill)                   | lemmas, tags and named entities of text lines, as TEITOK                 | `POST /enrich` · `/enrich_text` · `/jobs`                   | `scripts/atrium_enrich.py`      | `ATRIUM_NE_URL` | `1.1.3-beta`          |
-| `atrium-keyword-extract`     | [keyword-extract](https://github.com/ufal/atrium-keyword-extract/tree/agent-skill)         | statistical and vocabulary-controlled keywords of a record or a text     | `POST /extract_keywords` · `/extract_keywords_text`         | `scripts/atrium_keywords.py`    | `ATRIUM_KW_URL` | `1.4.0-beta`          |
-| `atrium-translator`          | [translator](https://github.com/ufal/atrium-translator/tree/agent-skill)                   | XML translated in place: AMČR metadata records, ALTO pages               | `POST /translate`                                           | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `1.5.0-beta`          |
+| Skill (`name:`)              | Branch                                                                                     | Does                                                                                            | The client calls                                            | Client                          | Server URL      | Service on the branch |
+|------------------------------|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------|---------------------------------|-----------------|-----------------------|
+| `atrium-digital-convert`     | [digital-convert](https://github.com/ufal/atrium-digital-convert/tree/agent-skill)         | born-digital documents read into the docproc layout, with a route for every page                | `POST /reformat`; `/describe`, parked during the AMČR pilot | `scripts/atrium_convert.py`     | `ATRIUM_DC_URL` | `2.0.0-beta`          |
+| `atrium-page-classification` | [page-classification](https://github.com/ufal/atrium-page-classification/tree/agent-skill) | sorts page images and PDFs into the eleven page types; beside the ATR, routing nothing          | `POST /predict_image` · `/predict_document`                 | `scripts/atrium_classify.py`    | `ATRIUM_PC_URL` | `2.0.0-beta`          |
+| `atrium-ocr-postprocess`     | [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/tree/agent-skill)         | builds the record from the docproc and scores every line; ALTO and text files for research      | `POST /build_record` · `/process`                           | `scripts/atrium_postprocess.py` | `ATRIUM_AP_URL` | `2.0.0-beta`          |
+| `atrium-nlp-enrich`          | [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/tree/agent-skill)                   | lemmas, tags and named entities of the record's lines, as TEITOK                                | `POST /enrich` · `/enrich_text` · `/jobs`                   | `scripts/atrium_enrich.py`      | `ATRIUM_NE_URL` | `2.0.0-beta`          |
+| `atrium-keyword-extract`     | [keyword-extract](https://github.com/ufal/atrium-keyword-extract/tree/agent-skill)         | statistical and vocabulary-controlled keywords of a record or a text                            | `POST /extract_keywords` · `/extract_keywords_text`         | `scripts/atrium_keywords.py`    | `ATRIUM_KW_URL` | `2.0.0-beta`          |
+| `atrium-translator`          | [translator](https://github.com/ufal/atrium-translator/tree/agent-skill)                   | the fields of AMČR metadata records the job names, translated in place; ALTO pages for research | `POST /translate`                                           | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `2.0.0-beta`          |
 
-Each branch carries the service of the release in the last column, which predates record schema 2.0
-and the AMČR pilot's route. Its `scripts/server.sh` starts that service. Two clients differ from the
-2.0.0-beta services:
-
-- **The translator's** sends no field list. Its own service reads one from its configuration, but a
-  2.0.0-beta service needs it with each request and refuses the client's metadata calls (422,
-  `cause` `missing_xpaths`).
-- **ocr-postprocess's** calls `/process`, the line scoring of research batches, not `/build_record`,
-  the record builder of the pipeline.
+Each branch carries the 2.0.0-beta service (record schema 2.0, paradata 3.0) with the API–CLI alignment that
+followed it (atrium-project#84, November 2026), and its client follows that service: the translator's sends the
+job's field list with a metadata record, and ocr-postprocess's calls `/build_record`, the pipeline's record
+builder, as well as `/process`, the line scoring of research batches. `scripts/server.sh` starts the service.
 
 Every service also answers `GET /info`, `GET /health` and `GET /ready` ([below](#the-service-contract-the-skills-lean-on)),
 and serves its OpenAPI document at `GET /openapi.json`.
@@ -88,8 +82,9 @@ and serves its OpenAPI document at `GET /openapi.json`.
 
     > Classifies historical document page images (PNG/JPEG) and multipage PDFs into 11 structural
     > categories (text, handwritten, tables, drawings, photos) using fine-tuned ViT / RegNetY /
-    > EffNetV2 models. Use this skill to route archival pages to the correct downstream processing
-    > pipeline (OCR, HTR, table extraction, image handling).
+    > EffNetV2 models. Use this skill to tell what an archival page shows; in the ATRIUM route it
+    > runs beside the text recognition (ATR) and adds each page's category to the document's
+    > record, routing nothing.
 
     |                   |                                                                                       |
     |-------------------|---------------------------------------------------------------------------------------|
@@ -99,17 +94,19 @@ and serves its OpenAPI document at `GET /openapi.json`.
     | Limits            | 10 MB per file · 50 pages per PDF — pre-checked by the client for size only           |
     | Output            | a table, CSV or JSON of `FILE, PAGE, RANK, LABEL, SCORE`; page `1` for a single image |
 
-    | Client flag                     | Default                                     |                                                                     |
-    |---------------------------------|---------------------------------------------|---------------------------------------------------------------------|
-    | `files…`                        | —                                           | images and/or PDFs                                                  |
-    | `--base-url`                    | `$ATRIUM_PC_URL` or `http://localhost:8000` |                                                                     |
-    | `--version`                     | `all`                                       | one revision, or `all` for the five-model ensemble                  |
-    | `--topn`                        | `3`                                         |                                                                     |
-    | `--format`                      | `table`                                     | `table` · `csv` · `json`                                            |
-    | `--info`                        |                                             | print the models and categories the server offers, then exit        |
-    | `--document-json PATH`          |                                             | a baseline record to add `page_categories` to — one input file only |
-    | `--document-json-out`           |                                             | ask the service to originate a record even with no baseline         |
-    | `--document-json-out-file PATH` |                                             | save the returned record — one input file only                      |
+    | Client flag                     | Default                                     |                                                                                  |
+    |---------------------------------|---------------------------------------------|----------------------------------------------------------------------------------|
+    | `files…`                        | —                                           | images and/or PDFs                                                               |
+    | `--base-url`                    | `$ATRIUM_PC_URL` or `http://localhost:8000` |                                                                                  |
+    | `--version`                     | `all`                                       | one revision, or `all` for the five-model ensemble                               |
+    | `--topn`                        | `3`                                         |                                                                                  |
+    | `--format`                      | `table`                                     | `table` · `csv` · `json`                                                         |
+    | `--info`                        |                                             | print the models and categories the server offers, then exit                     |
+    | `--pages`                       | every page                                  | a PDF's pages to classify, e.g. `2-3,7`                                          |
+    | `--page-selection`              |                                             | with `--pages`: `explicit` or `forced+figures`, recorded in paradata             |
+    | `--document-json PATH`          |                                             | the record to add `page_categories` and page categories to — one input file only |
+    | `--document-json-out`           |                                             | ask the service to return the record with this tool's blocks                     |
+    | `--document-json-out-file PATH` |                                             | save the returned record — one input file only                                   |
 
     What `SKILL.md` tells the agent, condensed: prefer `--version all`; report the top three and
     say so when scores are close rather than asserting a single label; convert TIFF to PNG first;
@@ -120,37 +117,40 @@ and serves its OpenAPI document at `GET /openapi.json`.
 
     **`name: atrium-translator`**
 
-    > Translates archaeological archival XML documents - ALTO OCR pages or AMCR metadata records -
-    > between languages (Czech-centric, default target English) via the LINDAT/CUBBITT NMT service,
-    > preserving the XML structure and returning the translated document as a file. Use this skill
-    > to make digitized historical documents readable in another language after OCR and quality
-    > filtering, keeping ALTO layout or AMCR metadata fields intact.
+    > Translates the fields of AMČR metadata records that the job's XPath list names (and, for
+    > research, ALTO OCR pages) between languages (Czech-centric, default target English) via the
+    > LINDAT/CUBBITT NMT service, preserving the XML structure and returning the translated
+    > document as a file. Use this skill to give archival records their English metadata
+    > (metadata-en), keeping every tag and namespace intact.
 
-    |                       |                                                                                                                                                                                            |
-    |-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-    | Service endpoint      | `POST /translate`                                                                                                                                                                          |
-    | Client                | `scripts/atrium_translate.py` — `.xml` inputs only                                                                                                                                         |
-    | Server URL            | `--base-url`, or `ATRIUM_TR_URL`, default `http://localhost:8000`                                                                                                                          |
-    | Limits                | 50 MB per file, one XML document per request — pre-checked by the client                                                                                                                   |
-    | Output                | the translated document as a file: `page.alto.xml` → `page_en.alto.xml`, `record.xml` → `record_en.xml`; with a baseline record, `multipart/mixed` carrying the XML and the updated record |
-    | Needs at request time | outbound network — the default backend is LINDAT's translation API                                                                                                                         |
+    |                       |                                                                                                                                                                                                   |
+    |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+    | Service endpoint      | `POST /translate`                                                                                                                                                                                 |
+    | Client                | `scripts/atrium_translate.py` — `.xml` inputs only                                                                                                                                                |
+    | Server URL            | `--base-url`, or `ATRIUM_TR_URL`, default `http://localhost:8000`                                                                                                                                 |
+    | Limits                | 50 MB per file, one XML document per request — pre-checked by the client                                                                                                                          |
+    | Output                | the translated document as a file: `record.xml` → `record_en.xml`, `page.alto.xml` → `page_en.alto.xml`; with a record, `multipart/mixed` carrying the XML, the record unchanged and the paradata |
+    | Needs at request time | outbound network — the default backend is LINDAT's translation API                                                                                                                                |
 
-    | Client flag                     | Default                                            |                                                                                                 |
-    |---------------------------------|----------------------------------------------------|-------------------------------------------------------------------------------------------------|
-    | `files…`                        | —                                                  | ALTO pages or AMČR records                                                                      |
-    | `--base-url`                    | `$ATRIUM_TR_URL` or `http://localhost:8000`        |                                                                                                 |
-    | `--source-lang`                 | `auto`                                             | detection per `TextBlock`                                                                       |
-    | `--target-lang`                 | `en`                                               |                                                                                                 |
-    | `--alto` / `--no-alto`          | `--alto`                                           | `--no-alto` for AMČR metadata records                                                           |
-    | `-o`, `--output FILE`           | the server-proposed name, in the current directory | `-` for stdout; one input file only                                                             |
-    | `--info`                        |                                                    | print the service's capabilities and limits, then exit                                          |
-    | `--document-json PATH`          |                                                    | a baseline record, handed back by a 2.0.0-beta service with nothing added — one input file only |
-    | `--document-json-out-file PATH` | `<stem>.document.json`                             | requires `--document-json`                                                                      |
+    | Client flag                     | Default                                            |                                                                                          |
+    |---------------------------------|----------------------------------------------------|------------------------------------------------------------------------------------------|
+    | `files…`                        | —                                                  | AMČR records, or ALTO pages for research                                                 |
+    | `--base-url`                    | `$ATRIUM_TR_URL` or `http://localhost:8000`        |                                                                                          |
+    | `--source-lang`                 | `auto`                                             | detection per field of a record, per `TextBlock` of an ALTO page                         |
+    | `--target-lang`                 | `en`                                               |                                                                                          |
+    | `--metadata` / `--alto`         | the root element decides                           | name the mode only when the user does                                                    |
+    | `--xpaths FILE`                 | —                                                  | the job's field list, one XPath per line; required for a metadata record (AMČR sends it) |
+    | `-o`, `--output FILE`           | the server-proposed name, in the current directory | `-` for stdout; one input file only                                                      |
+    | `--info`                        |                                                    | print the service's capabilities and limits, then exit                                   |
+    | `--document-json PATH`          |                                                    | a record, handed back with nothing added (record schema 2.0) — one input file only       |
+    | `--document-json-out-file PATH` | `<stem>.document.json`                             | requires `--document-json`; the record's bytes as returned                               |
+    | `--paradata-out PATH`           |                                                    | the call's paradata; requires `--document-json`                                          |
 
-    What `SKILL.md` tells the agent, condensed: use `--no-alto` for metadata — a mismatch produces
-    empty or mangled output rather than an error; keep `auto` unless the user names the language;
-    check that the returned XML parses and report its path rather than pasting it; split anything
-    over 50 MB. There is no GPU mode — the model runs at LINDAT, not here.
+    What `SKILL.md` tells the agent, condensed: a metadata record needs the job's field list — never
+    invent one, and `amcr-fields.example.txt` is only a template; keep `auto` unless the user names
+    the language; check that the returned XML parses and report its path rather than pasting it;
+    split anything over 50 MB; outputs made through LINDAT are not published until its terms are
+    settled (#78). There is no GPU mode — the model runs at LINDAT, not here.
 
 Both clients share one contract: **exit `0`** success · **`1`** a usage error, a file not found
 or nothing produced · **`2`** server unreachable · **`3`** HTTP error after retries. On `503` or `504`

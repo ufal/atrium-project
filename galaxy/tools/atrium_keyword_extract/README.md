@@ -1,15 +1,15 @@
 # ATRIUM keyword extraction: Galaxy tool
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. The tool runs the
-1.6.5-beta batch image, which predates record schema 2.0 of release 2.0.0-beta.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
 
 `keyword_extract.xml` runs the batch image of
-[ufal/atrium-keyword-extract](https://github.com/ufal/atrium-keyword-extract) at release `1.6.5-beta`
-(`ghcr.io/ufal/atrium-keyword-extract:1.6.5-beta`, the `base` build target). It extracts the keywords of all the
+[ufal/atrium-keyword-extract](https://github.com/ufal/atrium-keyword-extract) at release `2.0.0-beta`
+(`ghcr.io/ufal/atrium-keyword-extract:2.0.0-beta`, the `base` build target). It extracts the keywords of all the
 documents given to it in one job, with one of the three statistical methods. The controlled-vocabulary kind (the
 `llm` image, a language-model key per user, research output) is not offered.
 
-`1.6.5-beta` is the first release whose entry point runs Galaxy's job script, through the hub-canonical
+The image's entry point runs Galaxy's job script (since `1.6.5-beta`), through the hub-canonical
 `container_entrypoint.py`; the job calls `python3 /app/keywords.py` by its absolute path.
 
 ## Inputs, parameters, outputs
@@ -50,12 +50,13 @@ planemo test --docker --galaxy_branch v26.1.1 keyword_extract.xml
 ```
 
 Three tests: lemma frequency on a CoNLL-U file (the exact table `CTX000000003,náčrt,1.0,sonda,1.0,,`, a record); YAKE
-on a TEITOK file and a record written by the born-digital converter's wrapper, per page too; a table without a `text`
-column (exit 1). None needs the network.
+on a TEITOK file and a born-digital record (record schema 2.0), per page too; a table without a `text`
+column (exit 1: a document that cannot be read fails the job). None needs the network.
 
 `test-data/` holds two of the ATRIUM tools' synthetic documents (`CTX000000003.conllu` from this tool's
 `data_samples/`, `CTX000000001.teitok.xml` from nlp-enrich's, CC BY-NC 4.0, as `test-data/LICENSE` says),
-`rich.document.json` (the born-digital converter's record of its MIT `rich.docx` fixture) and `no_text_column.csv`.
+`rich.document.json` (the record ocr-postprocess builds from digital-convert's docproc of its MIT `rich.docx`
+fixture, record schema 2.0, unscored) and `no_text_column.csv`.
 
 ## Licences
 

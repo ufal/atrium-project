@@ -12,6 +12,10 @@
 #   atrium-ocr-postprocess      scripts/atrium_postprocess.py  service.text_api  /process
 #   atrium-nlp-enrich           scripts/atrium_enrich.py       service.api       /enrich /enrich_text /rescale /jobs
 #   atrium-keyword-extract      scripts/atrium_keywords.py     service.api       /extract_keywords /extract_keywords_text
+#   atrium-digital-convert      scripts/atrium_convert.py      service.api       /reformat /describe
+#
+# The `branches:` filter below is on the pull request's base, so a PR from any branch into
+# `agent-skill` (e.g. `agent-skill-v2-beta`) runs the check.
 
 name: Skill Branch Validation
 
@@ -33,13 +37,11 @@ permissions:
 
 jobs:
   skill-validate:
-    # `@v1`, not `@test`: `test` is the pre-release channel, so a repo that copied this
-    # template silently tracked unreleased hub changes. Every live caller in the ecosystem
-    # (35 across the default branches, 5 on the agent-skill branches) moved to `@v1` in the
-    # 2026-07-31 pin migration; this template was missed because `workflow_lint.py`'s glob
-    # covered `.github/workflows/*.yml` and `docs/templates/workflows/*.yml` but not this
-    # directory. The glob now includes it (issue #10, G7).
-    uses: ufal/atrium-project/.github/workflows/skill-validate.reusable.yml@v1
+    # Pinned by commit, as every other caller of the hub's reusables (docs/ci_policy.md,
+    # workflow-lint's require-sha-pins): the commit `v1` names, the one the `test` branches
+    # pin. Not `@test`, the pre-release channel, and not the bare tag, which can move. The six
+    # agent-skill branches pin it so since 2026-11-29 (atrium-project#84).
+    uses: ufal/atrium-project/.github/workflows/skill-validate.reusable.yml@ff0a8eac7eb8580acd576159e7ee12d0623b8f8d  # v1
     with:
       client-script: scripts/atrium_classify.py
       app-import: service.api

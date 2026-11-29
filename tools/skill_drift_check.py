@@ -3,8 +3,8 @@
 skill_drift_check.py — report `agent-skill` ↔ default-branch drift (hub issue #31, strategy §12.2).
 
 The `agent-skill` branches are trimmed derivatives of the default branches, kept current by
-porting `service/` changes forward **by hand**. Three of the five branches share no git history
-with their default branch at all, so `git log`/`git merge` say nothing useful about how stale a
+porting `service/` changes forward **by hand**. None of the six branches shares git history
+with its default branch, so `git log`/`git merge` say nothing useful about how stale a
 skill branch is. This tool answers that question directly, by content.
 
 It is the check that would have caught the 2026-07-29 re-drift in seconds: the accretion
@@ -62,10 +62,12 @@ from shared_manifest import load_manifest  # noqa: E402
 ALLOWLIST = {
     "README.md",
     "CONTRIBUTING.md",
-    "Dockerfile",
     ".gitignore",
     ".dockerignore",
 }
+# `Dockerfile` left this list on 2026-11-28: the skill branch carries the default branch's
+# Dockerfile unchanged (docs_site/agent-skills.md), and the allowlist had hidden five branches'
+# stale ENTRYPOINTs (`container_entrypoint.py`, page-classification's `entrypoint.py`).
 ALLOWLIST_GLOBS = ("docker-compose",)
 
 # Files whose CONTENT is allowlisted above but which still carry one thing the skill branch
@@ -89,21 +91,20 @@ CONTAINER_CONTRACT_FILES = ("Dockerfile", "docker-compose.yml", "docker-compose.
 # text false, or the code is a guarded no-op that the default branch would gain nothing from.
 # Anything else — including anything that would change what the service DOES — belongs in a
 # port, not in this table.
-DOCUMENTED_DIVERGENCES = {
-    ("atrium-translator", "service/api.py"): (
-        "adds the `.exists()`-guarded /frontend StaticFiles mount, so the branch README's "
-        "long-standing 'mounted at /frontend' claim is true. A no-op on any branch without "
-        "service/frontend/, so it is forward-mergeable rather than a fork (2026-09-09)"
-    ),
-}
+#
+# The translator's `service/api.py` entry (the guarded /frontend mount, 2026-09-09) was removed on
+# 2026-11-28: the 10-21 sync had dropped the mount, so the entry hid the file's whole drift.
+DOCUMENTED_DIVERGENCES = {}
 
 # The runbook every service's `service/README.md` became in 2026-10 (atrium-project#77 A) cites the
 # tests, the stand-in stages and the LINDAT frontend that §5 trims, and names hub documents as
 # repository paths. Each skill branch carries that runbook with those lines pointed at the `test`
 # branch or at hub links instead, so its copy is right and the default branch has nothing to fix.
 _RUNBOOK_DIVERGENCE = (
-    "the default-branch runbook, with what §5 trims (tests, stand-ins, the LINDAT frontend) pointed at the "
-    "test branch and hub paths written as links, so skill-validate step 2 passes (2026-10-21)"
+    "the default-branch runbook, re-derived on 2026-11-28: the paths §5 trims (tests/, data_samples/, "
+    "tools/, the LINDAT frontend, the development docs) are links to the test branch and hub paths are "
+    "links, so skill-validate step 2 passes; another tool's endpoint and the root redirect are worded so step 4 "
+    "does not read them as this service's; nothing else differs"
 )
 for _repo in (
     "atrium-digital-convert",
@@ -451,8 +452,13 @@ def _references_of(repo: Path, ref: str, path: str, index: dict, files: set, loc
     return resolved, absent
 
 
-def _walk_closure(repo: Path, ref: str, files: set, universe: set = None, roots: set = None):
+def _walk_closure(repo: Path, ref: str, files: set, universe: set = None, roots: set = None, docs_ref: str = None):
     """(needed paths, referenced-but-absent paths), from `service/**.py` outward.
+
+    `docs_ref`: the ref whose `_ROOT_DOCS` name the commands that are roots (default `ref`). The
+    skill branch's docs are overlay, so a port's closure reads the SKILL branch's docs against
+    the default branch's files: the default branch's developer README names research and parked
+    command lines (page-classification's `decide_pages.py`) that a port must not need (2026-11-28).
 
     With `roots` (atrium-project#72's image-closure check, `tools/ci/image_closure.py`) the
     walk starts from those paths only — a production image's entrypoint — instead of every
@@ -489,12 +495,12 @@ def _walk_closure(repo: Path, ref: str, files: set, universe: set = None, roots:
         pending = {f for f in files if f.startswith("service/") and f.endswith(".py")}
         pending |= {f for f in files if f.startswith("scripts/") and f.endswith((".py", ".sh"))}
         for doc in _ROOT_DOCS:
-            if doc not in files:
+            if doc not in files and docs_ref is None:
                 continue
             # Only backticked spans: markdown prose names files constantly, but a command the
             # reader is told to RUN is written as code. SKILL.md:130's
             # "with `api_util/xml_to_md.py` first" is the shape that matters.
-            for span in _CODE_SPAN_RE.findall(blob(repo, ref, doc)):
+            for span in _CODE_SPAN_RE.findall(blob(repo, docs_ref or ref, doc)):
                 pending |= {
                     token for token in _SCRIPT_TOKEN_RE.findall(span) if token in files and _is_runtime_path(token)
                 }
@@ -515,9 +521,9 @@ def _walk_closure(repo: Path, ref: str, files: set, universe: set = None, roots:
     return needed, absent
 
 
-def runtime_closure(repo: Path, ref: str, files: set, universe: set = None) -> set:
+def runtime_closure(repo: Path, ref: str, files: set, universe: set = None, docs_ref: str = None) -> set:
     """Repo-relative file paths the service needs at runtime. See `_walk_closure`."""
-    return _walk_closure(repo, ref, files, universe)[0]
+    return _walk_closure(repo, ref, files, universe, docs_ref=docs_ref)[0]
 
 
 def closure_from(repo: Path, ref: str, files: set, roots: set) -> tuple:
@@ -653,7 +659,7 @@ def check_repo(repo: Path, test_ref: str, skill_ref: str, quiet: bool) -> list:
             + ", ".join(missing_now)
         )
 
-    port_closure = runtime_closure(repo, test_ref, test_files)
+    port_closure = runtime_closure(repo, test_ref, test_files, docs_ref=skill_ref)
     missing_after_port = sorted(path for path in port_closure if path not in skill_files and path not in missing_now)
     if missing_after_port:
         findings.append(

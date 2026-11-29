@@ -88,8 +88,8 @@ at `/openapi.json` (with Swagger UI at `/docs`). Policy:
 The `agent-skill` branch is a **flattened, trimmed derivative** of the default branch: source
 modules hoisted to the repo root, development-only material removed (tests, lint configs,
 supplementary data/analysis), and the skill layer added (`SKILL.md`, `scripts/`, samples).
-It is kept current by **porting default-branch `service/` changes forward by hand** — for three
-of the six repos the branches share no history, so there is nothing to merge
+It is kept current by **porting default-branch `service/` changes forward by hand** — in all
+six repos the branches share no history, so there is nothing to merge
 ([§12.2](#122-branch-sync-policy--manual-landing-scripted-diagnosis)); skill-only fixes happen
 directly on the branch.
 
@@ -567,13 +567,13 @@ After any `service/` change or release tag on the default branch, run this check
 5. **Bump the skill tag** (`skill-v<para_config version>`) so agents can pin the synced state.
 6. **Re-run `skill_drift_check.py`** — it must exit 0 before the sync counts as done.
 
-Fully automating the *landing* (an auto forward-merge action) stays deferred: with three
-branches sharing no history there is nothing to merge, and the trim decisions need a human.
+Fully automating the *landing* (an auto forward-merge action) stays deferred: with no branch
+sharing history with its `test` there is nothing to merge, and the trim decisions need a human.
 
-**Where the branches stand.** The six branches were last synced on 21 October 2026, before record
-schema 2.0. Until the next sync they describe the services as they were then: digital-convert's
-skill still converts into the record, and the translator's client has no option for the field list
-that a metadata request now needs. Run `tools/skill_drift_check.py` before relying on one.
+**Where the branches stand.** The six branches were synced on 29 November 2026 to the 2.0.0-beta
+services and the API–CLI alignment after them (record schema 2.0, paradata 3.0), landed through one
+`agent-skill-v2-beta` pull request per repository ([decisions](decisions/agent-skills.md#the-sync-of-29-november-2026)).
+Run `tools/skill_drift_check.py` before relying on one.
 
 ### 12.3 Skill-validation CI (reusable workflow — authored)
 

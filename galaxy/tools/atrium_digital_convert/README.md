@@ -1,33 +1,34 @@
 # ATRIUM born-digital converter: Galaxy tool
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. The tool runs the
-1.4.5-beta image, which writes a record; from release 2.0.0-beta the converter writes docproc instead.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
+2026-11-28 to release `2.0.0-beta` (atrium-project#84), which writes docproc instead of a record.
 
 `digital_convert.xml` runs the command-line image of
-[ufal/atrium-digital-convert](https://github.com/ufal/atrium-digital-convert) at release `1.4.5-beta`
-(`ghcr.io/ufal/atrium-digital-convert-digital:1.4.5-beta`, the `digital` build target: light engine, headless
-LibreOffice). It converts one born-digital document per job into an ATRIUM document record, with Markdown beside
-it. A collection maps over the tool, one job per document.
+[ufal/atrium-digital-convert](https://github.com/ufal/atrium-digital-convert) at release `2.0.0-beta`
+(`ghcr.io/ufal/atrium-digital-convert-digital:2.0.0-beta`, the `digital` build target: light engine, headless
+LibreOffice). It reads one born-digital document per job into the docproc layout (`atr/docproc-json`), with a
+verdict and a route for every page, and Markdown beside it. A collection maps over the tool, one job per document.
+The record is built from the docproc by the OCR post-processing tool's record builder.
 
-`1.4.5-beta` is the first release whose entry point runs Galaxy's job script, through the hub-canonical
-`container_entrypoint.py`. The job script calls `python3 /app/api_util/digital_to_json.py` by its absolute path, so
-it also runs where the destination replaces the image's command (Kubernetes).
+The job script calls `python3 /app/api_util/digital_to_json.py` by its absolute path, so it also runs where the
+destination replaces the image's command (Kubernetes).
 
 ## Inputs, parameters, outputs
 
-| Inputs     | one document: `pdf`, `docx` or `xlsx`; an optional baseline record (`json`)                                  |
-|------------|--------------------------------------------------------------------------------------------------------------|
-| Parameters | the pages of a DOCX (`auto`, `explicit`, `none`); Markdown on or off                                         |
-| Outputs    | the document record (`json`), with the pages that need OCR flagged; Markdown (`markdown`); paradata (`json`) |
+| Inputs     | one document: `pdf`, `docx` or `xlsx`; an optional AMČR seed or record (`json`), read only     |
+|------------|------------------------------------------------------------------------------------------------|
+| Parameters | Markdown on or off                                                                             |
+| Outputs    | the docproc (`json`), every page routed `text-layer`, `atr` or `empty`; Markdown; paradata     |
 
 - **Names.** The document is linked as `<element identifier>.<ext>`, a `.pdf`, `.docx` or `.xlsx` in the
-  identifier dropped; the record's `doc_id` is that name. The converter reads the format from the bytes.
+  identifier dropped; the docproc's doc_id is that name, or the seed's. The converter reads the format from the bytes.
 - **Formats left out.** ODT, ODS, RTF, DOC and XLS are read by the converter too, but DARIAH's Galaxy has no
-  datatype for them. DOC and XLS would start LibreOffice inside the job.
-- **Not offered.** `--describe` (it calls other ATRIUM services), and with it `--classify-pages`, which has no
-  effect without it; the Docling engine, which is not in this image.
-- **Exit codes.** 3: an unsupported file, or a PDF that carries an earlier OCR run's invisible text (send it to
-  OCR post-processing); 4: an empty, broken or encrypted file. The message is on stderr.
+  datatype for them.
+- **Not offered.** `--describe` (parked in the pilot), the Docling engine (not in this image), and `--rendered-out`:
+  an office document's rendered PDF is named in the paradata (`rendered-pdf`, not stored), not returned.
+- **Exit codes.** 3: an unsupported file (an image goes to text recognition), a seed whose `source.sha512` does not
+  match; 4: an empty, broken or encrypted file, or a reading that would leave content out. The message is on stderr.
+  A PDF with an earlier OCR run's text layer is read, its pages routed to the ATR (it was refused before 2.0.0-beta).
 
 ## Network
 
@@ -41,8 +42,9 @@ planemo lint digital_convert.xml
 planemo test --docker --galaxy_branch v26.1.1 digital_convert.xml
 ```
 
-Five tests: a two-page PDF (record, Markdown, paradata); a PDF with image-only pages (`needs_ocr`); a DOCX paged at
-its explicit breaks (3 pages, not 4); an XLSX (one page per sheet); a PDF with an OCR text layer (exit 3).
+Five tests: a two-page PDF (docproc, Markdown, paradata); a PDF with a page that needs the ATR and a blank page
+(`route` `atr` and `empty`); a DOCX on the three pages of its rendering, which the paradata name not stored; an XLSX
+(one page per sheet); a PDF with an OCR text layer (every page routed to the ATR).
 
 `test-data/` holds four fixtures generated by the converter's `tests/fixtures/digital/make_fixtures.py` (byte for
 byte the hashes in its `tests/fixtures/MANIFEST.json`) and `finds.xlsx`, the workbook of its

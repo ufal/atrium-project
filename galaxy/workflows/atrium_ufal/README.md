@@ -1,21 +1,21 @@
 # ATRIUM Galaxy workflows (ÚFAL tools)
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. These workflows
-chain the 1.x batch images and are not the pilot's route.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Release 0.4.0
+(2026-11-28) chains the `2.0.0-beta` batch images; the workflows are not the pilot's route.
 
 Six workflows for the ATRIUM tools wrapped in `../../tools/`, as Galaxy `.ga` files (format-version 0.1). Import each
 with *Workflows → Import* on a Galaxy that has the tools; on DARIAH's test instance
 (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) they become usable once the wrappers are installed. This folder sits
 in `workflows/atrium_ufal/` of DARIAH-ERIC/atrium-galaxy-tools, beside DARIAH's own workflows.
 
-| Workflow                               | Input                      | Steps                                                                                                         | Main outputs                                              |
-|----------------------------------------|----------------------------|---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
-| `ATRIUM_page_classification_images.ga` | a list of page images      | page classification (one job for all pages)                                                                   | Top-N table, document records, text pages, paradata       |
-| `ATRIUM_page_classification_pdfs.ga`   | a list of PDFs             | page classification, one job per PDF                                                                          | a Top-N table and a document record per PDF, paradata     |
-| `ATRIUM_translate_xml.ga`              | XML records, an XPath list | translation, one job per record (the listed fields, cs→en, vocabulary)                                        | translated records, translation logs, records, paradata   |
-| `ATRIUM_classify_ocr_translate.ga`     | a list of page images      | classification → keep the text pages → Tesseract (Czech, ALTO) → translation (ALTO, English beside the Czech) | Top-N table, ALTO pages, translated ALTO pages, logs      |
-| `ATRIUM_ocr_nlp_keywords.ga`           | a list of ALTO documents   | OCR post-processing (text lines) → NLP enrichment (UDPipe, NameTag, TEITOK) → keyword extraction (YAKE)       | line tables, CoNLL-U, TEITOK, entities, keywords, records |
-| `ATRIUM_born_digital_keywords.ga`      | a list of PDF, DOCX, XLSX  | born-digital conversion → keyword extraction (YAKE)                                                           | Markdown, keywords, records with the `keywords` block     |
+| Workflow                               | Input                      | Steps                                                                                                         | Main outputs                                                   |
+|----------------------------------------|----------------------------|---------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
+| `ATRIUM_page_classification_images.ga` | a list of page images      | page classification (one job for all pages)                                                                   | Top-N table, document records, text pages, paradata            |
+| `ATRIUM_page_classification_pdfs.ga`   | a list of PDFs             | page classification, one job per PDF                                                                          | a Top-N table and a document record per PDF, paradata          |
+| `ATRIUM_translate_xml.ga`              | XML records, an XPath list | translation, one job per record (the listed fields, cs→en, vocabulary)                                        | translated records, translation logs, paradata                 |
+| `ATRIUM_classify_ocr_translate.ga`     | a list of page images      | classification → keep the text pages → Tesseract (Czech, ALTO) → translation (ALTO, English beside the Czech) | Top-N table, ALTO pages, translated ALTO pages, logs           |
+| `ATRIUM_ocr_nlp_keywords.ga`           | a list of ALTO documents   | OCR post-processing (text lines) → NLP enrichment (UDPipe, NameTag, TEITOK) → keyword extraction (YAKE)       | line tables, CoNLL-U, TEITOK, entities, keywords, records      |
+| `ATRIUM_born_digital_keywords.ga`      | a list of PDF, DOCX, XLSX  | born-digital conversion (docproc, Markdown); OCR post-processing (text lines) → keyword extraction (YAKE)     | docproc, Markdown, keywords, records with the `keywords` block |
 
 The scanned-pages chain and the text chain:
 
@@ -30,8 +30,9 @@ graph LR
     lines --> nlp["Annotate (UDPipe, NameTag)"]
     alto --> nlp
     nlp -- "TEITOK, records" --> kw["Find the keywords"]
-    born>"Born-digital documents"] --> convert["Convert"]
-    convert -- "records" --> kw2["Find the keywords"]
+    born>"Born-digital documents"] --> convert["Convert (docproc, Markdown)"]
+    born --> record["Build the records (text lines)"]
+    record -- "records" --> kw2["Find the keywords"]
 ```
 
 **Names.** The element names of the input lists become the document ids (and, for page images, `<document>-<page>`,

@@ -2,7 +2,7 @@
     <description>sorts scanned archive pages into eleven categories</description>
     <macros>
         <!-- The release of ufal/atrium-page-classification whose batch image this wrapper runs. -->
-        <token name="@TOOL_VERSION@">1.12.3-beta</token>
+        <token name="@TOOL_VERSION@">2.0.0-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
         <!-- The five fine-tuned revisions of ufal/vit-historical-page that form the ensemble. -->
         <token name="@ENSEMBLE@">v1.4 v2.4 v3.4 v4.4 v5.4</token>

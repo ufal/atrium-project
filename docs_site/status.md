@@ -16,28 +16,30 @@ changes; every fact links to the page that holds it.
 All six are beta releases. A release's images are scanned before they are published and listed by
 digest ([the release gate](operations.md#the-release-gate)). Its API contract is checked against the
 previous release's, as each service's runbook describes under "OpenAPI". The table gives the pilot's
-starting releases; the route of this site, with record schema 2.0 and docproc, comes with the 2.0.0-beta
-releases of 28 November 2026.
+starting releases and the current ones: the route of this site, with record schema 2.0, paradata 3.0 and
+docproc, came with the 2.0.0-beta releases of 28 November 2026. The measurements were made on the releases
+named in each README.
 
-| Tool                | Starting release | What has been measured                                                        | Experimental or not evaluated                                              | Needs at run time                                            | Limits                                                                                               |
-|---------------------|------------------|-------------------------------------------------------------------------------|----------------------------------------------------------------------------|--------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| page-classification | `1.12.3-beta`    | 94.6–95.9 % of pages typed right first, on about 4,800 unseen pages per model | born-digital pages; the optional YOLO backend; the ensemble's own accuracy | nothing outside (models downloaded at first start)           | [README](https://github.com/ufal/atrium-page-classification/blob/test/README.md#limits-and-maturity) |
-| ocr-postprocess     | `1.15.3-beta`    | rule changes, on 2,067 hand-labelled lines and over both collections          | a full validation of the five labels; lines not in Czech                   | nothing outside (models downloaded at first start)           | [README](https://github.com/ufal/atrium-ocr-postprocess/blob/test/README.md#limits-and-maturity)     |
-| digital-convert     | `1.4.4-beta`     | tried on 15 AMČR excavation reports; no accuracy figure                       | the optional Docling engine; uploads over 250 MB                           | nothing outside                                              | [README](https://github.com/ufal/atrium-digital-convert/blob/test/README.md#limits-and-maturity)     |
-| nlp-enrich          | `1.3.3-beta`     | nothing yet on archival documents                                             | languages other than Czech                                                 | LINDAT's UDPipe and NameTag, or copies of them               | [README](https://github.com/ufal/atrium-nlp-enrich/blob/test/README.md#limits-and-maturity)          |
-| keyword-extract     | `1.6.4-beta`     | nothing yet                                                                   | the vocabulary-based keywords: a research output                           | a language-model service, for vocabulary-based keywords only | [README](https://github.com/ufal/atrium-keyword-extract/blob/test/README.md#limits-and-maturity)     |
-| translator          | `1.7.5-beta`     | a small backend comparison, without reference translations                    | translation quality; the alternative backends                              | LINDAT's translation service, or a model server you run      | [README](https://github.com/ufal/atrium-translator/blob/test/README.md#limits-and-maturity)          |
+| Tool                | Starting release | Current release | What has been measured                                                        | Experimental or not evaluated                                              | Needs at run time                                            | Limits                                                                                               |
+|---------------------|------------------|-----------------|-------------------------------------------------------------------------------|----------------------------------------------------------------------------|--------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| page-classification | `1.12.3-beta`    | `2.0.0-beta`    | 94.6–95.9 % of pages typed right first, on about 4,800 unseen pages per model | born-digital pages; the optional YOLO backend; the ensemble's own accuracy | nothing outside (models downloaded at first start)           | [README](https://github.com/ufal/atrium-page-classification/blob/test/README.md#limits-and-maturity) |
+| ocr-postprocess     | `1.15.3-beta`    | `2.0.0-beta`    | rule changes, on 2,067 hand-labelled lines and over both collections          | a full validation of the five labels; lines not in Czech                   | nothing outside (models downloaded at first start)           | [README](https://github.com/ufal/atrium-ocr-postprocess/blob/test/README.md#limits-and-maturity)     |
+| digital-convert     | `1.4.4-beta`     | `2.0.0-beta`    | tried on 15 AMČR excavation reports; no accuracy figure                       | the optional Docling engine; uploads over 250 MB                           | nothing outside                                              | [README](https://github.com/ufal/atrium-digital-convert/blob/test/README.md#limits-and-maturity)     |
+| nlp-enrich          | `1.3.3-beta`     | `2.0.0-beta`    | nothing yet on archival documents                                             | languages other than Czech                                                 | LINDAT's UDPipe and NameTag, or copies of them               | [README](https://github.com/ufal/atrium-nlp-enrich/blob/test/README.md#limits-and-maturity)          |
+| keyword-extract     | `1.6.4-beta`     | `2.0.0-beta`    | nothing yet                                                                   | the vocabulary-based keywords: a research output                           | a language-model service, for vocabulary-based keywords only | [README](https://github.com/ufal/atrium-keyword-extract/blob/test/README.md#limits-and-maturity)     |
+| translator          | `1.7.5-beta`     | `2.0.0-beta`    | a small backend comparison, without reference translations                    | translation quality; the alternative backends                              | LINDAT's translation service, or a model server you run      | [README](https://github.com/ufal/atrium-translator/blob/test/README.md#limits-and-maturity)          |
 
 What each tool does, in plain words, and what a person should check: [For archives](for-archives.md).
 
 ## The pilot
 
-| When                         | What                                                                                                   | Who        |
-|------------------------------|--------------------------------------------------------------------------------------------------------|------------|
-| 4 November 2026              | the release set of [#77](https://github.com/ufal/atrium-project/issues/77), the pilot's starting point | ÚFAL       |
-| 12 November 2026             | ARÚP's output contract: the route, the record and the paradata for the pilot                           | ARÚP, ÚFAL |
-| second half of November 2026 | acceptance on AMČR's own cluster, one result row per service                                           | AMČR, ÚFAL |
-| December 2026 – January 2027 | the AMČR pilot: the chain assembled step by step, each step with the release proven when it joins      | AMČR       |
+| When                         | What                                                                                                                                              | Who        |
+|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| 4 November 2026              | the release set of [#77](https://github.com/ufal/atrium-project/issues/77), the pilot's starting point                                            | ÚFAL       |
+| 12 November 2026             | ARÚP's output contract: the route, the record and the paradata for the pilot                                                                      | ARÚP, ÚFAL |
+| 28 November 2026             | the 2.0.0-beta releases of the six tools: the route, record schema 2.0 and paradata 3.0 ([#84](https://github.com/ufal/atrium-project/issues/84)) | ÚFAL       |
+| second half of November 2026 | acceptance on AMČR's own cluster, one result row per service                                                                                      | AMČR, ÚFAL |
+| December 2026 – January 2027 | the AMČR pilot: the chain assembled step by step, each step with the release proven when it joins                                                 | AMČR       |
 
 The handover, the runbooks and the contacts: [Production pilot](pilot.md).
 

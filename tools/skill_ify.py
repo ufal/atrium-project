@@ -39,7 +39,7 @@ from pathlib import Path
 # reachability answer has exactly one implementation, in skill_drift_check.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shared_manifest import load_manifest  # noqa: E402
-from skill_drift_check import runtime_closure  # noqa: E402
+from skill_drift_check import closure_from, runtime_closure  # noqa: E402
 
 _MANIFEST_PATH = Path(__file__).resolve().parent.parent / "docs" / "templates" / "shared" / "MANIFEST.json"
 
@@ -74,7 +74,12 @@ TRIM_DIRS = (
     # keyword-extract's two IDF pickles (26 MB): no shipped code reads them, and its
     # .dockerignore keeps them out of the image (removed from the branch on 2026-10-21).
     "ker_data/",
+    # The decision models' rule files (atrium-project#83, parked during the pilot): only
+    # tools/ and the parked decide_*.py command lines read them, never a service (2026-11-28).
+    "decisions/",
 )
+# Matched by FILE NAME, at any depth: `setup/requirements-test.txt` (page-classification,
+# ocr-postprocess) slipped through while this matched whole paths only (2026-11-28).
 TRIM_FILES = (
     "ruff.toml",
     "pytest.ini",
@@ -97,6 +102,11 @@ KEEP_WORKFLOW = ".github/workflows/skill-validate.yml"
 # overlay and survived on three branches despite §5 naming "dev-only frontends" for removal.
 OVERLAY_DIRS = ("scripts/", "small_data_samples/", "service/frontend/")
 OVERLAY_FILES = ("SKILL.md", "README.md", "service/README.md", KEEP_WORKFLOW)
+# A frontend the default branch carries is the default branch's: ocr-postprocess, page-
+# classification and nlp-enrich serve one from `test`, and treating it as overlay kept their
+# fixes (`line`/`categ`, `page.page ?? page.page_index`) off the skill branches. Only a repository
+# whose default branch has no `service/frontend/` keeps a skill-authored one (2026-11-28).
+TEST_OWNED_OVERLAY_DIRS = ("service/frontend/",)
 
 
 def git(repo: Path, *args: str) -> str:
@@ -153,8 +163,16 @@ def in_image(path: str, rules: list) -> bool:
     return included
 
 
-def is_overlay(path: str) -> bool:
+def is_overlay(path: str, test_owned: tuple = ()) -> bool:
+    """Skill-authored. `test_owned`: the TEST_OWNED_OVERLAY_DIRS the default branch carries."""
+    if test_owned and path.startswith(test_owned):
+        return False
     return path in OVERLAY_FILES or path.startswith(OVERLAY_DIRS)
+
+
+def test_owned_dirs(test_paths) -> tuple:
+    """The TEST_OWNED_OVERLAY_DIRS that the default branch's tree carries files under."""
+    return tuple(d for d in TEST_OWNED_OVERLAY_DIRS if any(p.startswith(d) for p in test_paths))
 
 
 def is_trimmed(path: str, image_rules: list = None) -> bool:
@@ -163,24 +181,55 @@ def is_trimmed(path: str, image_rules: list = None) -> bool:
         return path != KEEP_WORKFLOW
     if image_rules is not None and path.startswith(IMAGE_DATA_DIRS) and in_image(path, image_rules):
         return False
-    if path.startswith(TRIM_DIRS) or path in TRIM_FILES:
-        return True
     name = path.rsplit("/", 1)[-1]
+    if path.startswith(TRIM_DIRS) or name in TRIM_FILES:
+        return True
     return name.endswith(TRIM_SUFFIXES) or name.startswith(TRIM_PREFIXES)
+
+
+# `ENTRYPOINT`/`CMD`/`HEALTHCHECK` arguments that name a first-party script: `/app/run.py`,
+# `/app/api_util/digital_to_json.py`, or a module run with `-m service.api`.
+_DOCKER_LINE_RE = re.compile(r"^\s*(?:ENTRYPOINT|CMD|HEALTHCHECK\b.*?\bCMD)\s+(.*)$", re.M)
+_DOCKER_TOKEN_RE = re.compile(r"/?[A-Za-z0-9_][A-Za-z0-9_./-]*\.py")
+
+
+def dockerfile_roots(text: str, files: set) -> set:
+    """The repository files a Dockerfile's ENTRYPOINT, CMD and HEALTHCHECK lines run, in every stage.
+
+    The skill branch carries the default branch's Dockerfile, so whatever any of its stages starts
+    must be on the branch: page-classification's `entrypoint.py` and digital-convert's
+    `api_util/digital_to_json.py` (whose `--engine docling` path imports `digital_docling.py`
+    behind a guard) were missing from the import closure of `service/` alone (2026-11-28).
+    """
+    roots = set()
+    for args in _DOCKER_LINE_RE.findall(text):
+        for token in _DOCKER_TOKEN_RE.findall(args):
+            path = token[len("/app/") :] if token.startswith("/app/") else token.lstrip("/")
+            if path in files:
+                roots.add(path)
+        for module in re.findall(r'"-m"\s*,\s*"([A-Za-z0-9_.]+)"', args):
+            for candidate in (module.replace(".", "/") + ".py", module.replace(".", "/") + "/__main__.py"):
+                if candidate in files:
+                    roots.add(candidate)
+    return roots
 
 
 def derive(repo: Path, test_ref: str, skill_ref: str) -> dict:
     """The tree the skill branch *should* have: trimmed default branch + skill overlay.
 
-    Files the skill branch carries that the default branch does not are kept, not dropped.
-    They are there deliberately — the branch README, `service/README.md`, runtime modules
-    added to close the import closure, and alto's slimmed `text_util_langID.py`. Retiring
-    one of those is a human decision (§12.2), so the transform proposes deleting only what
-    the §5 trim list names.
+    The overlay (OVERLAY_DIRS, OVERLAY_FILES) is carried across untouched. A file only the skill
+    branch carries that is NOT overlay is an orphan -- a module the default branch renamed or
+    removed (digital-convert's `service/stages.py`, the translator's `amcr-fields.txt`) or an
+    export nobody maintains (page-classification's `README.html`) -- and is left out, so `plan`
+    lists it for deletion: deleting stays a human decision (§12.2), but it is now one `plan`
+    puts in front of that human (2026-11-28). Until then such files were kept silently.
     """
     test_tree = tree(repo, test_ref)
     rules = dockerignore_rules(git(repo, "show", f"{test_ref}:.dockerignore"))
-    derived = {path: sha for path, sha in test_tree.items() if not is_trimmed(path, rules) and not is_overlay(path)}
+    owned = test_owned_dirs(test_tree)
+    derived = {
+        path: sha for path, sha in test_tree.items() if not is_trimmed(path, rules) and not is_overlay(path, owned)
+    }
 
     # ALLOWLIST pass (2026-09-16). Everything above is a DENYLIST: it starts from the whole
     # default-branch tree and subtracts TRIM_DIRS/TRIM_FILES, so any file nobody thought to
@@ -195,7 +244,15 @@ def derive(repo: Path, test_ref: str, skill_ref: str) -> dict:
     # reachable and the two tools agree. Delete those doc lines and both agree it should go
     # -- which is the honest order of operations, since dropping a documented file would
     # otherwise turn skill-validate's referenced-path step red.
-    keep = runtime_closure(repo, test_ref, set(test_tree), universe=set(test_tree))
+    # The commands the docs name are read from the SKILL branch's docs (README.md, SKILL.md and
+    # service/README.md are overlay): the default branch's developer README names research and
+    # parked command lines (page-classification's `decide_pages.py`, #83) that the skill must not
+    # carry (2026-11-28). Every stage the Dockerfile starts is a root too, with its guarded imports.
+    files = set(test_tree)
+    keep = runtime_closure(repo, test_ref, files, universe=files, docs_ref=skill_ref)
+    service_roots = {p for p in files if p.startswith("service/") and p.endswith(".py")}
+    roots = dockerfile_roots(git(repo, "show", f"{test_ref}:Dockerfile"), files) | service_roots
+    keep |= closure_from(repo, test_ref, files, roots)[0]
     # para-drift's canonical files are held for ECOSYSTEM parity, not because this service
     # imports them -- `atrium_vocab.py` is reached only through a try/except ImportError in
     # model_registry.py, so the closure correctly calls it unreachable. Trimming it anyway
@@ -212,15 +269,18 @@ def derive(repo: Path, test_ref: str, skill_ref: str) -> dict:
     for path, sha in tree(repo, skill_ref).items():
         if is_trimmed(path, rules):
             continue
-        # Overlay wins outright; anything else SKILL-AUTHORED is carried across untouched.
-        # The test is `not in test_tree` (skill-authored), not `not in derived`: the latter
-        # also resurrected every file the allowlist had just trimmed, which is why `plan`
-        # still said "0 to delete" after the allowlist landed. This matches what this
-        # function's docstring always claimed -- "files the skill branch carries that the
-        # DEFAULT BRANCH does not are kept".
-        if is_overlay(path) or path not in test_tree:
+        # Overlay wins outright. A skill-only file outside the overlay is an orphan (see the
+        # docstring): it is not carried, so `plan` lists it under "delete".
+        if is_overlay(path, owned):
             derived[path] = sha
     return derived
+
+
+def orphans(repo: Path, test_ref: str, skill_ref: str) -> list:
+    """Skill-branch files outside the overlay that the default branch does not carry."""
+    test_paths = set(tree(repo, test_ref))
+    owned = test_owned_dirs(test_paths)
+    return sorted(path for path in tree(repo, skill_ref) if path not in test_paths and not is_overlay(path, owned))
 
 
 def cmd_plan(repo: Path, test_ref: str, skill_ref: str) -> int:
@@ -235,9 +295,11 @@ def cmd_plan(repo: Path, test_ref: str, skill_ref: str) -> int:
     updated = sorted(p for p in set(derived) & set(current) if derived[p] != current[p])
 
     print(f"[skill-ify] {repo.name}: {skill_ref} vs trimmed({test_ref}) + overlay")
+    orphaned = set(orphans(repo, test_ref, skill_ref))
     for label, paths in (("add", added), ("update", updated), ("delete", removed)):
         for path in paths:
-            print(f"  {label:6} {path}")
+            why = "  (skill-only, not on the default branch)" if label == "delete" and path in orphaned else ""
+            print(f"  {label:6} {path}{why}")
     if not (added or updated or removed):
         print("  (no delta — the skill branch already matches the derived tree)")
     print(

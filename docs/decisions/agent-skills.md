@@ -218,6 +218,29 @@ scan → page-classification → ocr-postprocess (quality filter) → translator
 
 Route only `Clear`/`Noisy` lines from ocr-postprocess into the downstream NLP and keyword stages.
 
+## The sync of 29 November 2026
+
+The six branches were brought to the 2.0.0-beta services (record schema 2.0, paradata 3.0) and to the API–CLI
+alignment that followed them (atrium-project#84, the `v2-beta-post` pull requests). Each lands as one
+`agent-skill-v2-beta` → `agent-skill` pull request, after that repository's `v2-beta-post` pull request, derived
+from its `v2-beta-post` tree with `tools/skill_ify.py`.
+
+- **The derivation's rules.** `requirements-test.txt` is trimmed at any depth and `decisions/` (the parked decision
+  models) is trimmed; `service/frontend/` is a skill-only overlay only where `test` has none; the Dockerfile's
+  `ENTRYPOINT`/`CMD` targets are closure roots; `plan` lists the skill-only files that are no overlay as deletions.
+  `skill_drift_check.py` no longer allowlists the `Dockerfile` and has no translator `service/api.py` divergence.
+- **What changed on the branches.** Every file `test` ships was copied; the dead files went (digital-convert's
+  `service/stages.py` and unreachable converters, the translator's `amcr-fields.txt`, `load_vocab.py` and its
+  `service/frontend/`, page-classification's `README.html`, and others). The skill files were rewritten for 2.0:
+  digital-convert's client reads the docproc and its routes; ocr-postprocess's calls `/build_record` too; the
+  translator's sends the job's field list (`--xpaths`), keeps a returned record's bytes and saves the paradata;
+  page-classification's selects pages by the pilot's rule. `skill-validate.yml` pins the reusable by commit.
+- **Checked locally on 2026-11-29:** `skill_drift_check.py` 6/6 aligned and `skill_ify.py plan` with no action, the
+  `service/README.md` runbooks the only declared divergences; the reusable workflow's steps 1–4b replayed on each
+  branch, all passing. Before the pull requests merge, the same check runs as
+  `skill_drift_check.py --test-ref origin/v2-beta-post --skill-ref origin/agent-skill-v2-beta`.
+- No `skill-v*` tag: that is a release decision.
+
 ## Status and tracking, as of the 21 October sync
 
 Implemented on five `agent-skill` branches on 2026-07-18, and on digital-convert's on 2026-10-21. Each is kept in

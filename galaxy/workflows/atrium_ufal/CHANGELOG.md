@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0] - 2026-11-28
+
+Every step runs its tool at `2.0.0-beta+galaxy0` (record schema 2.0, paradata 3.0; atrium-project#84).
+`ATRIUM_born_digital_keywords` takes the records from a new step, ATRIUM OCR post-processing with the text-lines
+method on the same documents, since the born-digital converter now writes the docproc layout, not a record; the
+converter's step gives the docproc and the Markdown. `ATRIUM_translate_xml` no longer outputs a record: the
+translator returns one only when one is sent. The other workflows are unchanged but for their release and versions.
+A keyword-extraction step now fails when any of its documents fails (fail-fast, as the tool's command line since
+2.0), where it used to skip that document.
+
 ## [0.3.0] - 2026-11-16
 
 `ATRIUM_translate_xml` takes the fields to translate as an input, *XPath list*: the translator steps run

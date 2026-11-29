@@ -44,6 +44,13 @@ are cited across the tool repositories, so it is neither published nor moved. On
 ## The tools' landing cards
 
 Each tool's `gh-pages` is an orphan branch with one static landing card, sharing no history with the
-repository's other branches. `_generators/make_stubs.py` writes all six from `_generators/repos.py`,
-which holds each card's title, tagline and links; a card changes only when it is regenerated and pushed
-to that repository's `gh-pages`.
+repository's other branches. `_generators/make_stubs.py` writes all six into `stubs/` (gitignored) from
+`_generators/repos.py`, which holds each card's title, tagline, release, place on the route and links; a
+card changes only when it is regenerated and pushed to that repository's `gh-pages`. The card draws the AMČR
+pilot's route (digital-convert, the ATR with page-classification beside it, ocr-postprocess, nlp-enrich,
+keyword-extract) and the translator apart, as the record-level job; its "Documentation" button opens the
+tool's own `README.md`.
+
+```bash
+cd _generators && python3 make_stubs.py          # ATRIUM_STUBS_DATE=YYYY-MM-DD to fix the date
+```

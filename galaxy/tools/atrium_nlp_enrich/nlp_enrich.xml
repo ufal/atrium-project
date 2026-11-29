@@ -2,8 +2,8 @@
     <description>lemmatises, tags and parses Czech text lines and finds their named entities (LINDAT UDPipe and NameTag)</description>
     <macros>
         <!-- The release of ufal/atrium-nlp-enrich whose batch image this wrapper runs: the first whose
-             entry point runs Galaxy's job script (v1.3.4-beta). -->
-        <token name="@TOOL_VERSION@">1.3.4-beta</token>
+             entry point runs Galaxy's job script, refreshed to v2.0.0-beta (record 2.0, atrium-project#84). -->
+        <token name="@TOOL_VERSION@">2.0.0-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <creator>
@@ -143,7 +143,8 @@ with open(f"{job}/config_api.txt", "w", encoding="utf-8") as handle:
             <output name="record" ftype="json">
                 <assert_contents>
                     <has_text text="&quot;doc_id&quot;: &quot;CTX000000003&quot;"/>
-                    <has_text text="nlp-enrich"/>
+                    <has_text text="&quot;schema_version&quot;: &quot;2.0&quot;"/>
+                    <has_text text="&quot;teitok_ref&quot;"/>
                 </assert_contents>
             </output>
         </test>
@@ -152,7 +153,9 @@ with open(f"{job}/config_api.txt", "w", encoding="utf-8") as handle:
             <param name="lines" value="CTX000000006.lines.csv" ftype="csv"/>
             <output name="conllu" ftype="tabular">
                 <assert_contents>
-                    <has_text text="# text = Foto 3: západní profil sondy II"/>
+                    <!-- UDPipe splits sentences itself, across the table's lines: assert the tokens. -->
+                    <has_text_matching expression="profil\tprofil\tNOUN"/>
+                    <has_text_matching expression="sondy\tsonda\tNOUN"/>
                 </assert_contents>
             </output>
             <output name="teitok" ftype="tei">

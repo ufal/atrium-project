@@ -108,7 +108,7 @@ This table records **provenance**: what this page was written from, not a build 
 
 | Source                                                                                                                                   | What was taken from it                                |
 |------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------|
-| `atrium-project/_generators/repos.py:14-110`                                                                                             | each repository's role, stage and default branch      |
+| `atrium-project/_generators/repos.py:33-174`                                                                                             | each repository's role, stage and default branch      |
 | `git ls-remote --symref` on the repositories, 2026-09-23; the three new ones, 2026-10-01                                                 | default branches and branch heads                     |
 | `atrium-project/docs/templates/shared/atrium_document.py` on `test` (`BLOCK_OWNERS`, `BLOCK_FIELD_OWNERS`, `RECORD_BUILDER`), 2026-11-21 | the block and field owners of record schema 2.0       |
 | `atrium-project/docs/document_schema.md:104-143, 254-261`                                                                                | the ownership tables and the `digital-convert` rename |

@@ -1,5 +1,9 @@
 # agent-skill branches — categorised work plan (2026-09-16)
 
+> _**Superseded.** The branches were last synced on 2026-11-29, to the 2.0.0-beta services and the alignment after them
+> (`agent-skill-v2-beta` → `agent-skill` in each tool, prepared, not pushed): [`docs/decisions/agent-skills.md`](../docs/decisions/agent-skills.md#the-sync-of-29-november-2026). The plan below is the
+> round of 2026-09-16, kept as written._
+
 All five branches were last touched **2026-09-09**; every `test` branch moved on **2026-09-16**.
 `skill_drift_check.py` reports **0/5 aligned**. Scope of this round: the three branches with
 confirmed breakage (nlp-enrich, llm-enrich, page-classification). translator and alto-postprocess

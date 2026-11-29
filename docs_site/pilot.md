@@ -19,21 +19,21 @@ measured and what is experimental: [Status](status.md).
 The pilot is assembled step by step: each step joins the chain with the release that is proven when it is
 put together, which may be newer than the ones below. The release set agreed in
 [#77](https://github.com/ufal/atrium-project/issues/77) is the starting point. The route these pages
-describe, with record schema 2.0 and docproc, comes with the 2.0.0-beta releases of 28 November 2026; AMČR
-chooses when each step moves to them. Each tool's command line and service give the same results from
+describe, with record schema 2.0, paradata 3.0 and docproc, came with the 2.0.0-beta releases of 28 November
+2026 (the current release below); AMČR chooses when each step moves to them. Each tool's command line and service give the same results from
 the same input; what still differs, and why, is in one table in each tool's `docs/usage.md`.
 
 The digest of each `-api` image is entered here when its step joins the chain; `latest` and `test` are never
 the baseline. Acceptance on AMČR's cluster is separate (below).
 
-| Step                                             | Image                                         | Starting release | Digest | Runbook                                                                                                     | Issues                                                               |
-|--------------------------------------------------|-----------------------------------------------|------------------|--------|-------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| born-digital files → docproc, a verdict per page | `ghcr.io/ufal/atrium-digital-convert-api`     | `1.4.4-beta`     | —      | [service/README.md](https://github.com/ufal/atrium-digital-convert/blob/v1.4.4-beta/service/README.md)      | [tracker](https://github.com/ufal/atrium-digital-convert/issues)     |
-| page categories, beside the ATR                  | `ghcr.io/ufal/atrium-page-classification-api` | `1.12.3-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-page-classification/blob/v1.12.3-beta/service/README.md) | [tracker](https://github.com/ufal/atrium-page-classification/issues) |
-| the record, every line scored                    | `ghcr.io/ufal/atrium-ocr-postprocess-api`     | `1.15.3-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-ocr-postprocess/blob/v1.15.3-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-ocr-postprocess/issues)     |
-| morphology, named entities, TEITOK               | `ghcr.io/ufal/atrium-nlp-enrich-api`          | `1.3.3-beta`     | —      | [service/README.md](https://github.com/ufal/atrium-nlp-enrich/blob/v1.3.3-beta/service/README.md)           | [tracker](https://github.com/ufal/atrium-nlp-enrich/issues)          |
-| keywords                                         | `ghcr.io/ufal/atrium-keyword-extract-api`     | `1.6.4-beta`     | —      | [service/README.md](https://github.com/ufal/atrium-keyword-extract/blob/v1.6.4-beta/service/README.md)      | [tracker](https://github.com/ufal/atrium-keyword-extract/issues)     |
-| English metadata, on archiving                   | `ghcr.io/ufal/atrium-translator-api`          | `1.7.5-beta`     | —      | [service/README.md](https://github.com/ufal/atrium-translator/blob/v1.7.5-beta/service/README.md)           | [tracker](https://github.com/ufal/atrium-translator/issues)          |
+| Step                                             | Image                                         | Starting release | Current release | Digest | Runbook                                                                                                    | Issues                                                               |
+|--------------------------------------------------|-----------------------------------------------|------------------|-----------------|--------|------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| born-digital files → docproc, a verdict per page | `ghcr.io/ufal/atrium-digital-convert-api`     | `1.4.4-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-digital-convert/blob/v2.0.0-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-digital-convert/issues)     |
+| page categories, beside the ATR                  | `ghcr.io/ufal/atrium-page-classification-api` | `1.12.3-beta`    | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-page-classification/blob/v2.0.0-beta/service/README.md) | [tracker](https://github.com/ufal/atrium-page-classification/issues) |
+| the record, every line scored                    | `ghcr.io/ufal/atrium-ocr-postprocess-api`     | `1.15.3-beta`    | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-ocr-postprocess/blob/v2.0.0-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-ocr-postprocess/issues)     |
+| morphology, named entities, TEITOK               | `ghcr.io/ufal/atrium-nlp-enrich-api`          | `1.3.3-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-nlp-enrich/blob/v2.0.0-beta/service/README.md)          | [tracker](https://github.com/ufal/atrium-nlp-enrich/issues)          |
+| keywords                                         | `ghcr.io/ufal/atrium-keyword-extract-api`     | `1.6.4-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-keyword-extract/blob/v2.0.0-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-keyword-extract/issues)     |
+| English metadata, on archiving                   | `ghcr.io/ufal/atrium-translator-api`          | `1.7.5-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-translator/blob/v2.0.0-beta/service/README.md)          | [tracker](https://github.com/ufal/atrium-translator/issues)          |
 
 The ATR, the text-recognition service between digital-convert and ocr-postprocess, is AIS CR's own and is not
 listed here.

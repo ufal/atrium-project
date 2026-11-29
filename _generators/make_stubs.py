@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the six tool-repo gh-pages stub trees (issue #57; round 2, docs links round 7).
+"""Generate the six tool-repo gh-pages stub trees (issue #57; round 2, docs links round 7;
+the AMČR pilot's route and the release chip, 2026-11-28).
 
 Each tree becomes the ROOT of that repository's `gh-pages` branch. The branch is
 an orphan: it shares no history with test/master/main/vit and carries no source.
@@ -12,7 +13,9 @@ the slowest thing on any GitHub README.
 
 from __future__ import annotations
 
+import datetime
 import html
+import os
 import pathlib
 import sys
 
@@ -22,7 +25,8 @@ from repos import HUB_SITE, ORG, REPOS  # noqa: E402
 OUT = pathlib.Path(__file__).parent.parent / "stubs"
 CSS = (pathlib.Path(__file__).parent / "style.css").read_text()
 
-GENERATED = "2026-10-25"
+# The date a card was generated: today, or ATRIUM_STUBS_DATE (YYYY-MM-DD) to reproduce a run.
+GENERATED = os.environ.get("ATRIUM_STUBS_DATE") or datetime.date.today().isoformat()
 
 
 def esc(s: str) -> str:
@@ -31,7 +35,11 @@ def esc(s: str) -> str:
 
 def chips_html(repo: dict) -> str:
     rows = []
-    for k, v, url, _kind in repo["chips"]:
+    release = repo.get("release")
+    chips = list(repo["chips"])
+    if release:
+        chips.insert(0, ("release", release, f"{ORG}/{repo['slug']}/releases/tag/{release}", "rel"))
+    for k, v, url, _kind in chips:
         rows.append(
             f'      <li><a class="chip" href="{esc(url)}" rel="noopener">'
             f'<span class="k">{esc(k)}</span><span class="v">{esc(v)}</span></a></li>'
@@ -39,31 +47,45 @@ def chips_html(repo: dict) -> str:
     return "\n".join(rows)
 
 
+def _stage(repo: dict, current: dict) -> str:
+    label = esc(repo["short"])
+    if repo["slug"] == current["slug"]:
+        return f'<span class="here">{label}</span>'
+    return f'<a href="https://ufal.github.io/{repo["slug"]}/">{label}</a>'
+
+
 def pipeline_html(current: dict) -> str:
-    """The sibling strip. Each neighbour links to ITS OWN published page.
+    """The route of the AMČR pilot (the hub's Pipelines page). Each tool links to ITS OWN page.
 
-    It used to link to `{HUB_SITE}/tools/<short>/`. Those are hub sections, and the
-    hub site did not exist -- 40 of the 90 hub links across the five gh-pages
-    branches were sibling links, every one of them a 404, and they would stay 404 for
-    as long as the hub's own Pages stayed broken. `https://ufal.github.io/<slug>/` is
-    the neighbour's real page: four of the five have been serving since 2026-09-19,
-    and each one carries its own "Documentation ->" button into the hub section, so
-    nothing is lost by going one hop through it.
-
-    The card's OWN hub links -- the eyebrow, "Documentation ->", "ATRIUM docs home"
-    and the footer -- deliberately still point at the hub. They are the reason the hub
-    site has to come up, not a workaround for it being down.
+    digital-convert gives every page a verdict; a document with a page that needs it goes through
+    the ATR (ARÚP's aiscr-atr, not one of these six, so it is drawn and not linked), with
+    page-classification beside it; ocr-postprocess builds the record from the docproc, and
+    nlp-enrich and keyword-extract add to it. The translator is not on this chain: it is a
+    record-level job, run when AMČR archives a record (`apart_html`). Until 2026-11-28 the strip
+    chained all six in REPOS order, the translator included.
     """
+    chain = sorted((r for r in REPOS if r.get("lane", "chain") == "chain"), key=lambda r: r["stage"])
     items = []
-    for i, r in enumerate(REPOS):
+    for i, r in enumerate(chain):
         if i:
             items.append('      <li class="arrow">&rarr;</li>')
-        label = esc(r["short"])
-        if r["slug"] == current["slug"]:
-            items.append(f'      <li><span class="here">{label}</span></li>')
+        if r.get("beside_atr"):
+            items.append(
+                '      <li><span class="ext" title="ARÚP&#39;s ATR (aiscr-atr), on the pages that need it">ATR</span>'
+                f'<span class="par">&#8214;</span>{_stage(r, current)}</li>'
+            )
         else:
-            items.append(f'      <li><a href="https://ufal.github.io/{r["slug"]}/">{label}</a></li>')
+            items.append(f"      <li>{_stage(r, current)}</li>")
     return "\n".join(items)
+
+
+def apart_html(current: dict) -> str:
+    """The record-level jobs, outside the chain: the translator's metadata-en."""
+    jobs = [r for r in REPOS if r.get("lane") == "record"]
+    if not jobs:
+        return ""
+    links = " ".join(_stage(r, current) for r in jobs)
+    return f'      <p class="apart">Apart from the chain, when AMČR archives a record: {links}</p>'
 
 
 PAGE = """<!DOCTYPE html>
@@ -95,23 +117,25 @@ PAGE = """<!DOCTYPE html>
     </ul>
 
     <div class="actions">
-      <a class="btn btn-primary" href="{hub_site}/{docs_path}">Documentation &rarr;</a>
+      <a class="btn btn-primary" href="{docs_url}">Documentation &rarr;</a>
       <a class="btn" href="{org}/{slug}">Source on GitHub</a>
-      <a class="btn" href="{hub_site}/">ATRIUM docs home</a>
+      <a class="btn" href="{hub_site}/{docs_path}">In the ATRIUM workflow</a>
     </div>
 
     <div class="pipeline">
-      <h2>Where this sits in the pipeline</h2>
+      <h2>Where this sits in the AMČR pilot</h2>
       <ul class="stages">
 {pipeline}
       </ul>
+{apart}
     </div>
   </main>
 
   <footer>
-    <p>This page is a published stub. The documentation itself lives in the
-       <a href="{hub_site}/{docs_path}">ATRIUM hub site</a>; the code lives on the
-       <a href="{org}/{slug}/tree/{default_branch}"><code>{default_branch}</code></a> branch.</p>
+    <p>This page is a published stub. The documentation lives in the repository,
+       <a href="{docs_url}"><code>README.md</code> and <code>docs/</code></a>, on the
+       <a href="{org}/{slug}/tree/{default_branch}"><code>{default_branch}</code></a> branch; the
+       <a href="{hub_site}/">ATRIUM hub site</a> shows how the tools work together.</p>
     <p>Developed by <a href="https://ufal.mff.cuni.cz">UFAL</a>, Charles University &middot;
        funded by <a href="https://atrium-research.eu/">ATRIUM</a> &middot;
        MIT licensed &middot; generated {generated}</p>
@@ -135,10 +159,9 @@ README = """# `gh-pages` &mdash; published stub for `{slug}`
 card, published by GitHub Pages at <{pages_url}>.
 
 * The **code** lives on [`{default_branch}`]({org}/{slug}/tree/{default_branch}).
-* The **documentation** lives in the ATRIUM hub site at
-  <{hub_site}/{docs_path}>, written from this repository's own
-  `README.md`, `CONTRIBUTING.md` and `agent_dev_logs/DEVLOG.md`, which stay the full
-  manual. Nothing is copied here &mdash; see
+* The **documentation** lives in the repository, from its `README.md`
+  (<{docs_url}>) into `docs/` (atrium-project#79). The ATRIUM hub site shows the
+  tool's place in the workflow at <{hub_site}/{docs_path}>. Nothing is copied here &mdash; see
   [`atrium-project` issue #57]({org}/atrium-project/issues/57).
 
 ## What is in here
@@ -154,8 +177,9 @@ card, published by GitHub Pages at <{pages_url}>.
 ## Maintaining it
 
 A static card does not need regenerating &mdash; that is the point of putting it on a
-branch rather than building it in CI. Edit it only when the repository's name,
-one-line description or place in the pipeline changes.
+branch rather than building it in CI. It is regenerated with the hub's
+`_generators/make_stubs.py` when the repository's name, one-line description, release or
+place in the pipeline changes.
 
 The card deliberately renders the README's badges as **local chips** rather than
 `img.shields.io` images, so the page has zero external requests and cannot be left
@@ -167,7 +191,7 @@ One-time, needs repository admin: **Settings &rarr; Pages &rarr; Build and deplo
 &rarr; Source: Deploy from a branch &rarr; Branch: `gh-pages` / `/ (root)`**.
 See `PAGES_SETUP.md` in the hub repository for the full note.
 
-_Generated {generated} for issue #57._
+_Generated {generated} by the hub's `_generators/make_stubs.py` (issue #57)._
 """
 
 
@@ -189,6 +213,8 @@ def main() -> int:
             role=esc(repo["role"]),
             chips=chips_html(repo),
             pipeline=pipeline_html(repo),
+            apart=apart_html(repo),
+            docs_url=f"{ORG}/{slug}/blob/{repo['default_branch']}/README.md#documentation",
             hub_site=HUB_SITE,
             org=ORG,
             slug=slug,
@@ -230,6 +256,7 @@ def main() -> int:
                 default_branch=repo["default_branch"],
                 pages_url=pages_url,
                 generated=GENERATED,
+                docs_url=f"{ORG}/{slug}/blob/{repo['default_branch']}/README.md#documentation",
             ),
         )
         count += 5

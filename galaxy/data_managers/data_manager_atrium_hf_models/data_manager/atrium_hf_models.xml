@@ -3,7 +3,7 @@
     <macros>
         <!-- The release of ufal/atrium-keyword-extract whose image downloads the models (it has
              huggingface_hub); the same as the keyword-extraction tool's. -->
-        <token name="@TOOL_VERSION@">1.6.5-beta</token>
+        <token name="@TOOL_VERSION@">2.0.0-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <requirements>
