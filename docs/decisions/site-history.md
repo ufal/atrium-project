@@ -373,4 +373,5 @@ As of round 5 (2026-09-23), on the maintainer's `88bc1a6` plus that round's file
   Flagged here, not written.
 - **The hub's licence statement.** `mkdocs.yml`'s `copyright:` line and every landing card say
   "MIT licensed", but the hub has **no `LICENSE` and no `CITATION.cff`** — the two tools are MIT,
-  the hub states nothing. Left for the maintainer to decide, not edited.
+  the hub states nothing. Left for the maintainer to decide, not edited. *Resolved on 2026-11-30
+  (#6): the hub is MIT, in `LICENSE` and `CITATION.cff`.*

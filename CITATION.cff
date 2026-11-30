@@ -43,6 +43,7 @@ authors:
   - family-names: "Lečbychová"
     given-names: "Olga"
 repository-code: "https://github.com/ufal/atrium-project"
+license: "MIT"
 identifiers:
   - type: url
     value: "https://github.com/ufal/atrium-project/releases/tag/doc-schema-v1"

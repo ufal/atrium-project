@@ -278,5 +278,5 @@ over time is watched separately ([#78](https://github.com/ufal/atrium-project/is
 | `metadata-en`, `replace` |              |         |                  |      |         |                |                    |               |
 
 In "Observed / notes", write what the step printed (`PASS`, `FAIL` with the HTTP code, `INVALID`), the
-values set for criterion 4, and anything you had to change. Send the table to the contacts in
-[`arub-p_contacts.md`](arub-p_contacts.md); the completed copy is linked from the Production pilot page.
+values set for criterion 4, and anything you had to change. Send the table to David Novák (ARÚP), who
+passes it on; the completed copy is linked from the Production pilot page.

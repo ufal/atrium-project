@@ -118,8 +118,33 @@ def test_an_empty_page_with_a_pages_entry_fails():
     assert any("routed 'empty' but has a pages[] entry" in p for p in da.check(doc))
 
 
-def test_the_stand_in_leaves_an_empty_page_out_of_pages():
-    doc = a2d.convert(_FIXTURES / "ALTO" / "CTX192601143.alto.xml")
+_EMPTY_PAGE_ALTO = """<?xml version="1.0" encoding="UTF-8"?>
+<alto xmlns="http://www.loc.gov/standards/alto/ns-v3#">
+<Description><MeasurementUnit>pixel</MeasurementUnit></Description>
+<Layout>
+<Page ID="Page1" PHYSICAL_IMG_NR="1" HEIGHT="2339" WIDTH="1654">
+<PrintSpace HEIGHT="2039" WIDTH="1254" VPOS="150" HPOS="200">
+<TextBlock ID="P1_Block1" HEIGHT="40" WIDTH="600" VPOS="160" HPOS="220" LANG="cs">
+<TextLine HEIGHT="40" WIDTH="600" VPOS="160" HPOS="220"><String CONTENT="Náčrt" HEIGHT="34" WIDTH="120" VPOS="160"
+ HPOS="220"/><SP WIDTH="20" VPOS="160" HPOS="340"/><String CONTENT="sondy." HEIGHT="34" WIDTH="130" VPOS="160"
+ HPOS="360"/></TextLine>
+</TextBlock>
+</PrintSpace>
+</Page>
+<Page ID="Page2" PHYSICAL_IMG_NR="2" HEIGHT="2339" WIDTH="1654">
+<PrintSpace HEIGHT="2039" WIDTH="1254" VPOS="150" HPOS="200"></PrintSpace>
+</Page>
+</Layout>
+</alto>
+"""
+
+
+def test_the_stand_in_leaves_an_empty_page_out_of_pages(tmp_path):
+    # A synthetic two-page ALTO whose second page holds no text block (the real scans that showed it were
+    # removed with atrium-project#16: AMČR documents do not live in the ufal repositories).
+    alto = tmp_path / "CTX000000099.alto.xml"
+    alto.write_text(_EMPTY_PAGE_ALTO, encoding="utf-8")
+    doc = a2d.convert(alto)
     empty = [row["page"] for row in doc["metadata"]["routing"]["pages"] if row["route"] == "empty"]
     assert empty and not {page["pageNumber"] for page in doc["pages"]} & set(empty)
     assert da.check(doc, expect_atr="all") == []

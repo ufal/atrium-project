@@ -122,7 +122,9 @@ What the layout fixes:
 - **Nothing reaches the record or the docproc.** A result can enter the record only through a change of the record
   schema agreed with AMČR.
 
-The work resumes after the pilot ([atrium-project#83](https://github.com/ufal/atrium-project/issues/83)).
+The work resumes after the pilot ([atrium-project#83](https://github.com/ufal/atrium-project/issues/83)). What each
+tool asks, how the formats line up with record 2.0 and paradata 3.0, and how the answers would be scored:
+[the decision-model note](https://github.com/ufal/atrium-project/blob/test/docs/evaluation/decision-models.md).
 
 ## Version policy
 

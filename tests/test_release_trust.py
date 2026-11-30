@@ -1,4 +1,4 @@
-"""Tests for scripts/release_trust.py — the repository settings behind #72's release trust.
+"""Tests for scripts/release_trust.py — the repository settings behind #72's release trust and #40's rules.
 
 The script only calls the GitHub CLI; here `gh` is a recorder, so what is tested is exactly what
 would be sent: the API paths, the ruleset bodies, idempotence by ruleset name, and that
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +47,10 @@ def run(argv, gh):
     return rt.main(argv, gh=gh, out=out), out.getvalue()
 
 
+def by_name(writes):
+    return {body["name"]: (method, path, body) for method, path, body in writes}
+
+
 def test_immutable_releases_go_on_in_the_six_tool_repositories_only():
     gh = FakeGh()
     assert run(["immutable"], gh)[0] == 0
@@ -57,6 +62,10 @@ def test_immutable_releases_go_on_in_the_six_tool_repositories_only():
 MAINTAINERS = [
     {"actor_id": rt.MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
     {"actor_id": rt.ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
+]
+MAINTAINERS_BY_PR = [
+    {"actor_id": rt.MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"},
+    {"actor_id": rt.ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"},
 ]
 
 
@@ -79,8 +88,10 @@ def test_release_tags_are_fixed_for_everyone_and_pushed_only_by_maintainers():
     assert taggers["conditions"]["ref_name"]["include"] == ["refs/tags/v*"]
     assert "creation" in {rule["type"] for rule in taggers["rules"]}
     assert taggers["bypass_actors"] == MAINTAINERS
-    # The hub's `v1` moves with every hub change (#72, 10-20): maintainers only, never fixed.
+    # The hub's `doc-schema-v*` freezes never move (D12); `v1` moves with every hub change (#72,
+    # 10-20): maintainers only, never fixed.
     assert hub_fixed["conditions"]["ref_name"]["include"] == ["refs/tags/doc-schema-v*"]
+    assert hub_fixed["bypass_actors"] == []
     assert hub_taggers["conditions"]["ref_name"]["include"] == ["refs/tags/v1", "refs/tags/doc-schema-v*"]
 
 
@@ -88,6 +99,7 @@ def test_the_maintainers_are_the_maintain_and_admin_roles():
     # The releases are pushed by someone with Maintain in four of the seven repositories, and a
     # bypass list cannot name a single user, so an Admin-only bypass would block them there.
     assert {actor["actor_id"] for actor in rt.MAINTAINER_BYPASS} == {rt.MAINTAIN_ROLE_ID, rt.ADMIN_ROLE_ID}
+    assert {actor["actor_id"] for actor in rt.MAINTAINER_PR_BYPASS} == {rt.MAINTAIN_ROLE_ID, rt.ADMIN_ROLE_ID}
     assert rt.MAINTAIN_ROLE_ID != rt.ADMIN_ROLE_ID
 
 
@@ -112,34 +124,212 @@ def test_a_hand_made_tag_ruleset_is_updated_in_place_under_its_own_name_and_not_
     assert taggers["name"] == rt.TAGGER_RULESET
 
 
+def test_branch_rules_write_four_rulesets_in_order():
+    gh = FakeGh()
+    assert run(["branch-rules", "--repo", "atrium-translator"], gh)[0] == 0
+    assert [body["name"] for _, _, body in gh.writes()] == [
+        rt.HISTORY_RULESET,
+        rt.CHECKS_RULESET,
+        rt.TEST_PR_RULESET,
+        rt.RELEASE_PR_RULESET,
+    ]
+
+
 def test_branch_history_is_fixed_for_everyone():
     gh = FakeGh()
     run(["branch-rules", "--repo", "atrium-translator"], gh)
-    (_, _, history), _ = gh.writes()
-    assert history["name"] == rt.HISTORY_RULESET
+    _, _, history = by_name(gh.writes())[rt.HISTORY_RULESET]
     assert history["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH", "refs/heads/test"]
     assert {rule["type"] for rule in history["rules"]} == {"deletion", "non_fast_forward"}
     assert history["bypass_actors"] == []
 
 
-def test_branch_changes_need_a_reviewed_pull_request_and_the_named_checks_except_for_maintainers():
-    gh = FakeGh()
-    run(["branch-rules", "--repo", "atrium-translator", "--checks", "a / b, c"], gh)
-    _, (_, _, body) = gh.writes()
-    assert body["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH", "refs/heads/test"]
-    by_type = {rule["type"]: rule for rule in body["rules"]}
-    assert {"pull_request", "required_status_checks"} == set(by_type)
-    assert by_type["pull_request"]["parameters"]["required_approving_review_count"] == 1
-    contexts = by_type["required_status_checks"]["parameters"]["required_status_checks"]
-    assert contexts == [{"context": "a / b"}, {"context": "c"}]
-    assert body["bypass_actors"] == MAINTAINERS
-
-
-def test_branch_rules_without_checks_require_none():
+def test_required_checks_hold_for_everyone_and_come_from_github_actions():
     gh = FakeGh()
     run(["branch-rules", "--repo", "atrium-translator"], gh)
-    _, (_, _, body) = gh.writes()
-    assert "required_status_checks" not in {rule["type"] for rule in body["rules"]}
+    _, _, body = by_name(gh.writes())[rt.CHECKS_RULESET]
+    assert body["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH", "refs/heads/test"]
+    # Kept apart from the pull-request rulesets: their `pull_request` bypass must not skip red checks.
+    assert body["bypass_actors"] == []
+    (rule,) = body["rules"]
+    assert rule["type"] == "required_status_checks"
+    checks = rule["parameters"]["required_status_checks"]
+    assert [c["context"] for c in checks] == list(rt.REQUIRED_CHECKS["atrium-translator"])
+    assert {c["integration_id"] for c in checks} == {rt.GITHUB_ACTIONS_APP_ID} == {15368}
+    assert rule["parameters"]["strict_required_status_checks_policy"] is False
+
+
+def test_the_default_checks_name_each_repository_s_own_jobs():
+    assert set(rt.REQUIRED_CHECKS) == set(rt.ALL)
+    assert "build-and-push / test" in rt.REQUIRED_CHECKS["atrium-translator"]
+    assert "/translate against a local stub" in rt.REQUIRED_CHECKS["atrium-translator"]
+    assert "build / test" in rt.REQUIRED_CHECKS["atrium-nlp-enrich"]
+    assert "Test canonical shared modules" in rt.REQUIRED_CHECKS["atrium-project"]
+    assert "build / test" not in rt.REQUIRED_CHECKS["atrium-project"]
+
+
+@pytest.mark.parametrize(
+    "path_filtered",
+    [
+        "E2E Pipeline Smoke",
+        "Validate TEITOK output contract",
+        "/translate against the real LINDAT endpoints",
+        "analyze / Analyze (python)",
+        "CodeQL",
+    ],
+)
+def test_no_path_filtered_or_flaky_check_is_required(path_filtered):
+    # A required check that does not run on a pull request blocks it forever.
+    assert all(path_filtered not in checks for checks in rt.REQUIRED_CHECKS.values())
+
+
+def test_test_takes_a_reviewed_squash_merged_pull_request_and_maintainers_bypass_only_by_pull_request():
+    gh = FakeGh()
+    run(["branch-rules", "--repo", "atrium-translator"], gh)
+    _, _, body = by_name(gh.writes())[rt.TEST_PR_RULESET]
+    assert body["conditions"]["ref_name"]["include"] == ["refs/heads/test"]
+    (rule,) = body["rules"]
+    params = rule["parameters"]
+    assert rule["type"] == "pull_request"
+    assert params["required_approving_review_count"] == 1
+    assert params["allowed_merge_methods"] == ["squash"]
+    assert params["require_last_push_approval"] is True
+    assert params["required_review_thread_resolution"] is True
+    # No direct push for anyone: maintainers may only merge their own pull request without a second
+    # approval, which GitHub logs as a bypass (decided 2026-11-30).
+    assert body["bypass_actors"] == MAINTAINERS_BY_PR
+
+
+def test_the_default_branch_takes_the_release_pull_request_with_a_merge_commit():
+    gh = FakeGh()
+    run(["branch-rules", "--repo", "atrium-translator"], gh)
+    _, _, body = by_name(gh.writes())[rt.RELEASE_PR_RULESET]
+    assert body["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH"]
+    (rule,) = body["rules"]
+    # A squash of `test` into the default branch would conflict on the next release; a merge commit
+    # keeps `test`'s history in the default branch.
+    assert rule["parameters"]["allowed_merge_methods"] == ["merge"]
+    assert body["bypass_actors"] == MAINTAINERS_BY_PR
+
+
+def test_the_two_pull_request_rulesets_never_cover_the_same_branch():
+    # GitHub intersects the merge methods of rulesets on one branch: squash ∩ merge would allow none.
+    issue = rt.issue_pr_ruleset()["conditions"]["ref_name"]["include"]
+    release = rt.release_pr_ruleset()["conditions"]["ref_name"]["include"]
+    assert not set(issue) & set(release)
+
+
+def test_checks_can_be_overridden_or_left_out():
+    gh = FakeGh()
+    run(["branch-rules", "--repo", "atrium-translator", "--checks", "a / b, c"], gh)
+    _, _, body = by_name(gh.writes())[rt.CHECKS_RULESET]
+    contexts = body["rules"][0]["parameters"]["required_status_checks"]
+    assert contexts == [{"context": "a / b", "integration_id": 15368}, {"context": "c", "integration_id": 15368}]
+
+    gh = FakeGh()
+    run(["branch-rules", "--repo", "atrium-translator", "--checks", ""], gh)
+    assert rt.CHECKS_RULESET not in by_name(gh.writes())
+
+
+def test_the_proposal_of_11_06_is_updated_in_place_as_the_ruleset_of_test():
+    old = {"id": 77, "name": "ATRIUM changes by pull request (atrium-project#40)"}
+    gh = FakeGh({"repos/ufal/atrium-translator/rulesets": [old]})
+    run(["branch-rules", "--repo", "atrium-translator"], gh)
+    puts = [(path, body) for method, path, body in gh.writes() if method == "PUT"]
+    assert puts == [("repos/ufal/atrium-translator/rulesets/77", dict(rt.issue_pr_ruleset(), name=old["name"]))]
+
+
+def test_settings_match_the_rulesets():
+    gh = FakeGh()
+    run(["settings", "--repo", "atrium-translator"], gh)
+    ((method, path, body),) = gh.writes()
+    assert (method, path) == ("PATCH", "repos/ufal/atrium-translator")
+    assert body["allow_squash_merge"] is True and body["allow_merge_commit"] is True
+    assert body["allow_rebase_merge"] is False and body["delete_branch_on_merge"] is True
+    assert body["squash_merge_commit_title"] == "PR_TITLE" and body["squash_merge_commit_message"] == "PR_BODY"
+
+
+def test_about_sets_description_homepage_and_topics():
+    gh = FakeGh()
+    run(["about", "--repo", "atrium-nlp-enrich"], gh)
+    (patch, put) = gh.writes()
+    assert patch[:2] == ("PATCH", "repos/ufal/atrium-nlp-enrich")
+    assert "ALTO" not in patch[2]["description"]
+    assert patch[2]["homepage"] == "https://ufal.github.io/atrium-nlp-enrich/"
+    assert put[:2] == ("PUT", "repos/ufal/atrium-nlp-enrich/topics")
+    assert "glam" in put[2]["names"]
+
+
+@pytest.mark.parametrize("repo", rt.ALL)
+def test_each_about_entry_fits_github_s_limits(repo):
+    entry = rt.ABOUT[repo]
+    assert 0 < len(entry["description"]) <= 350
+    assert entry["homepage"].startswith("https://ufal.github.io/")
+    topics = entry["topics"]
+    assert len(topics) <= 20 and len(set(topics)) == len(topics)
+    assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,49}", topic) for topic in topics)
+
+
+def test_the_translator_is_not_described_as_an_alto_translator():
+    # ALTO translation is research use, not a pipeline step (atrium-project#84, governance rule).
+    assert "ALTO" not in rt.ABOUT["atrium-translator"]["description"]
+
+
+def test_checks_reads_the_last_merged_pull_request_and_marks_the_defaults():
+    listing = "repos/ufal/atrium-translator/pulls?state=closed&base=test&per_page=20&sort=updated&direction=desc"
+    gh = FakeGh(
+        {
+            listing: [
+                {"number": 70, "merged_at": None, "head": {"sha": "f" * 40}},
+                {"number": 68, "merged_at": "2026-11-29T10:00:00Z", "head": {"sha": "a" * 40}},
+            ],
+            f"repos/ufal/atrium-translator/commits/{'a' * 40}/check-runs?per_page=100": {
+                "check_runs": [
+                    {"name": "pre-commit / Lint", "conclusion": "success", "app": {"slug": "github-actions"}},
+                    {"name": "CodeQL", "conclusion": "success", "app": {"slug": "github-advanced-security"}},
+                ]
+            },
+        }
+    )
+    code, out = run(["checks", "--repo", "atrium-translator"], gh)
+    assert code == 0 and gh.writes() == []
+    assert "pull request #68 (aaaaaaa)" in out
+    assert "* pre-commit / Lint [github-actions] success" in out
+    assert "  CodeQL [github-advanced-security] success" in out
+    # A default that did not run on that pull request is flagged.
+    assert "! /translate against a local stub: required by default, but it did not run" in out
+
+
+def test_checks_reads_a_named_pull_request():
+    gh = FakeGh(
+        {
+            "repos/ufal/atrium-project/pulls/96": {"head": {"sha": "b" * 40}},
+            f"repos/ufal/atrium-project/commits/{'b' * 40}/check-runs?per_page=100": {"check_runs": []},
+        }
+    )
+    code, out = run(["checks", "--repo", "atrium-project", "--pr", "96"], gh)
+    assert code == 0 and "pull request #96 (bbbbbbb)" in out
+
+
+def test_rules_reads_what_github_enforces_on_a_branch():
+    gh = FakeGh(
+        {
+            "repos/ufal/atrium-nlp-enrich/rules/branches/test": [
+                {
+                    "type": "pull_request",
+                    "ruleset_id": 5,
+                    "parameters": {"required_approving_review_count": 1, "allowed_merge_methods": ["squash"]},
+                },
+                {"type": "deletion", "ruleset_id": 4},
+            ],
+            "repos/ufal/atrium-nlp-enrich/rulesets/5": {"name": rt.TEST_PR_RULESET},
+            "repos/ufal/atrium-nlp-enrich/rulesets/4": {"name": rt.HISTORY_RULESET},
+        }
+    )
+    code, out = run(["rules", "--repo", "atrium-nlp-enrich", "--branch", "test"], gh)
+    assert code == 0 and gh.writes() == []
+    assert f"pull_request(1 approval, squash) from {rt.TEST_PR_RULESET!r}" in out
+    assert f"deletion from {rt.HISTORY_RULESET!r}" in out
 
 
 def test_dry_run_prints_and_writes_nothing():
@@ -148,26 +338,60 @@ def test_dry_run_prints_and_writes_nothing():
     assert code == 0 and gh.writes() == []
     assert "[dry-run] PUT repos/ufal/atrium-translator/immutable-releases" in out
 
+    gh = FakeGh()
+    code, out = run(["branch-rules", "--dry-run", "--repo", "atrium-nlp-enrich"], gh)
+    assert code == 0 and gh.writes() == []
+    assert out.count("[dry-run] POST repos/ufal/atrium-nlp-enrich/rulesets") == 4
+    assert '"bypass_mode": "pull_request"' in out
 
-def test_status_reads_immutability_and_rulesets():
+
+def test_status_reads_immutability_settings_and_rulesets():
     gh = FakeGh(
         {
             "repos/ufal/atrium-translator/immutable-releases": {"enabled": True, "enforced_by_owner": False},
-            "repos/ufal/atrium-translator/rulesets": [{"id": 7, "name": rt.TAG_RULESET}],
+            "repos/ufal/atrium-translator": {
+                "allow_squash_merge": True,
+                "allow_merge_commit": True,
+                "allow_rebase_merge": False,
+                "delete_branch_on_merge": True,
+            },
+            "repos/ufal/atrium-translator/rulesets": [{"id": 7, "name": rt.TAG_RULESET}, {"id": 8, "name": "c"}],
             "repos/ufal/atrium-translator/rulesets/7": rt.tag_ruleset("atrium-translator"),
+            "repos/ufal/atrium-translator/rulesets/8": rt.checks_ruleset(["pre-commit / Lint"]),
             "repos/ufal/atrium-project/immutable-releases": None,
+            "repos/ufal/atrium-project": {},
         }
     )
     code, out = run(["status", "--repo", "atrium-translator", "--repo", "atrium-project"], gh)
     assert code == 0 and gh.writes() == []
-    assert "ufal/atrium-translator: immutable releases on" in out
+    assert (
+        "ufal/atrium-translator: immutable releases on; squash=True, merge commit=True, rebase=False, delete merged branch=True"
+        in out
+    )
     assert "[tag, active] on refs/tags/v*: update, deletion, non_fast_forward; bypass: nobody; you: -" in out
-    assert "ufal/atrium-project: immutable releases off" in out
+    assert "required_status_checks(1)" in out and "check 'pre-commit / Lint' (app 15368)" in out
+    assert "ufal/atrium-project: immutable releases off; merge settings not shown (admin only)" in out
+
+
+def test_status_goes_on_when_a_setting_is_not_readable():
+    class Forbidden(FakeGh):
+        def __call__(self, args, body=None):
+            if args[1].endswith("/immutable-releases"):
+                self.calls.append((args, None))
+                return subprocess.CompletedProcess(args, 1, "", "gh: Resource not accessible by integration (HTTP 403)")
+            return super().__call__(args, body)
+
+    code, out = run(["status", "--repo", "atrium-project"], Forbidden({"repos/ufal/atrium-project": {}}))
+    assert code == 0
+    assert (
+        "ufal/atrium-project: immutable releases not readable (Resource not accessible by integration (HTTP 403))"
+        in out
+    )
 
 
 def test_status_names_a_hidden_bypass_list_and_the_callers_own_bypass():
-    hidden = dict(rt.tagger_ruleset("atrium-translator"), bypass_actors=None, current_user_can_bypass="always")
-    assert rt.describe_bypass(hidden) == "not shown; you: always"
+    hidden = dict(rt.issue_pr_ruleset(), bypass_actors=None, current_user_can_bypass="pull_request")
+    assert rt.describe_bypass(hidden) == "not shown; you: pull_request"
     listed = rt.describe_bypass(rt.tagger_ruleset("atrium-translator"))
     assert listed.startswith(f"RepositoryRole {rt.MAINTAIN_ROLE_ID} (always), RepositoryRole {rt.ADMIN_ROLE_ID}")
 
@@ -180,6 +404,6 @@ def test_a_failing_call_is_exit_1():
 
 
 @pytest.mark.parametrize("repo", ["atrium-someone-else"])
-def test_only_the_six_repositories_are_accepted(repo):
+def test_only_the_seven_repositories_are_accepted(repo):
     with pytest.raises(SystemExit):
         rt.main(["status", "--repo", repo], gh=FakeGh(), out=io.StringIO())

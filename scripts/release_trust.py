@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""release_trust.py — immutable releases and protected refs in the six ATRIUM repositories.
+"""release_trust.py — immutable releases, protected refs and repository settings in the seven ATRIUM repositories.
 
 atrium-project#40 (A′, E) and #72 E.1: AMČR builds its production images from release tags it
-has reviewed, so *"production release tags cannot be silently retargeted"*. That is a matter of
-repository settings, not of code, and this script applies them through the GitHub CLI (`gh`,
-authenticated as a repository admin) so that they are the same in every repository and can be
-read back as evidence:
+has reviewed, so *"production release tags cannot be silently retargeted"*; and the working agreement
+of 2026-11-11 asks for one reviewed, squash-merged pull request per issue and no direct push to the
+main branches. Both are repository settings, not code. This script applies them through the GitHub
+CLI (`gh`, authenticated as a repository admin) so that they are the same in every repository and
+can be read back as evidence:
 
-    status        read-only: immutable releases and rulesets (with their bypass), per repository
-    checks        read-only: the check-run names on a branch head, to choose required checks
+    status        read-only: immutable releases, merge settings and rulesets (rules, bypass), per repository
+    checks        read-only: the check-run names of a merged pull request, to choose required checks
+    rules         read-only: the rules GitHub enforces on one branch, and the rulesets they come from
     immutable     turn immutable releases on (the six tool repositories)
     tag-rules     two tag rulesets: release tags can never be moved or deleted, by anyone (tool
                   repos `v*`; hub `doc-schema-v*`); and only maintainers create, move or delete
                   them (tool repos `v*`; hub `v1` and `doc-schema-v*`)
-    branch-rules  two branch rulesets on the default branch and `test`: nobody deletes or
-                  force-pushes them; and everyone but the maintainers changes them through a pull
-                  request with one approval, plus the status checks named in `--checks`
+    branch-rules  four branch rulesets: nobody deletes or force-pushes the default branch or `test`;
+                  the required checks pass on both, for everyone; a change to `test` is a reviewed,
+                  squash-merged pull request; a change to the default branch is the release pull
+                  request from `test`, merged with a merge commit
+    settings      the merge buttons that match the rulesets: squash and merge commits on, rebase off,
+                  the pull request's title and description as the commit message, merged branches deleted
+    about         the repository's description, homepage and topics (the "About" box)
 
 Every changing command takes `--dry-run` (print each API call and its body, change nothing) and
 `--repo NAME` (repeatable; default: all seven — the hub and the six tool repositories — or the six
@@ -24,25 +30,28 @@ Re-running is safe: a ruleset is found by its name and updated in place.
 
 "Maintainers" are the repository roles Maintain and Admin. A ruleset's bypass list can name roles,
 teams, apps or deploy keys, but no single user, and the maintainer who pushes and tags the releases
-holds Maintain, not Admin, in four of the seven repositories, so an Admin-only bypass would stop
-the releases there. Their direct pushes stay possible, and GitHub reports each one as a bypass in
-the push output. The no-bypass rulesets hold for admins too: an admin who has to break one disables
-the ruleset first, which the organisation's audit log records. The hub's `v1` moves with every hub
-change, so it is in the maintainers-only ruleset, not the no-bypass one; the tool repositories call
-the reusables by commit (`pin_hub_reusables.py`), so a move does not reach them. An immutable
-release cannot be changed by anyone; softprops/action-gh-release v3 in the six `release.yml`
-already attaches the assets while the release is a draft, which is what an immutable release
-requires (`tools/ci/workflow_lint.py` keeps it that way).
+holds Maintain, not Admin, in four of the seven repositories. On the two pull-request rulesets they
+bypass in `pull_request` mode only (decided 2026-11-30): a maintainer may merge their own pull
+request without a second approval, GitHub logs that as a bypass, and nobody, admins included, can
+push to the default branch or `test` directly. The history and required-checks rulesets have no
+bypass at all: an admin who has to break one disables the ruleset first, which the organisation's
+audit log records. Tag rulesets cannot use the `pull_request` mode, so the maintainers' tag bypass
+stays `always`. The hub's `v1` moves with every hub change, so it is in the maintainers-only ruleset,
+not the fixed one; the tool repositories call the reusables by commit (`pin_hub_reusables.py`), so a
+move does not reach them. An immutable release cannot be changed by anyone; softprops/action-gh-release
+v3 in the six `release.yml` already attaches the assets while the release is a draft, which is what an
+immutable release requires (`tools/ci/workflow_lint.py` keeps it that way).
 
-The order, and what to post as evidence, are in docs/release_trust.md.
+The order, what to verify, and how to roll back are in docs/release_trust.md.
 
 Examples::
 
     python3 scripts/release_trust.py status
-    python3 scripts/release_trust.py immutable --dry-run
-    python3 scripts/release_trust.py checks --repo atrium-translator --branch test
-    python3 scripts/release_trust.py branch-rules --repo atrium-translator \\
-        --checks "build / Test & Coverage,check-drift / Verify Canonical Paradata Integration"
+    python3 scripts/release_trust.py tag-rules --repo atrium-project --dry-run
+    python3 scripts/release_trust.py checks --repo atrium-translator            # the last merged PR into test
+    python3 scripts/release_trust.py branch-rules --repo atrium-nlp-enrich --dry-run
+    python3 scripts/release_trust.py rules --repo atrium-nlp-enrich --branch test
+    python3 scripts/release_trust.py about --dry-run
 """
 
 from __future__ import annotations
@@ -51,7 +60,7 @@ import argparse
 import json
 import subprocess
 import sys
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 OWNER = "ufal"
 HUB = "atrium-project"
@@ -69,12 +78,27 @@ ALL = (HUB, *TOOLS)
 #: the role behind each id; check it, and `current_user_can_bypass`, with `status` after the first run.
 MAINTAIN_ROLE_ID = 2
 ADMIN_ROLE_ID = 5
-MAINTAINER_BYPASS = [
-    {"actor_id": MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
-    {"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
-]
+
+
+def maintainers(mode: str) -> List[Dict[str, Any]]:
+    """The Maintain and Admin roles as bypass actors in `mode` (`always` or `pull_request`)."""
+    return [
+        {"actor_id": MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": mode},
+        {"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": mode},
+    ]
+
+
+#: Tags: a maintainer may create, move or delete them (tag rulesets have no `pull_request` mode).
+MAINTAINER_BYPASS = maintainers("always")
+#: Branches: a maintainer may merge their own pull request without the approval, logged as a bypass,
+#: but cannot push directly (decided 2026-11-30, atrium-project#40).
+MAINTAINER_PR_BYPASS = maintainers("pull_request")
 #: The bypass list of a rule nobody may break, as in the tag rulesets created by hand in 2026-10.
 NO_BYPASS: List[Dict[str, Any]] = []
+
+#: The GitHub App id of GitHub Actions: a required check must be reported by it, so another app or a
+#: commit status with the same name cannot satisfy it.
+GITHUB_ACTIONS_APP_ID = 15368
 
 #: Rules for a ref nobody may delete or rewrite.
 FIXED_REF_RULES = [{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]
@@ -90,8 +114,167 @@ TAG_RULESET = "ATRIUM release tags (atrium-project#72)"
 TAG_RULESET_ALIASES = ("Protect v* Tags",)
 TAGGER_RULESET = "ATRIUM tags only maintainers push (atrium-project#40)"
 HISTORY_RULESET = "ATRIUM branch history (atrium-project#40)"
-BRANCH_RULESET = "ATRIUM changes by pull request (atrium-project#40)"
-BRANCHES = ["~DEFAULT_BRANCH", "refs/heads/test"]
+CHECKS_RULESET = "ATRIUM required checks (atrium-project#40)"
+TEST_PR_RULESET = "ATRIUM changes to test by pull request (atrium-project#40)"
+# The single pull-request ruleset of the 2026-11-06 proposal (never applied): updated in place, as the
+# ruleset of `test`, should a repository carry it.
+TEST_PR_RULESET_ALIASES = ("ATRIUM changes by pull request (atrium-project#40)",)
+RELEASE_PR_RULESET = "ATRIUM release pull request into the default branch (atrium-project#40)"
+
+DEFAULT_BRANCH = "~DEFAULT_BRANCH"
+TEST_BRANCH = "refs/heads/test"
+BRANCHES = [DEFAULT_BRANCH, TEST_BRANCH]
+
+#: How a pull request may be merged, per branch (decided 2026-11-30): an issue's pull request into
+#: `test` is squashed; the release pull request from `test` into the default branch is merged with a
+#: merge commit, so the default branch keeps `test`'s history and the next release merges cleanly.
+TEST_MERGE_METHODS = ["squash"]
+RELEASE_MERGE_METHODS = ["merge"]
+
+#: The checks every pull request must pass, by repository. Read from the check runs of each
+#: repository's last merged pull request (2026-11-30; `checks` shows them). Only checks that run on
+#: every pull request into `test` and the default branch, need no secret, and have no path filter: a
+#: required check that does not run blocks the pull request forever. So not the hub's E2E lanes,
+#: nlp-enrich's `shellcheck` and `teitok-schema`, keyword-extract's `controlled-live` and
+#: `vocab-drift`, the translator's live LINDAT job, nor CodeQL (its bundle download fails when GitHub's
+#: release downloads are down). A skipped job counts as passed.
+_TOOL_CHECKS = (
+    "pre-commit / Lint",
+    "workflow-lint / Verify Workflow and Caller Policy",
+    "check-drift / Verify Canonical Paradata Integration",
+    "build / test",
+    "build / docker-build-smoke (api)",
+    "api-contract / Verify API meta-contract (strategy §4)",
+    "api-contract / Compare the committed OpenAPI spec with the latest release (#32)",
+)
+REQUIRED_CHECKS: Dict[str, Sequence[str]] = {
+    HUB: (
+        "pre-commit / Lint",
+        "workflow-lint / Verify Workflow and Caller Policy",
+        "Test canonical shared modules",
+        "Build the aggregate site",
+        "Validate the RO-Crates (RO-Crate 1.2, Process Run Crate 0.5)",
+    ),
+    "atrium-digital-convert": _TOOL_CHECKS,
+    "atrium-ocr-postprocess": _TOOL_CHECKS,
+    "atrium-page-classification": _TOOL_CHECKS,
+    "atrium-nlp-enrich": _TOOL_CHECKS,
+    "atrium-keyword-extract": _TOOL_CHECKS,
+    # The translator's caller job is named `build-and-push`, and its stub backend job runs on every PR.
+    "atrium-translator": tuple(name.replace("build / ", "build-and-push / ") for name in _TOOL_CHECKS)
+    + ("/translate against a local stub",),
+}
+
+#: The merge settings that match the branch rulesets (`settings`).
+MERGE_SETTINGS: Dict[str, Any] = {
+    "allow_squash_merge": True,
+    "allow_merge_commit": True,
+    "allow_rebase_merge": False,
+    "delete_branch_on_merge": True,
+    "squash_merge_commit_title": "PR_TITLE",
+    "squash_merge_commit_message": "PR_BODY",
+    "merge_commit_title": "PR_TITLE",
+    "merge_commit_message": "PR_BODY",
+}
+
+_COMMON_TOPICS = ["atrium", "glam", "archives", "digital-humanities", "czech"]
+
+#: The "About" box of each repository (`about`): what a visitor reads first, so plain words; the
+#: details are in each README. GitHub allows 350 characters and 20 topics.
+ABOUT: Dict[str, Dict[str, Any]] = {
+    HUB: {
+        "description": (
+            "Shared contracts, schemas, CI workflows and documentation of the ATRIUM tools for archival "
+            "documents (ÚFAL, Charles University). The tools themselves live in their own repositories."
+        ),
+        "homepage": "https://ufal.github.io/atrium-project/",
+        "topics": [*_COMMON_TOPICS, "document-processing", "json-schema", "ro-crate", "github-actions"],
+    },
+    "atrium-digital-convert": {
+        "description": (
+            "Reads born-digital documents (PDF, DOCX, ODT, RTF, spreadsheets, TXT, CSV, JSON) into a page, "
+            "block and line layout (docproc JSON) with a verdict on each page's text. No OCR, no models, "
+            "no network."
+        ),
+        "homepage": "https://ufal.github.io/atrium-digital-convert/",
+        "topics": [*_COMMON_TOPICS, "converter", "digital-born", "pdf-processing", "docx", "document-layout"],
+    },
+    "atrium-ocr-postprocess": {
+        "description": (
+            "Builds the ATRIUM document record from a layout JSON (docproc) or OCR output and rates every "
+            "text line: its language, a quality score and one of five quality categories."
+        ),
+        "homepage": "https://ufal.github.io/atrium-ocr-postprocess/",
+        "topics": [
+            *_COMMON_TOPICS,
+            "ocr",
+            "ocr-postprocessing",
+            "text-quality",
+            "quality-control",
+            "scanned-documents",
+        ],
+    },
+    "atrium-page-classification": {
+        "description": (
+            "Sorts scanned archival pages (images or PDF pages) into eleven page types, such as printed or "
+            "handwritten text, tables and forms, drawings and photographs, with fine-tuned ViT and CNN models."
+        ),
+        "homepage": "https://ufal.github.io/atrium-page-classification/",
+        "topics": [
+            *_COMMON_TOPICS,
+            "image-classification",
+            "historical-documents",
+            "vision-transformer",
+            "classification-model",
+            "evaluation",
+            "pdf-document-processor",
+            "prediction",
+            "training",
+            "transformer-models",
+        ],
+    },
+    "atrium-nlp-enrich": {
+        "description": (
+            "Adds lemmas, part-of-speech tags and named entities to the text lines of archival documents "
+            "(an ATRIUM record or a line table), using LINDAT's UDPipe and NameTag, with TEITOK output."
+        ),
+        "homepage": "https://ufal.github.io/atrium-nlp-enrich/",
+        "topics": [
+            *_COMMON_TOPICS,
+            "nlp",
+            "lemmatization",
+            "named-entity-recognition",
+            "part-of-speech-tagging",
+            "udpipe",
+            "nametag",
+            "teitok",
+        ],
+    },
+    "atrium-keyword-extract": {
+        "description": (
+            "Suggests keywords for archival documents and their pages: statistical keywords (KeyBERT, YAKE) "
+            "and terms of a controlled vocabulary (AMČR, TEATER) chosen by a language model."
+        ),
+        "homepage": "https://ufal.github.io/atrium-keyword-extract/",
+        "topics": [
+            *_COMMON_TOPICS,
+            "keyword-extraction",
+            "vocabulary",
+            "controlled-vocabulary",
+            "keybert",
+            "yake",
+            "llm",
+        ],
+    },
+    "atrium-translator": {
+        "description": (
+            "Translates the free-text fields of XML metadata records (such as AMČR's) into English in place, "
+            "keeping the document's structure. The fields to translate come with each request."
+        ),
+        "homepage": "https://ufal.github.io/atrium-translator/",
+        "topics": [*_COMMON_TOPICS, "translation", "machine-translation", "xml", "metadata", "oai-pmh"],
+    },
+}
 
 Gh = Callable[[List[str], Optional[str]], subprocess.CompletedProcess]
 
@@ -104,7 +287,8 @@ def tag_patterns(repo: str) -> List[str]:
     """The tags that must never move: `v*` in a tool repo; the schema freezes in the hub.
 
     The hub's `v1` is deliberately not here (motyc, #72, 2026-10-20): it is the moving pointer the
-    tool repositories' callers follow, not a source release.
+    tool repositories' callers follow, not a source release. `doc-schema-v1` is published and cited,
+    and has had no protection but convention until this ruleset (atrium-project#84, D12).
     """
     if repo == HUB:
         return ["refs/tags/doc-schema-v*"]
@@ -149,32 +333,54 @@ def history_ruleset() -> Dict[str, Any]:
     return ruleset(HISTORY_RULESET, "branch", BRANCHES, [{"type": "deletion"}, {"type": "non_fast_forward"}], NO_BYPASS)
 
 
-def branch_ruleset(checks: List[str]) -> Dict[str, Any]:
-    """Everyone but the maintainers changes the two branches by a reviewed pull request."""
-    rules: List[Dict[str, Any]] = [
+def checks_ruleset(checks: Sequence[str]) -> Dict[str, Any]:
+    """The required checks pass before anything reaches the default branch or `test`, for everyone.
+
+    Kept apart from the pull-request rulesets, whose `pull_request` bypass would otherwise let a
+    maintainer merge on red checks too. Each check must come from GitHub Actions.
+    """
+    rules = [
         {
-            "type": "pull_request",
+            "type": "required_status_checks",
             "parameters": {
-                "required_approving_review_count": REQUIRED_APPROVALS,
-                "dismiss_stale_reviews_on_push": True,
-                "require_code_owner_review": False,
-                "require_last_push_approval": False,
-                "required_review_thread_resolution": False,
-                "allowed_merge_methods": ["merge", "squash", "rebase"],
+                "strict_required_status_checks_policy": False,
+                "do_not_enforce_on_create": False,
+                "required_status_checks": [
+                    {"context": context, "integration_id": GITHUB_ACTIONS_APP_ID} for context in checks
+                ],
             },
-        },
+        }
     ]
-    if checks:
-        rules.append(
-            {
-                "type": "required_status_checks",
-                "parameters": {
-                    "strict_required_status_checks_policy": False,
-                    "required_status_checks": [{"context": context} for context in checks],
-                },
-            }
-        )
-    return ruleset(BRANCH_RULESET, "branch", BRANCHES, rules, MAINTAINER_BYPASS)
+    return ruleset(CHECKS_RULESET, "branch", BRANCHES, rules, NO_BYPASS)
+
+
+def pull_request_rule(merge_methods: List[str]) -> Dict[str, Any]:
+    """A pull request with one approval from someone other than its author, re-approved after a push."""
+    return {
+        "type": "pull_request",
+        "parameters": {
+            "required_approving_review_count": REQUIRED_APPROVALS,
+            "dismiss_stale_reviews_on_push": True,
+            "require_code_owner_review": False,
+            "require_last_push_approval": True,
+            "required_review_thread_resolution": True,
+            "allowed_merge_methods": list(merge_methods),
+        },
+    }
+
+
+def issue_pr_ruleset() -> Dict[str, Any]:
+    """`test` changes by an issue's pull request, squash-merged; maintainers may bypass the approval."""
+    return ruleset(
+        TEST_PR_RULESET, "branch", [TEST_BRANCH], [pull_request_rule(TEST_MERGE_METHODS)], MAINTAINER_PR_BYPASS
+    )
+
+
+def release_pr_ruleset() -> Dict[str, Any]:
+    """The default branch changes by the release pull request from `test`, merged with a merge commit."""
+    return ruleset(
+        RELEASE_PR_RULESET, "branch", [DEFAULT_BRANCH], [pull_request_rule(RELEASE_MERGE_METHODS)], MAINTAINER_PR_BYPASS
+    )
 
 
 class Client:
@@ -193,7 +399,7 @@ class Client:
         return json.loads(result.stdout) if result.stdout.strip() else {}
 
     def send(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> None:
-        payload = json.dumps(body, indent=2) if body is not None else None
+        payload = json.dumps(body, indent=2, ensure_ascii=False) if body is not None else None
         if self.dry_run:
             print(f"[dry-run] {method} {path}" + (f"\n{payload}" if payload else ""), file=self.out)
             return
@@ -217,28 +423,13 @@ def upsert_ruleset(client: Client, repo: str, body: Dict[str, Any], aliases: tup
         client.send("PUT", f"repos/{OWNER}/{repo}/rulesets/{existing['id']}", dict(body, name=existing["name"]))
 
 
-def status(client: Client, repos: List[str]) -> None:
-    for repo in repos:
-        immutable = client.get(f"repos/{OWNER}/{repo}/immutable-releases")
-        state = "on" if immutable and immutable.get("enabled") else "off"
-        print(f"{OWNER}/{repo}: immutable releases {state}", file=client.out)
-        for ruleset in client.get(f"repos/{OWNER}/{repo}/rulesets") or []:
-            detail = client.get(f"repos/{OWNER}/{repo}/rulesets/{ruleset['id']}") or ruleset
-            refs = ((detail.get("conditions") or {}).get("ref_name") or {}).get("include") or []
-            rules = ", ".join(rule["type"] for rule in detail.get("rules") or [])
-            print(
-                f"  ruleset {detail.get('name')!r} [{detail.get('target')}, {detail.get('enforcement')}] "
-                f"on {', '.join(refs) or '-'}: {rules or '-'}; bypass: {describe_bypass(detail)}",
-                file=client.out,
-            )
-
-
 def describe_bypass(detail: Dict[str, Any]) -> str:
     """The bypass list as GitHub returns it, and whether the caller may bypass.
 
     GitHub returns `bypass_actors` only to someone who may edit the ruleset (an admin), so a
     maintainer reads "not shown" but still learns from `current_user_can_bypass` whether the
-    bypass reaches them: `always` is what a maintainer must read on the maintainers' rulesets.
+    bypass reaches them: `pull_request` on the two pull-request rulesets and `always` on the
+    maintainers' tag ruleset is what a maintainer must read.
     """
     actors = detail.get("bypass_actors")
     if actors is None:
@@ -252,22 +443,128 @@ def describe_bypass(detail: Dict[str, Any]) -> str:
     return f"{listed}; you: {detail.get('current_user_can_bypass', '-')}"
 
 
-def checks(client: Client, repo: str, branch: str) -> None:
-    runs = client.get(f"repos/{OWNER}/{repo}/commits/{branch}/check-runs?per_page=100") or {}
-    for name in sorted({run["name"] for run in runs.get("check_runs") or []}):
-        print(name, file=client.out)
+def describe_rule(rule: Dict[str, Any]) -> str:
+    """One rule, with the parameters that matter for #40."""
+    kind = rule.get("type", "?")
+    params = rule.get("parameters") or {}
+    if kind == "pull_request":
+        methods = "/".join(params.get("allowed_merge_methods") or []) or "any"
+        return f"pull_request({params.get('required_approving_review_count', '?')} approval, {methods})"
+    if kind == "required_status_checks":
+        return f"required_status_checks({len(params.get('required_status_checks') or [])})"
+    return str(kind)
+
+
+def describe_merge_settings(repo_data: Dict[str, Any]) -> str:
+    """The repository's merge buttons, or "not shown" where GitHub hides them from the caller."""
+    labels = {
+        "allow_squash_merge": "squash",
+        "allow_merge_commit": "merge commit",
+        "allow_rebase_merge": "rebase",
+        "delete_branch_on_merge": "delete merged branch",
+    }
+    shown = {label: repo_data.get(key) for key, label in labels.items()}
+    if all(value is None for value in shown.values()):
+        return "merge settings not shown (admin only)"
+    return ", ".join(f"{label}={value}" for label, value in shown.items())
+
+
+def status(client: Client, repos: List[str]) -> None:
+    for repo in repos:
+        try:
+            immutable = client.get(f"repos/{OWNER}/{repo}/immutable-releases")
+            state = "on" if immutable and immutable.get("enabled") else "off"
+        except RuntimeError as exc:  # a token that may not read the setting (403) still gets the rest
+            state = f"not readable ({str(exc).rsplit(': ', 1)[-1]})"
+        repo_data = client.get(f"repos/{OWNER}/{repo}") or {}
+        print(f"{OWNER}/{repo}: immutable releases {state}; {describe_merge_settings(repo_data)}", file=client.out)
+        for listed in client.get(f"repos/{OWNER}/{repo}/rulesets") or []:
+            detail = client.get(f"repos/{OWNER}/{repo}/rulesets/{listed['id']}") or listed
+            refs = ((detail.get("conditions") or {}).get("ref_name") or {}).get("include") or []
+            rules = ", ".join(describe_rule(rule) for rule in detail.get("rules") or [])
+            print(
+                f"  ruleset {detail.get('name')!r} #{listed['id']} [{detail.get('target')}, {detail.get('enforcement')}] "
+                f"on {', '.join(refs) or '-'}: {rules or '-'}; bypass: {describe_bypass(detail)}",
+                file=client.out,
+            )
+            for rule in detail.get("rules") or []:
+                if rule.get("type") == "required_status_checks":
+                    for check in (rule.get("parameters") or {}).get("required_status_checks") or []:
+                        print(
+                            f"    check {check.get('context')!r} (app {check.get('integration_id', 'any')})",
+                            file=client.out,
+                        )
+
+
+def merged_pull_head(client: Client, repo: str, pr: Optional[int], base: str) -> tuple:
+    """(number, head sha) of pull request `pr`, or of the most recently merged one into `base`.
+
+    The tools' workflows run on pull requests only (atrium-project#40, CI triggers), so the check
+    runs sit on a pull request's head commit, not on the branch head.
+    """
+    if pr is not None:
+        data = client.get(f"repos/{OWNER}/{repo}/pulls/{pr}") or {}
+        return pr, ((data.get("head") or {}).get("sha"))
+    listing = client.get(f"repos/{OWNER}/{repo}/pulls?state=closed&base={base}&per_page=20&sort=updated&direction=desc")
+    for item in listing or []:
+        if item.get("merged_at"):
+            return item.get("number"), (item.get("head") or {}).get("sha")
+    raise RuntimeError(f"{repo}: no merged pull request into {base} found; pass --pr")
+
+
+def checks(client: Client, repo: str, pr: Optional[int], base: str) -> None:
+    number, sha = merged_pull_head(client, repo, pr, base)
+    if not sha:
+        raise RuntimeError(f"{repo}: pull request #{number} has no head commit")
+    runs = client.get(f"repos/{OWNER}/{repo}/commits/{sha}/check-runs?per_page=100") or {}
+    required = set(REQUIRED_CHECKS.get(repo, ()))
+    print(f"# {OWNER}/{repo} pull request #{number} ({sha[:7]}); * = required by default", file=client.out)
+    seen = {}
+    for run in runs.get("check_runs") or []:
+        seen.setdefault(
+            run["name"], (run.get("conclusion") or run.get("status") or "?", (run.get("app") or {}).get("slug", "?"))
+        )
+    for name in sorted(seen):
+        conclusion, app = seen[name]
+        print(f"{'*' if name in required else ' '} {name} [{app}] {conclusion}", file=client.out)
+    for name in sorted(required - set(seen)):
+        print(f"! {name}: required by default, but it did not run on this pull request", file=client.out)
+
+
+def rules(client: Client, repo: str, branch: str) -> None:
+    """What GitHub enforces on `branch` now: each rule with the ruleset it comes from."""
+    active = client.get(f"repos/{OWNER}/{repo}/rules/branches/{branch}") or []
+    names: Dict[Any, str] = {}
+    print(f"# {OWNER}/{repo} branch {branch}: {len(active)} rule(s)", file=client.out)
+    for rule in active:
+        ruleset_id = rule.get("ruleset_id")
+        if ruleset_id not in names:
+            detail = client.get(f"repos/{OWNER}/{repo}/rulesets/{ruleset_id}") or {}
+            names[ruleset_id] = str(detail.get("name") or ruleset_id)
+        print(f"  {describe_rule(rule)} from {names[ruleset_id]!r}", file=client.out)
+
+
+def about(client: Client, repo: str) -> None:
+    entry = ABOUT[repo]
+    client.send("PATCH", f"repos/{OWNER}/{repo}", {"description": entry["description"], "homepage": entry["homepage"]})
+    client.send("PUT", f"repos/{OWNER}/{repo}/topics", {"names": list(entry["topics"])})
 
 
 def main(argv: Optional[List[str]] = None, gh: Gh = run_gh, out=sys.stdout) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=["status", "checks", "immutable", "tag-rules", "branch-rules"])
+    parser.add_argument(
+        "command", choices=["status", "checks", "rules", "immutable", "tag-rules", "branch-rules", "settings", "about"]
+    )
     parser.add_argument("--repo", action="append", choices=ALL, help="only this repository (repeatable)")
     parser.add_argument("--dry-run", action="store_true", help="print the API calls, change nothing")
-    parser.add_argument("--branch", default="test", help="`checks`: the branch whose head is read (default: test)")
+    parser.add_argument("--branch", default="test", help="`rules`: the branch to read (default: test)")
+    parser.add_argument("--pr", type=int, help="`checks`: this pull request (default: the last one merged into --base)")
+    parser.add_argument("--base", default="test", help="`checks`: the base branch of the merged pull request")
     parser.add_argument(
         "--checks",
-        default="",
-        help="`branch-rules`: comma-separated check names to require (read them with `checks` first)",
+        default=None,
+        help="`branch-rules`: comma-separated check names to require, for every repository named "
+        "(default: each repository's REQUIRED_CHECKS; read them with `checks` first)",
     )
     args = parser.parse_args(argv)
     client = Client(gh, args.dry_run, out)
@@ -276,8 +573,10 @@ def main(argv: Optional[List[str]] = None, gh: Gh = run_gh, out=sys.stdout) -> i
             status(client, args.repo or list(ALL))
         elif args.command == "checks":
             for repo in args.repo or list(ALL):
-                print(f"# {OWNER}/{repo} @ {args.branch}", file=out)
-                checks(client, repo, args.branch)
+                checks(client, repo, args.pr, args.base)
+        elif args.command == "rules":
+            for repo in args.repo or list(ALL):
+                rules(client, repo, args.branch)
         elif args.command == "immutable":
             for repo in args.repo or list(TOOLS):
                 client.send("PUT", f"repos/{OWNER}/{repo}/immutable-releases")
@@ -286,10 +585,22 @@ def main(argv: Optional[List[str]] = None, gh: Gh = run_gh, out=sys.stdout) -> i
                 upsert_ruleset(client, repo, tag_ruleset(repo), TAG_RULESET_ALIASES)
                 upsert_ruleset(client, repo, tagger_ruleset(repo))
         elif args.command == "branch-rules":
-            required = [name.strip() for name in args.checks.split(",") if name.strip()]
+            override = None
+            if args.checks is not None:
+                override = [name.strip() for name in args.checks.split(",") if name.strip()]
             for repo in args.repo or list(ALL):
+                required = override if override is not None else list(REQUIRED_CHECKS[repo])
                 upsert_ruleset(client, repo, history_ruleset())
-                upsert_ruleset(client, repo, branch_ruleset(required))
+                if required:
+                    upsert_ruleset(client, repo, checks_ruleset(required))
+                upsert_ruleset(client, repo, issue_pr_ruleset(), TEST_PR_RULESET_ALIASES)
+                upsert_ruleset(client, repo, release_pr_ruleset())
+        elif args.command == "settings":
+            for repo in args.repo or list(ALL):
+                client.send("PATCH", f"repos/{OWNER}/{repo}", dict(MERGE_SETTINGS))
+        elif args.command == "about":
+            for repo in args.repo or list(ALL):
+                about(client, repo)
     except (RuntimeError, FileNotFoundError) as exc:
         print(f"release_trust: {exc}", file=sys.stderr)
         return 1

@@ -1,53 +1,54 @@
 # Release trust — immutable releases, protected refs, pinned workflows
 
 > **Status:** Active document (added 2026-09-30, issues [#72](https://github.com/ufal/atrium-project/issues/72)
-> and [#40](https://github.com/ufal/atrium-project/issues/40)).
+> and [#40](https://github.com/ufal/atrium-project/issues/40); branch rules refined 2026-11-30).
 > **Scope:** the hub and the six tool repositories.
 
 AMČR builds its production images from ÚFAL release tags, after its own checks: contract tests,
 security and licence scans, and a diff review against the last trusted tag (report item 7,
 aiscr-docs-pipeline#8). That only works if a tag means one thing, permanently. #72 states it as
-an acceptance criterion: *"production release tags cannot be silently retargeted."* The
-mechanisms below give it, each with a tool in this repository.
+an acceptance criterion: *"production release tags cannot be silently retargeted."* The working
+agreement of 2026-11-11 adds one reviewed, squash-merged pull request per issue and no direct push
+to the main branches. The mechanisms below give both, each with a tool in this repository.
 
-| Mechanism                                                | What it guarantees                                                                                                                         | Tool                                                        |
-|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
-| **Immutable releases** (six tool repos)                  | a published release, its tag and its assets never change                                                                                   | `scripts/release_trust.py immutable`                        |
-| **Release-tag ruleset** (six tool repos; hub: planned)   | a release tag `v*`, or a hub `doc-schema-v*` freeze, cannot be moved or deleted by anyone; the bypass list is empty                        | `scripts/release_trust.py tag-rules`                        |
-| **Tagger ruleset** (all seven; planned, #40)             | only maintainers create, move or delete a tool's `v*` tag or the hub's `v1` and `doc-schema-v*`                                            | `scripts/release_trust.py tag-rules`                        |
-| **Branch-history ruleset** (all seven; planned, #40)     | the default branch and `test` cannot be deleted or force-pushed, by anyone                                                                 | `scripts/release_trust.py branch-rules`                     |
-| **Pull-request ruleset** (all seven; planned, #40)       | everyone but the maintainers changes the default branch and `test` by a pull request with one approval and the required checks             | `scripts/release_trust.py branch-rules`                     |
-| **Reusable workflows pinned by commit** (six tool repos) | a moving `v1` cannot change what a repository's CI runs                                                                                    | `scripts/pin_hub_reusables.py`, `tools/ci/workflow_lint.py` |
+| Mechanism                                                | What it guarantees                                                                                                                   | Tool                                                        |
+|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| **Immutable releases** (six tool repos)                  | a published release, its tag and its assets never change                                                                             | `scripts/release_trust.py immutable`                        |
+| **Release-tag ruleset** (six tool repos; hub)            | a release tag `v*`, or a hub `doc-schema-v*` freeze, cannot be moved or deleted by anyone; the bypass list is empty                  | `scripts/release_trust.py tag-rules`                        |
+| **Tagger ruleset** (all seven)                           | only maintainers create, move or delete a tool's `v*` tag or the hub's `v1` and `doc-schema-v*`                                      | `scripts/release_trust.py tag-rules`                        |
+| **Branch-history ruleset** (all seven)                   | the default branch and `test` cannot be deleted or force-pushed, by anyone                                                           | `scripts/release_trust.py branch-rules`                     |
+| **Required-checks ruleset** (all seven)                  | nothing reaches the default branch or `test` unless the repository's required checks passed, for everyone                            | `scripts/release_trust.py branch-rules`                     |
+| **Pull-request rulesets** (all seven)                    | `test` changes by a reviewed, squash-merged pull request; the default branch by the release pull request, merged with a merge commit | `scripts/release_trust.py branch-rules`                     |
+| **Merge settings** (all seven)                           | the merge buttons match the rulesets; the commit message is the pull request's title and description; merged branches are deleted    | `scripts/release_trust.py settings`                         |
+| **Reusable workflows pinned by commit** (six tool repos) | a moving `v1` cannot change what a repository's CI runs                                                                              | `scripts/pin_hub_reusables.py`, `tools/ci/workflow_lint.py` |
 
 "Maintainers" are the repository roles Maintain and Admin: a bypass list can name roles, teams, apps and deploy
 keys, but no single user. Admin alone would not do: the maintainer who pushes and tags the releases holds Maintain
-in the hub, nlp-enrich, page-classification and translator (read on 2026-11-06). What that means per person, once
-the planned rulesets are on:
+in the hub, nlp-enrich, page-classification and translator (read on 2026-11-06). On the two pull-request rulesets the
+maintainers bypass **only through a pull request** (`bypass_mode: pull_request`, decided 2026-11-30): a maintainer
+may merge their own pull request without a second approval, GitHub logs it as a bypass, and nobody, admins included,
+can push to the default branch or `test` directly. The required checks sit in a ruleset of their own with no bypass,
+so a red pull request cannot be merged by anyone. What that means per person:
 
-| Who                                     | Push to the default branch or `test`                                                      | Push a `v*` tag, move the hub's `v1` | Delete or force-push those branches, move a release tag |
-|-----------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------|
-| A maintainer (Maintain or Admin)        | technically, as a bypass the push output reports; under the working agreement, not at all | yes                                  | no                                                      |
-| A collaborator with Write               | by a pull request, after one approval and the checks                                      | no                                   | no                                                      |
-| Dependabot, `vocab-refresh` (their PRs) | by a pull request, merged by a maintainer or after approval                               | —                                    | no                                                      |
+| Who                                | Change `test`                                                                                        | Change the default branch                                                      | Push a `v*` tag, move the hub's `v1` | Delete or force-push those branches, move a release tag |
+|------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------|
+| A maintainer (Maintain or Admin)   | a squash-merged pull request with green checks; may merge their own without approval (logged bypass) | the release pull request from `test`, merged with a merge commit, green checks | yes                                  | no                                                      |
+| A collaborator with Write          | a pull request, after one approval and green checks                                                  | no (the release pull request is a maintainer's)                                | no                                   | no                                                      |
+| Dependabot (`target-branch: test`) | its pull request, merged by a maintainer after the checks                                            | —                                                                              | —                                    | no                                                      |
 
 A rule with an empty bypass list holds for admins too: one who has to break it disables the ruleset first, which
 the organisation's audit log records.
 
-**The working agreement goes further than the planned rulesets.** Everybody, maintainers included, changes `test`
-and the default branch by a reviewed pull request, squash-merged, one per issue; nobody pushes to them directly.
-The pull-request ruleset as `release_trust.py branch-rules` writes it still lets maintainers bypass it, so the rule
-holds by agreement until an admin drops that bypass.
-
 ## Tag identity
 
-| Name                  | Form                                                                          | Fixed?                                                                       |
-|-----------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| Source release (tool) | Git tag `vX.Y.Z[-suffix]`, e.g. `v1.2.0-beta`                                 | yes: tag ruleset and immutable release                                       |
-| Image tag             | the same version without the `v`: `ghcr.io/ufal/atrium-<tool>-api:1.2.0-beta` | no: a registry tag can be pushed again                                       |
-| Image identity        | the image digest, `…-api@sha256:<64 hex>`                                     | yes                                                                          |
-| Development channels  | images `test` (moved by a pull request merged into `test`) and `latest`       | no, by design                                                                |
-| Hub workflow pointer  | `v1`                                                                          | no: it moves with every hub change; only maintainers are to move it (step 4) |
-| Hub schema freezes    | `doc-schema-v*`                                                               | not yet: no hub ruleset (step 4)                                             |
+| Name                  | Form                                                                          | Fixed?                                                                                   |
+|-----------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| Source release (tool) | Git tag `vX.Y.Z[-suffix]`, e.g. `v1.2.0-beta`                                 | yes: tag ruleset and immutable release                                                   |
+| Image tag             | the same version without the `v`: `ghcr.io/ufal/atrium-<tool>-api:1.2.0-beta` | no: a registry tag can be pushed again                                                   |
+| Image identity        | the image digest, `…-api@sha256:<64 hex>`                                     | yes                                                                                      |
+| Development channels  | images `test` (moved by a pull request merged into `test`) and `latest`       | no, by design                                                                            |
+| Hub workflow pointer  | `v1`                                                                          | no: it moves with every hub change; only maintainers move it (step 4)                    |
+| Hub schema freezes    | `doc-schema-v*`                                                               | yes, once step 4 runs on the hub; until then `doc-schema-v1` is fixed by convention only |
 
 Protecting a Git tag does not make an image tag immutable. A release is identified by its source
 tag and commit and by the digest of each image built from it, so release evidence records all three,
@@ -56,17 +57,17 @@ and the AMČR pilot names each image by digest (`k8s_acceptance_runbook.md` §"I
 
 **The hub is the exception.** Its `v1` is a compatibility pointer for the tool repositories'
 workflow callers, not a source release, so it is in no fixed-tag rule, only in the rule that leaves moving it to
-maintainers (step 4). The tool repositories stop
-following it when they call the hub's reusables by commit (step 7). The hub's genuinely fixed
-references, the `doc-schema-v*` freezes, are to get their own rule (step 4); on 2026-11-06 the hub has no
-ruleset, so `doc-schema-v1` is fixed by convention only.
+maintainers (step 4). The tool repositories stop following it when they call the hub's reusables by commit
+(step 7). The hub's genuinely fixed references, the `doc-schema-v*` freezes, get their own rule in step 4:
+`doc-schema-v1` is published and cited, and must never move (D12).
 
 ## The recorded states
 
 What the rulesets, the releases and the pins were on 29 October, 4 November and 6 November 2026, with the tags
 that no release certifies, is kept in
-[`decisions/release-trust-log.md`](decisions/release-trust-log.md#state-on-2026-11-06). Read the current state
-with `python3 scripts/release_trust.py status`.
+[`decisions/release-trust-log.md`](decisions/release-trust-log.md#state-on-2026-11-06). On 2026-11-30 the six tool
+repositories had only `Protect v* Tags`, and the hub had no ruleset at all. Read the current state with
+`python3 scripts/release_trust.py status`.
 
 ## What the release workflows need — nothing
 
@@ -107,8 +108,12 @@ GitHub creates no push event for tags when more than three are pushed at once, w
 checkout with stale local tags does without a word; the filters (`tags: ['v*']` in all six) and the pinned hub
 commits were not the cause.
 
-**Tag with [`scripts/tag_release.py`](../scripts/tag_release.py)**, from the tool checkout, once the pull request
-with the version bump is merged into `test` and its checks have passed:
+**The release pull request comes first.** With the branch rules on, nothing is pushed to `test` after a merge, so
+the version bump (`CITATION.cff`, `para_config.txt`, `service/openapi.json`), the `date-released` of the tag day and
+the release notes' source are one pull request into `test`, squash-merged once its checks pass.
+
+**Tag with [`scripts/tag_release.py`](../scripts/tag_release.py)**, from the tool checkout, once that pull request is
+merged into `test` and its checks have passed:
 
 ```bash
 python3 ../atrium-project/scripts/tag_release.py v1.7.8-beta            # --dry-run to only check
@@ -122,10 +127,32 @@ tag that exists only locally was never pushed, so its version is unused: delete 
 It then creates an annotated tag on HEAD and pushes that one ref. With `gh` it waits for the Release Bundle run of
 the tag and prints its URL.
 
+**Then the release pull request into the default branch.** Once the Release Bundle run of the tag is green, open a
+pull request from `test` into the default branch (`main` in the hub and digital-convert, `vit` in
+page-classification, `master` in the other four) and merge it with **Create a merge commit**, the only method the
+default branch accepts. A squash would give the default branch a commit `test` never has, and the next release pull
+request would conflict on every line both releases touched. The default branch then holds the tag's tree, with
+`test`'s history behind a merge commit. GitHub reads `schedule:` triggers and `dependabot.yml` from the default
+branch, so they change with this pull request.
+
 **When a tag started no run**, dispatch the release on the tag: *Actions → Release Bundle → Run workflow*, with the
 tag chosen under "Use workflow from", or `gh workflow run release.yml --ref <tag>`. On a tag ref that run **is** the
 release, not a dry run: `release.yml`'s steps test `github.ref_type == 'tag'` and the reusable's probe and publish
 jobs test `startsWith(github.ref, 'refs/tags/v')`. A dry run is a dispatch on a branch.
+
+## Working under the branch rules
+
+- **One issue, one pull request.** The issue's dev-log updates (digest, plan, `DEVLOG.md`) ride in its pull request;
+  nothing is pushed to `test` afterwards.
+- **Shared modules.** A change to the canonical files is a hub pull request; after it merges and `v1` moves, each
+  tool's pull request carries the copies **and** the pin (step 7), because `para-drift` compares them at the pin.
+- **A maintainer's own pull request** merges after its checks pass, through the bypass: GitHub shows "Merge without
+  waiting for requirements to be met (bypass rules)" for the approval only; red checks still block.
+- **Dependabot** (security updates only, `target-branch: test`) opens pull requests a maintainer approves and merges.
+- **Branches left over** (2026-11-30), for an admin to delete once their content is confirmed elsewhere: the
+  translator's `main` (only the initial commit of 02-18), page-classification's `master` and `clip` (still listed in
+  its workflows' `branches:`), digital-convert's `rollback-82` and `v2-beta-post`. `delete_branch_on_merge` (step 5)
+  removes pull-request branches from then on.
 
 ## Order
 
@@ -138,46 +165,58 @@ jobs test `startsWith(github.ref, 'refs/tags/v')`. A dry run is a dispatch on a 
    ```
 
 3. **Immutable releases, before the next tool release**, so that every release AMČR reviews from
-   then on is immutable (report item 7 asks for this date):
+   then on is immutable (report item 7 asks for this date). Done in all six on 2026-10-29; re-running is harmless:
 
    ```bash
    python3 scripts/release_trust.py immutable --dry-run   # read what will be sent
    python3 scripts/release_trust.py immutable
    ```
 
-4. **Tag rules.** Two rulesets per repository: the release tags fixed for everyone (`v*` in the tool
-   repositories, where the hand-made `Protect v* Tags` is updated in place and keeps its name; `doc-schema-v*` in
-   the hub), and the tags only maintainers push (`v*`; in the hub `v1` and `doc-schema-v*`):
+4. **Tag rules, the hub first** (it has none, so `doc-schema-v1` is unprotected). Two rulesets per repository: the
+   release tags fixed for everyone (`v*` in the tool repositories, where the hand-made `Protect v* Tags` is updated in
+   place and keeps its name; `doc-schema-v*` in the hub), and the tags only maintainers push (`v*`; in the hub `v1` and
+   `doc-schema-v*`):
 
    ```bash
-   python3 scripts/release_trust.py tag-rules --dry-run   # read what will be sent
-   python3 scripts/release_trust.py tag-rules
+   python3 scripts/release_trust.py tag-rules --repo atrium-project --dry-run   # read what will be sent
+   python3 scripts/release_trust.py tag-rules --repo atrium-project
+   python3 scripts/release_trust.py tag-rules                                   # then all seven
    ```
 
    The hub's `v1` keeps moving with each hub change (§"Tag identity"), but only a maintainer moves it.
 
-5. **Branch rules.** First read the names of the checks that run on pull requests into `test`, then choose
-   which to require. Require only checks that run on `pull_request` and need no secret, or a pull request from a fork
-   never merges: in the tool repositories `pre-commit / Lint`, `workflow-lint / Verify Workflow and Caller
-   Policy`, `check-drift / Verify Canonical Paradata Integration` and `build-and-push / test`; in the hub
-   `pre-commit / Lint`, `workflow-lint / Verify Workflow and Caller Policy`, `Test canonical shared modules` and
-   `Build the aggregate site`. Not the hub's fast lanes (`all-repos-smoke` runs by dispatch only). A check name must
-   match exactly, including the caller's job name:
+5. **Branch rules and merge settings.** First compare the required checks with what really runs on a pull request
+   (`checks` marks each default with `*` and flags a default that did not run with `!`):
 
    ```bash
-   python3 scripts/release_trust.py checks --repo atrium-translator
-   python3 scripts/release_trust.py branch-rules --repo atrium-translator --dry-run \
-       --checks "check-drift / Verify Canonical Paradata Integration,workflow-lint / Verify Workflow and Caller Policy"
+   python3 scripts/release_trust.py checks --repo atrium-nlp-enrich           # the last PR merged into test
+   python3 scripts/release_trust.py branch-rules --repo atrium-nlp-enrich --dry-run
+   python3 scripts/release_trust.py branch-rules --repo atrium-nlp-enrich
+   python3 scripts/release_trust.py settings --repo atrium-nlp-enrich
    ```
 
-   This writes two rulesets: no deletion and no force push for anyone, and changes by a pull request with one
-   approval and the named checks for everyone but the maintainers. Without `--checks` the second still asks for a
-   reviewed pull request.
+   This writes four rulesets: no deletion and no force push, for anyone; the required checks, for anyone; `test` by a
+   squash-merged pull request with one approval; the default branch by the release pull request with a merge
+   commit. Each repository's default checks are `REQUIRED_CHECKS` in the script: only checks that run on every pull
+   request, need no secret and have no path filter (`--checks "a,b"` overrides them; `--checks ""` leaves them out).
 
-   **Check the bypass on one repository first**, one where the maintainer who releases holds Maintain only
-   (nlp-enrich): after the run, `status` read with that maintainer's `gh` login must show `you: always` on
-   the two maintainers' rulesets, and the web UI must name the roles Maintain and Repository admin. Then the other
-   six.
+   **Check one repository first**, one where the maintainer who releases holds Maintain only (nlp-enrich):
+
+   ```bash
+   python3 scripts/release_trust.py rules --repo atrium-nlp-enrich --branch test
+   python3 scripts/release_trust.py status --repo atrium-nlp-enrich
+   ```
+
+   `rules` must list `deletion`, `non_fast_forward`, `required_status_checks(7)` and
+   `pull_request(1 approval, squash)`; with `--branch master`, the same with `merge`. `status`, read with that
+   maintainer's `gh` login, must show `you: pull_request` on the two pull-request rulesets and `you: never` on the
+   history and checks rulesets; the web UI (Settings → Rules) must name the roles Maintain and Repository admin.
+   Then the other six:
+
+   ```bash
+   python3 scripts/release_trust.py branch-rules
+   python3 scripts/release_trust.py settings
+   ```
 
 6. **Tag the releases.** The first immutable ones.
 7. **Pin the reusable workflows** to the commit `v1` points to, in one sweep, and commit the
@@ -206,22 +245,48 @@ jobs test `startsWith(github.ref, 'refs/tags/v')`. A dry run is a dispatch on a 
    files moves the copies and the pin in the same tool commit: `para-drift` reads the canonical
    files at the pin ([`docker_gha.md`](docker_gha.md), "The procedure"; red in all six on
    2026-10-28 when only the copies moved).
-9. **Post the evidence**: the `status` output on #72 and #40.
+9. **Post the evidence**: the `status` output, and `rules` for `test` and the default branch of one tool, on #40.
+
+**Rolling back.** A ruleset that blocks work by mistake is switched off, not deleted, so its settings stay for the
+fix: in the web UI (Settings → Rules → the ruleset → Enforcement status: Disabled), or
+
+```bash
+gh api --method PUT repos/ufal/<repo>/rulesets/<id> -f enforcement=disabled   # `status` prints each ruleset's #id
+```
+
+Re-running `branch-rules` or `tag-rules` sets it active again.
+
+## Repository descriptions
+
+The "About" box (description, homepage, topics) is what a visitor reads first, before the README. `about` writes
+the texts kept in the script's `ABOUT` table: plain words for archive and library staff, the route of the contract
+of 12 November (no ALTO in nlp-enrich or the translator), and topics such as `glam`, `archives` and
+`digital-humanities`. It needs Maintain or Admin:
+
+```bash
+python3 scripts/release_trust.py about --dry-run
+python3 scripts/release_trust.py about
+```
 
 ## Reading the result
 
-`status` prints, per repository, whether immutable releases are on and every ruleset with its
-target, enforcement, refs, rules and bypass, e.g. (read by a maintainer with Maintain; GitHub shows the bypass
-list itself only to admins):
+`status` prints, per repository, whether immutable releases are on, the merge settings (GitHub shows them to admins
+only) and every ruleset with its target, enforcement, refs, rules and bypass, e.g. (read by a maintainer with
+Maintain; GitHub shows the bypass list itself only to admins):
 
 ```text
-ufal/atrium-translator: immutable releases on
-  ruleset 'Protect v* Tags' [tag, active] on refs/tags/v*: deletion, non_fast_forward, update; bypass: not shown; you: never
-  ruleset 'ATRIUM tags only maintainers push (atrium-project#40)' [tag, active] on refs/tags/v*: creation, update, deletion, non_fast_forward; bypass: not shown; you: always
-  ruleset 'ATRIUM branch history (atrium-project#40)' [branch, active] on ~DEFAULT_BRANCH, refs/heads/test: deletion, non_fast_forward; bypass: not shown; you: never
-  ruleset 'ATRIUM changes by pull request (atrium-project#40)' [branch, active] on ~DEFAULT_BRANCH, refs/heads/test: pull_request; bypass: not shown; you: always
+ufal/atrium-translator: immutable releases on; merge settings not shown (admin only)
+  ruleset 'Protect v* Tags' #<id> [tag, active] on refs/tags/v*: deletion, non_fast_forward, update; bypass: not shown; you: never
+  ruleset 'ATRIUM tags only maintainers push (atrium-project#40)' #<id> [tag, active] on refs/tags/v*: creation, update, deletion, non_fast_forward; bypass: not shown; you: always
+  ruleset 'ATRIUM branch history (atrium-project#40)' #<id> [branch, active] on ~DEFAULT_BRANCH, refs/heads/test: deletion, non_fast_forward; bypass: not shown; you: never
+  ruleset 'ATRIUM required checks (atrium-project#40)' #<id> [branch, active] on ~DEFAULT_BRANCH, refs/heads/test: required_status_checks(8); bypass: not shown; you: never
+    check 'pre-commit / Lint' (app 15368)
+    …
+  ruleset 'ATRIUM changes to test by pull request (atrium-project#40)' #<id> [branch, active] on refs/heads/test: pull_request(1 approval, squash); bypass: not shown; you: pull_request
+  ruleset 'ATRIUM release pull request into the default branch (atrium-project#40)' #<id> [branch, active] on ~DEFAULT_BRANCH: pull_request(1 approval, merge); bypass: not shown; you: pull_request
 ```
 
+A token that may not read a setting (a GitHub App token, say) gets "not readable" for it and the rest still prints.
 The script is idempotent: a ruleset is found by its name and updated in place, so re-running a
 command after a change of mind replaces the ruleset rather than adding a second one.
 

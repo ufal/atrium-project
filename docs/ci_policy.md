@@ -52,10 +52,13 @@ A new check, or a changed one, states in its workflow header or in the map below
 - **Tier and trigger.**
 - **Inputs:** secrets, images, network hosts, runners.
 - **Status:** blocking, advisory or optional. A blocking check is a required status in the branch ruleset
-  or a `needs:` of a publishing job; advisory and optional checks say so in their job name or summary. No
-  repository has a branch ruleset yet (#40), so until it lands only the `needs:` of a publishing job blocks
-  anything: on a pull request every check is in practice advisory. The working agreement still asks for
-  one reviewed, squash-merged pull request per issue and no direct push to `test` or `master`.
+  or a `needs:` of a publishing job; advisory and optional checks say so in their job name or summary. The
+  required checks of each repository are `REQUIRED_CHECKS` in `scripts/release_trust.py`, set by an admin
+  with `branch-rules` (#40, [`release_trust.md`](release_trust.md) step 5) together with the rest of the
+  working agreement: one reviewed, squash-merged pull request per issue into `test`, the default branch
+  only by the release pull request (a merge commit), and no direct push to either. Until an admin has run
+  it in a repository (`release_trust.py status` shows it), the agreement holds there by convention only,
+  and only the `needs:` of a publishing job blocks anything.
 
 ## What a green result means
 
@@ -95,9 +98,11 @@ and the bundles) **and** its production image `ghcr.io/ufal/atrium-<tool>-api`, 
 required build, probe or security gate means no release.
 
 - **Tagging.** A release tag is created with `scripts/tag_release.py` on the release commit that a merged
-  pull request put on `test`, once that pull request's checks have passed, and pushed alone; a tag that
-  started no run is released by dispatching Release Bundle on the tag
-  ([release_trust.md](release_trust.md#tagging-a-release)).
+  pull request put on `test` (the version bump and the `CITATION.cff` date are in that pull request), once
+  its checks have passed, and pushed alone; a tag that started no run is released by dispatching Release
+  Bundle on the tag ([release_trust.md](release_trust.md#tagging-a-release)).
+- **The default branch** follows with the release pull request from `test`, merged with a merge commit
+  once the tag's release run is green; it is the only way the default branch changes.
 - **Before tagging,** dispatch the hub's two e2e lanes at `image-tag: test` and the tool's
   fresh-environment suite (`scheduled-smoke.yml`): with no schedule, nothing else runs them on code that
   no pull request touched. The manual lanes that call live services (the LINDAT checks, the live LLM
@@ -162,7 +167,7 @@ not a claim that every row already meets the rules above.
 | Check (where)                                                   | Tier and trigger                           | Blocking?                                             | What it proves today                                                                                                                                                                   | Gap                                                                                                                                                                                            | Inspect                                                                     |
 |-----------------------------------------------------------------|--------------------------------------------|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 | pre-commit (`pre-commit.reusable.yml`)                          | 1: PR                                      | yes                                                   | the repository's hooks (ruff, format, file checks) pass                                                                                                                                | —                                                                                                                                                                                              | the job log                                                                 |
-| Unit tests (`docker-tool` `test`)                               | 1: PR, and a merged PR's merge commit      | yes                                                   | the test suite passes; coverage and the skip count are in the summary                                                                                                                  | skips are counted, not limited, unless the caller sets `max-skips`                                                                                                                             | summary, test report                                                        |
+| Unit tests (`docker-tool` `test`)                               | 1: PR, and a merged PR's merge commit      | yes                                                   | the test suite passes with coverage at its `.coveragerc` floor or above (70 %; the translator 81 %, #14); coverage and the skip count are in the summary                               | skips are counted, not limited, unless the caller sets `max-skips`                                                                                                                             | summary, test report                                                        |
 | API contract (`api-contract.reusable.yml`, openapi-compat)      | 1: PR; 3: tag                              | yes                                                   | `/info`, `/health`, `/ready`, the error body, the committed spec current and compatible with the last release                                                                          | until 10-20 an empty run (exit 5) passed; it now fails, with counts in the summary                                                                                                             | summary, contract job                                                       |
 | Shared-file parity (`para-drift.reusable.yml`)                  | 1: PR                                      | yes                                                   | the 26 hub files are byte-identical, their selftests pass, tool-to-tool copies match their pins                                                                                        | the owners' newer changes are a job summary, not a failure (#82, by design)                                                                                                                    | the parity job                                                              |
 | Workflow policy (`workflow-lint.reusable.yml`)                  | 1: PR                                      | yes                                                   | caller rules (pinned write-scoped actions, timeouts, permissions, release drafts, triggers: `--event-driven`), the production-image closure                                            | the six tools lint with `require-sha-pins`, pinned to one hub commit (`02cbd01`); a hub change reaches them only by a pin move                                                                 | the lint job                                                                |

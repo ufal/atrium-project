@@ -53,7 +53,9 @@ listed here.
 Each runbook has a **Known limits** section. These are the ones a pilot user meets first:
 
 - **ocr-postprocess** scores language and quality line by line; its rules are tuned for Czech, so
-  lines in other languages are scored less reliably.
+  lines in other languages are scored less reliably. A mixed PDF, partly read from its text layer and partly
+  by the ATR, fails the job when a text-layer page is rotated or cropped (`coordinate_mismatch`), until the
+  open ATR measures the displayed page ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
 - **translator** needs the field list with each metadata request (`xpaths`); without it the request is
   refused (422, `cause: missing_xpaths`) in release 2.0.0-beta. It refuses a language pair its backend has
   no model for (422, `cause: unsupported_language_pair`) rather than routing it through another language.

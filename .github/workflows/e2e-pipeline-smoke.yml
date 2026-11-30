@@ -67,8 +67,6 @@ on:
           - CTX000000003
           - CTX000000001
           - CTX000000002
-          - CTX192100040
-          - CTX192601143
       seed:
         description: "Start from an AMČR-style seed (atrium-project#71); off reproduces the unseeded chain"
         default: true
