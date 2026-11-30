@@ -2,7 +2,7 @@
 title: digital-convert workflow
 nav_order: 19
 status: published
-round: 7
+round: 9
 issue: 57
 repo: atrium-digital-convert
 role: workflow
@@ -122,27 +122,27 @@ the converter as `digital-convert`, the program id it keeps.
 office files into structured text without OCR" (created 24 October 2026).
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as delivered, for the command-line image at `v1.4.5-beta`, when the
-converter still wrote the record.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at
+`2.0.0-beta+galaxy0`.
 
-|                          |                                                                                                                                                                                                                                                                                                      |
-|--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Workflow inputs**      | one born-digital file per job — `pdf`, `docx` or `xlsx` (ODT, ODS, RTF, DOC and XLS have no datatype on DARIAH's Galaxy); optionally the record to add to — `json`                                                                                                                                   |
-| **Parameters**           | page breaks in DOCX (`auto`, `explicit`, `none`); Markdown output                                                                                                                                                                                                                                    |
-| **Workflow outputs**     | the document record — `json`, with the pages that need OCR flagged; Markdown — `markdown`; paradata — `json`                                                                                                                                                                                         |
-| **Container**            | `ghcr.io/ufal/atrium-digital-convert-digital:<version>` — the command-line image (`api_util/digital_to_json.py`), light engine and headless LibreOffice; it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). The Docling image is built locally, and not used here |
-| **Galaxy tool**          | `atrium_digital_convert` `1.4.5-beta+galaxy0`, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflow *ATRIUM born-digital documents to keywords*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                       |
-| **Compute**              | CPU                                                                                                                                                                                                                                                                                                  |
-| **Network**              | none: no models                                                                                                                                                                                                                                                                                      |
-| **Test data**            | four of the PDF and DOCX files `tests/fixtures/digital/make_fixtures.py` generates with the standard library, and an XLSX made the same way, MIT                                                                                                                                                     |
-| **Credit**               | the authors in the tool's `CITATION.cff`, with their ORCIDs; licence MIT                                                                                                                                                                                                                             |
-| **Closest Galaxy tools** | Galaxy's `markitdown` and `grobid` convert born-digital documents but write no ATRIUM record; DARIAH's `atrium_pdf_text_extraction`, on the instance, writes a PDF's text as page-based JSON                                                                                                         |
+|                          |                                                                                                                                                                                                                                                                                                                                                         |
+|--------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Workflow inputs**      | one born-digital file per job — `pdf`, `docx` or `xlsx` (ODT, ODS, RTF, DOC and XLS have no datatype on DARIAH's Galaxy); optionally the AMČR seed or the document's record — `json`, read only: its `doc_id` names the output, and its SHA-512 is checked against the file                                                                             |
+| **Parameters**           | whether Markdown is written too (on by default)                                                                                                                                                                                                                                                                                                         |
+| **Workflow outputs**     | the docproc — `json`, with a verdict for every page; Markdown — `markdown`; paradata — `json`                                                                                                                                                                                                                                                           |
+| **Container**            | `ghcr.io/ufal/atrium-digital-convert-digital:<version>` — the command-line image (`api_util/digital_to_json.py`), light engine and headless LibreOffice; it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). The Docling image is built locally, and not used here                                                    |
+| **Galaxy tool**          | `atrium_digital_convert` `2.0.0-beta+galaxy0`, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflow *ATRIUM born-digital documents to keywords*, where ocr-postprocess reads the same documents and builds their records; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) |
+| **Compute**              | CPU                                                                                                                                                                                                                                                                                                                                                     |
+| **Network**              | none: no models                                                                                                                                                                                                                                                                                                                                         |
+| **Test data**            | four of the PDF and DOCX files `tests/fixtures/digital/make_fixtures.py` generates with the standard library, and an XLSX made the same way, MIT                                                                                                                                                                                                        |
+| **Credit**               | the authors in the tool's `CITATION.cff`, with their ORCIDs; licence MIT                                                                                                                                                                                                                                                                                |
+| **Closest Galaxy tools** | Galaxy's `markitdown` and `grobid` convert born-digital documents but write no docproc; DARIAH's `atrium_pdf_text_extraction`, on the instance, writes a PDF's text as page-based JSON                                                                                                                                                                  |
 
 ## Sources
 
 Read from `ufal/atrium-digital-convert` on its `test` branch, which carries release 2.0.0-beta, on 2026-11-21. Earlier
 readings were at `v1.4.0-beta` (2026-10-29), `v1.3.0-beta` (2026-10-26), `v1.2.1-beta` (2026-10-19) and, before the
-move, `ufal/atrium-llm-enrich` at `v0.8.0`. The Galaxy sheet (2026-11-07) follows `v1.4.5-beta` and the tool's
+move, `ufal/atrium-llm-enrich` at `v0.8.0`. The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the tool's
 wrapper in the hub's `galaxy/` folder. This table records **provenance**, not a build instruction.
 
 | Source                                                                                                                        | What was taken from it                                            |

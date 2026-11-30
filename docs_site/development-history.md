@@ -134,7 +134,7 @@ decided ([the list](https://github.com/ufal/atrium-project/blob/main/docs/decisi
 | [`release-trust-log.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/release-trust-log.md)             | rulesets, releases and pins over time; the release gate's rollout |
 | [`document-schema-history.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/document-schema-history.md) | the record schema's changelog, July to November 2026              |
 | [`agent-skills.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/agent-skills.md)                       | the planning, work plans and rollout of the agent skills          |
-| [`site-history.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/site-history.md)                       | this site's rounds 3 to 8                                         |
+| [`site-history.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/site-history.md)                       | this site's rounds 3 to 9                                         |
 | [`pages-publishing.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/pages-publishing.md)               | how the repositories came to publish from `gh-pages`              |
 | [`repo-review-2026-07.md`](https://github.com/ufal/atrium-project/blob/main/docs/decisions/repo-review-2026-07.md)         | the repository review and forward strategy of July 2026           |
 

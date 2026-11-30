@@ -1,5 +1,5 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-11-29 (#83: the DM issues and command lines re-based on record 2.0, not pushed), at the end of the file (this file is not in date order)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-11-30 (#79 / #4 / #17: three workflow pages made full narratives; SSHOMP texts for v2.0.0-beta; not pushed), at the end of the file (this file is not in date order)._
 > _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_2811.md` (prior: `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
@@ -4396,3 +4396,36 @@ candidates are six `.3` releases carrying #6's step 1.
   * `docs/shared_components.md` says the formats are per tool, not shared; only `decision_client.py` is vendored.
   * **Checks:** `mkdocs build --strict` clean; the four external anchors match the tools' headings on `test`;
     `tools/docs_check.py --repo atrium-project` OK; the hub suite 770 passed, 44 skipped. Not pushed.
+
+## 2026-11-30 — #79 / #4 / #17: three workflow narratives made full; SSHOMP texts for v2.0.0-beta
+
+* **Hub site (#79):** the workflow pages of ocr-postprocess, nlp-enrich and keyword-extract are full narratives,
+  written against their `v2.0.0-beta` tags (`6008e0c`, `328da74`, `e93cc67`): no *Scope* box; What you get, Limits and a
+  component table from `para_config.txt`; Activity terms checked against SSHOMP's `tadirah2` (keyword-extract's
+  "Keyword extraction" → `Extracting`). Corrected on the way: keyword-extract's "each kind can fail on its own" (a
+  failed kind fails the call), nlp-enrich's paradata listing LINDAT's terms (they record the services by address and
+  model), ocr-postprocess's "every page scored" and its reading dated before the release.
+* **Pipelines:** W9 (the rule sweep), W11 (format adaptation, both routes) and keyword-extract's half of W7 (the
+  vocabulary build and release) in full; "Other workflows" keeps W2, W3, W10; the W7 translator anchor unchanged.
+* **Galaxy sheets:** all six pages follow the hub's wrappers at `2.0.0-beta+galaxy0` (workflows 0.4.0).
+* **Also:** `workflows/index.md` (five full, one stable core), `repository-map.md`, `site-history.md` (round 9),
+  `decisions/README.md`, `development-history.md`; the translator's `0xSpVP` step label.
+* **SSHOMP (#4, #17):** the eight records read through the public API (11-29): the six tool records carry the 11-04
+  texts at the 11-06 versions, approved 11-10; `13eHAZ` and `0xSpVP` unchanged since 10-24. `plans/4.plan.md`: § 3 A–F
+  for `v2.0.0-beta`, each with an "In the ATRIUM pipeline" paragraph and the document-contract link (590–1,070
+  characters longer than the live texts); § 4 G (`13eHAZ`) and H for v2; § 5 and `plans/17.plan.md` B2, the v2 table for
+  `0xSpVP` (the overview's derived licence and provenance sentence, six steps); § 9 and `plans/4.diagram.md`, the v2
+  panels. Digests 4 and 17 refreshed. Comment drafts for #4 and #17 in chat.
+* **Noted, not changed:** the translator wrapper's `baseline` help ("the translation's blocks are added") and
+  nlp-enrich's ("Trash, Garbage, Inverted or Empty") lag 2.0.0-beta (Galaxy work is parked); keyword-extract's
+  `data_samples/LICENSE` is CC BY-NC 4.0 while its `vocab/` is CC0; `EMhu3X` still has no TEITOK relation.
+* **Checks:** `mkdocs build --strict` clean; `tools/docs_check.py` OK in all seven; 27 tool-doc links resolve on each
+  tool's `origin/test`; the hub suite 980 passed, 52 skipped (Python 3.13), as before.
+* **Not pushed;** nothing posted, nothing edited on SSHOMP.
+* **Later the same day, `docs_site/tools/` removed (the user's decision):** the ten "moved" pages
+  `tools/{page-classification,translator}/{index,guide,reference,history,changelog}.md`, which only pointed old
+  addresses to those tools' own docs. References cleared: `mkdocs.yml`'s header comment, `INDEX.md`'s row, the site
+  record (`site-history.md`: round 9 bullet, layout 25 pages, nav 25 ↔ 25, page shape, contents list, "do not do"), the
+  two workflow pages' Sources notes, and the unused `.atrium-pipeline` CSS. No tool repository, landing card or SSHOMP
+  record linked them; after the next deploy `ufal.github.io/atrium-project/tools/…` answers 404. No new tool folders:
+  the hub keeps the workflows (#79).

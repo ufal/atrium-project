@@ -1,14 +1,13 @@
 # mkdocs.yml — ATRIUM aggregate documentation site (atrium-project#57)
 #
-# ROUND 3. The nav below matches docs_site/ in both directions, except the ten
-# `tools/*/` pages kept only so their old addresses still answer.
+# ROUND 3. The nav below matches docs_site/ in both directions.
 #
 # Since atrium-project#79 (2026-10-25) there is no `- Tools:` block: each tool's
 # guides, references and history live in its own repository, and this site keeps
-# the shared architecture, the workflows and the navigation. The former
-# page-classification and translator sections are now short "moved" pages under
-# docs_site/tools/, outside the nav, each pointing to its new home; every tool
-# has its workflow page under Workflows and a landing page of its own.
+# the shared architecture, the workflows and the navigation. The ten short "moved"
+# pages that kept the old page-classification and translator addresses answering
+# were removed on 2026-11-30; every tool has its workflow page under Workflows and
+# a landing page of its own.
 #
 # The round-2 assembler (57.plan.md B) is RETIRED. It existed to slice each tool
 # README into site pages, which is exactly the mirror the maintainer rejected

@@ -2,7 +2,7 @@
 title: Pipelines
 nav_order: 2
 status: published
-round: 8
+round: 9
 issue: 79
 authored: true
 ---
@@ -16,22 +16,22 @@ evaluators. Each tool's **own** workflow, told step by step for one tool at a ti
 
 **The workflows at a glance:**
 
-| #   | Workflow                                                                         | In one line                                                                        |
-|-----|----------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| —   | [The route through the pipeline](#the-route-through-the-pipeline)                | an AMČR file in; its layout, record, linguistic layer and keywords out, or nothing |
-| W1  | [Scanned / OCR document pipeline](#w1--scanned--ocr-document-pipeline)           | the route of a document whose pages need text recognition                          |
-| W2  | [Born-digital pipeline](#other-workflows)                                        | the route of a document whose text is already in the file                          |
-| W3  | [Mixed documents](#other-workflows)                                              | a born-digital document with some pages that need text recognition                 |
-| W4  | [Containerised service / API](#w4--containerised-service--api-workflow)          | any tool, over HTTP, one document per request                                      |
-| W5  | [Agent Skill](#w5--agent-skill-workflow)                                         | a coding agent using a tool through its service                                    |
-| W6  | [E2E smoke](#w6--e2e-smoke-the-integration-contract)                             | the automated tests that run the chain                                             |
-| W7  | [Vocabulary harvesting](#w7--vocabulary-harvesting--review-the-translators-half) | building the term list that keeps translations consistent                          |
-| W8  | [Training and evaluation](#w8--training-and-evaluation-page-classification)      | making and scoring a page-classification model                                     |
-| W9  | [Parameter optimisation](#other-workflows)                                       | tuning ocr-postprocess's line-categorisation rules                                 |
-| W10 | [Document-understanding benchmark](#other-workflows)                             | comparing models on sampled documents                                              |
-| W11 | [Format adaptation](#other-workflows)                                            | bringing PDF, office files, PAGE XML, hOCR, … in outside the pipeline              |
-| W12 | [Annotation round trip](#w12--annotation-round-trip-page-classifications-half)   | turning PDFs into a labelled training set, and corrections back into it            |
-| W13 | [RO-Crate export](#w13--ro-crate-export--fair-publication)                       | packaging finished records for a repository or catalogue                           |
+| #   | Workflow                                                                                | In one line                                                                                 |
+|-----|-----------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| —   | [The route through the pipeline](#the-route-through-the-pipeline)                       | an AMČR file in; its layout, record, linguistic layer and keywords out, or nothing          |
+| W1  | [Scanned / OCR document pipeline](#w1--scanned--ocr-document-pipeline)                  | the route of a document whose pages need text recognition                                   |
+| W2  | [Born-digital pipeline](#other-workflows)                                               | the route of a document whose text is already in the file                                   |
+| W3  | [Mixed documents](#other-workflows)                                                     | a born-digital document with some pages that need text recognition                          |
+| W4  | [Containerised service / API](#w4--containerised-service--api-workflow)                 | any tool, over HTTP, one document per request                                               |
+| W5  | [Agent Skill](#w5--agent-skill-workflow)                                                | a coding agent using a tool through its service                                             |
+| W6  | [E2E smoke](#w6--e2e-smoke-the-integration-contract)                                    | the automated tests that run the chain                                                      |
+| W7  | [Vocabulary harvesting](#w7--vocabulary-harvesting--review-the-translators-half)        | building, reviewing and releasing the term list behind translations and controlled keywords |
+| W8  | [Training and evaluation](#w8--training-and-evaluation-page-classification)             | making and scoring a page-classification model                                              |
+| W9  | [Parameter optimisation](#w9--parameter-optimisation-and-rule-coverage-ocr-postprocess) | measuring which rules and constants decide ocr-postprocess's line categories                |
+| W10 | [Document-understanding benchmark](#other-workflows)                                    | comparing models on sampled documents                                                       |
+| W11 | [Format adaptation](#w11--format-adaptation-ocr-postprocess-and-nlp-enrich)             | bringing PDF, office files, PAGE XML, hOCR, … in outside the pipeline                       |
+| W12 | [Annotation round trip](#w12--annotation-round-trip-page-classifications-half)          | turning PDFs into a labelled training set, and corrections back into it                     |
+| W13 | [RO-Crate export](#w13--ro-crate-export--fair-publication)                              | packaging finished records for a repository or catalogue                                    |
 
 ## The route through the pipeline
 
@@ -323,14 +323,46 @@ smaller than the number of AMČR records. A two-column `source_lemma,target_tran
 well as the six-column one. Harvest with TLS verification on — if a certificate chain is incomplete, add
 the missing intermediate through `REQUESTS_CA_BUNDLE` rather than disabling verification.
 
-**The review half** belongs to atrium-keyword-extract, which builds the reviewed vocabulary (and its SKOS
-view) from the same two sources and attaches it, CC0, to each of its releases as
-`atrium-vocabulary-<version>.zip` with a `.sha256` beside it. The files are prefix-compatible by design —
-the glossary's first five columns are the first five of its `amcr_flat.csv` and `teater_flat.csv` — so
+**The review half** belongs to atrium-keyword-extract, which builds, reviews and releases the vocabulary from
+the same two sources ([its half](#w7--vocabulary-harvesting--review-keyword-extracts-half), below). The files are
+prefix-compatible by design — the glossary's first five columns are the first five of its `amcr_flat.csv` and
+`teater_flat.csv` — so
 `load_vocab.py --from-release <version>` downloads the asset, checks the digest (a mismatch exits `3` and
 leaves the CSV untouched) and writes the glossary from it: a pinned release instead of what the live
 sources answered on the day of a harvest. See
 [SKOS → The translator and its glossary](contracts/skos.md#the-translator-and-its-glossary).
+
+### W7 — Vocabulary harvesting & review (keyword-extract's half)
+
+**Purpose.** Keep one curated vocabulary of the AMČR keyword lists and the TEATER thesaurus, reviewed term by term,
+and release it with every version of keyword-extract. The controlled kind of keyword extraction reads it on every
+run, and the translator builds its glossary from it
+([the translator's half](#w7--vocabulary-harvesting--review-the-translators-half)).
+
+**Inputs.** The AMČR *heslář* over OAI-PMH, and a pinned snapshot of the TEATER thesaurus; both are CC0, as their
+rights holder stated. The taxonomy that arranges them into facets is kept in the repository
+(`taxonomy_config.json`, `taxonomy_overrides.json`).
+
+**Stages.** `vocab_build.py` does 1–2, the reviewers 3–4 and the release job 5. Each is in the tool's
+`data_samples/vocab/RUNBOOK.md`.
+
+| #   | Stage              | What actually happens                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+|-----|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1   | Harvest            | `vocab_build.py --source both --teater-mode snapshot` collects every field the two sources give, 16 per record, into flat files (`amcr_flat`, `teater_flat`, JSON and CSV). It is the only stage that reaches the network, and runs by hand or from the `vocab-refresh.yml` workflow, on dispatch only                                                                                                                                                                         |
+| 2   | Nest               | `vocab_build.py --from-flat` arranges the harvest into facets, offline. It writes `union_nested.json`, the vocabulary the controlled kind reads, the same nesting per source, a provenance sidecar (`*.meta.json`) for each, a placement audit per term and `vocabulary.csv`, the union as a Czech–English glossary. `--skos` adds `union.skos.ttl`, every harvested concept under its source's own URI. `--check` compares the committed files with a fresh build; CI runs it |
+| 3   | Review             | `vocab_review.py --all` writes nine review sheets, and `corpus_review.py` three more from real report text. Every decision is an edit to the taxonomy files, followed by stage 2 in the same commit                                                                                                                                                                                                                                                                            |
+| 4   | Refresh the prompt | `prompt_template.py --write` renders the controlled kind's prompt again, so the terms a model may answer with are the vocabulary's; `--check` fails CI when they differ                                                                                                                                                                                                                                                                                                        |
+| 5   | Release            | The release job checks that every sidecar carries the release version and that every source is CC0. It packs the files into `atrium-vocabulary-<version>.zip`, with a fixed timestamp and file order so that the same files give the same checksum, and publishes `<zip>.sha256` beside it                                                                                                                                                                                     |
+| 6   | Use                | The service reads `union_nested.json` (`VOCAB_PATH`). The translator's `load_vocab.py --from-release <version>` downloads the asset, checks its digest and writes its glossary from it (the translator's half)                                                                                                                                                                                                                                                                 |
+
+**Outputs.** The vocabulary files in the tool's `data_samples/vocab/`, the SKOS view and the review sheets; on every
+release, the zip and its `.sha256`.
+
+**What the user actually gets.** One vocabulary for the project: 4,711 terms at `v2.0.0-beta`, each pointing back to
+the AMČR and TEATER records it came from. The controlled keywords and the translator's protected terms come from the
+same reviewed list, pinned to a release rather than to what the live sources answered on the day of a harvest. The
+SKOS view keeps each concept under the identifier its source already publishes; how ATRIUM uses it:
+[SKOS](contracts/skos.md).
 
 ### W8 — Training and evaluation (page-classification)
 
@@ -365,6 +397,85 @@ generation before it; see
 [page-classification → History](https://github.com/ufal/atrium-page-classification/blob/test/docs/decisions/history.md#2026-06-to-08-retraining-on-the-licensed-dataset-15).
 
 Full flag reference: [page-classification → Reference](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/cli.md#training-and-evaluation).
+
+### W9 — Parameter optimisation and rule coverage (ocr-postprocess)
+
+**Purpose.** Find out which rules of ocr-postprocess's line categorisation actually fire, and which of its constants
+decide the categories, before any of them is changed. The rules are frozen for the AMČR pilot: this workflow
+measures, and changes nothing by itself.
+
+**Inputs.** The per-line tables of a batch run (`DOC_LINE_CATEG/*.csv`), which keep each line's text with its
+perplexity and language confidence, so no GPU is needed. The configuration (`setup/config.txt`). For a fair
+objective, the gold set: 2,067 hand-labelled lines in a sidecar table, `tools/gold/sidecars/issue30_gold_2067.csv`.
+
+**Stages.** `tools/run_optim_pipeline.sh` runs them in this order; an Optuna sweep in the script is switched off.
+
+| #   | Stage               | What actually happens                                                                                                                                                                                       |
+|-----|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1   | Rule coverage       | `rule_coverage_report.py` runs the production categoriser over the tables and counts how often each rule fires. A rule that never fires is dead, unless a setting that ships off gates it: then it is inert |
+| 2   | Random-forest sweep | `const_importance_sweep.py --backend sklearn` scores the lines again under sampled constants, 400 trials by default, and ranks the constants by their effect on the macro-F1 score                          |
+| 3   | Morris screening    | the same script with `--backend morris`: which constants matter at all, and which interact                                                                                                                  |
+| 4   | Sobol indices       | `--backend sobol`: each constant's share of the variance, alone and with the others; the heaviest stage                                                                                                     |
+| 5   | Consensus           | `importance_consensus.py` merges the rankings into one list of the ten constants that matter most                                                                                                           |
+
+Every stage scores through `tools/recategorize_from_csv.py`, which calls the pipeline's own functions with the
+constants overridden; at the shipped configuration it reproduces the stored categories exactly. Two companions
+measure one change: `ab_constant_eval.py` compares a constant's value with an alternative against the gold set, and
+`corpus_change.py` measures how far a change reaches over a whole corpus.
+
+**Outputs.** `rule_coverage.json`; one folder per sweep with its importances and trials; `importance_consensus.json`;
+and the best configuration a sweep found, `best_config.json`, which is a candidate, not a recommendation.
+
+**What the user actually gets.** Evidence for or against a change to the rules, and a guard against two traps that
+the tool's notes spell out. Without the gold set, every stage grades against the categories the pipeline itself
+wrote: the shipped configuration then scores as perfect, and a genuine improvement as damage. And `best_config.json`
+is not adopted blindly: a change is measured on the gold set and over the corpus first, which the pilot's freeze
+defers until after the pilot. The method and what was measured are on the tool's
+[evaluation page](https://github.com/ufal/atrium-ocr-postprocess/blob/test/docs/evaluation/categorization.md#measuring-a-change)
+and in its `tools/SWEEP_NOTES.md`.
+
+### W11 — Format adaptation (ocr-postprocess and nlp-enrich)
+
+**Purpose.** Bring documents that are not docproc into the tools, outside the pipeline: research collections of
+PDF and office files, and the exports of other OCR engines. Two tools do it, for two different results: line
+categories, or a TEITOK corpus.
+
+**Inputs.** Files of the formats below, recognised by their content, not their name.
+
+**Stages.** ocr-postprocess's route, for line categories, is its batch pipeline with the `text-lines` method
+(`run_pipeline.py`):
+
+| #   | Stage              | What actually happens                                                                                                                                                                                                                                                                                                                                                                  |
+|-----|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1   | Read               | `text_split.py` reads each file into pages of lines: PDF text layers, DOCX, ODT, XLSX, PPTX, EPUB, RTF, HTML, e-mail and Markdown, the OCR exports PAGE XML, hOCR, ABBYY FineReader XML, DjVuXML and Tesseract TSV, TEI and TEITOK, JSON, CSV and plain text. `ingest_report.csv` says for each file what was read and what was refused, and `pages_report.csv` the same for each page |
+| 2   | Count              | `text_stats_create.py` writes one statistics table for the collection, `text_stats.csv`                                                                                                                                                                                                                                                                                                |
+| 3   | Normalise          | `extract_TEXT_2_TXT.py` normalises every line (Unicode NFC, wrapped at 1,000 characters) and writes the page texts and one line table per document, `DOC_LINES_TEXT/<doc>.csv`                                                                                                                                                                                                         |
+| 4   | Classify and count | the batch's classification and aggregation, as in the tool's [research batches](workflows/ocr-postprocess.md#steps): `DOC_LINE_CATEG/` and `DOC_LINE_STATS/`, and a record per document when `JSON_DIR` is set                                                                                                                                                                         |
+
+The text is kept; the coordinates are not. `POST /process` reads one upload the same way.
+
+nlp-enrich's route, for TEITOK, is `api_flexiconv.sh`, or the first stage of `run_pipeline.py --with-flexiconv`:
+
+| #   | Stage               | What actually happens                                                                                                                                                                                                                                                                                                                    |
+|-----|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1   | Check               | the stage stops at once (exit 3) when flexiconv, an optional install, is missing                                                                                                                                                                                                                                                         |
+| 2   | Convert             | flexiconv turns each document of `INPUT_DOCS_DIR` into `<stem>.teitok.xml`: PDF, DOCX, ODT, RTF, HTML, Markdown, plain text, EPUB, CoNLL-U, and XML, which covers PAGE XML, ALTO and TEI (`FLEXICONV_FORMATS`). A file that cannot be converted is reported and recorded in the paradata; the rest are converted, then the stage exits 1 |
+| 3   | Check the result    | `validate_teitok_xml.py --profile core` checks the rules any TEITOK document must meet                                                                                                                                                                                                                                                   |
+| 4   | Annotate (optional) | with `FLEXICONV_ANNOTATE`, which `--with-flexiconv` sets, each converted file goes through the four stages as a table does, with its own layout: word and line boxes from PAGE XML, hOCR or ALTO, text blocks without boxes from the other formats                                                                                       |
+
+keyword-extract reads the converted files directly, and nlp-enrich's `/enrich` takes one as an upload; the service
+never runs flexiconv itself.
+
+**Outputs.** From ocr-postprocess: line tables with their categories, page statistics and the two reports. From
+nlp-enrich: TEITOK files that meet the core rules and, annotated, `teitok-2` TEITOK with CoNLL-U and tables, whose
+paradata list flexiconv (MIT).
+
+**What the user actually gets.** A research collection in either form without producing docproc first: line
+categories to judge the quality of its text, or a TEITOK corpus to search and annotate. Neither route writes to
+AMČR, and neither replaces the pipeline's [route](#the-route-through-the-pipeline). Before relying on the TEITOK
+route for a collection, convert a few real documents of each kind and look at the result, as nlp-enrich's
+[collection check](https://github.com/ufal/atrium-nlp-enrich/blob/test/docs/evaluation/flexiconv-collection-check.md)
+does.
 
 ### W12 — Annotation round trip (page-classification's half)
 
@@ -449,30 +560,30 @@ these building blocks. The full mapping: [RO-Crate export](contracts/rocrate.md)
 
 ## Other workflows
 
-These run through ocr-postprocess, nlp-enrich, keyword-extract and digital-convert only; each tool's own
-README describes them, and the stable core of each tool's workflow is on its Workflows page —
-[ocr-postprocess](workflows/ocr-postprocess.md), [nlp-enrich](workflows/nlp-enrich.md),
-[keyword-extract](workflows/keyword-extract.md), [digital-convert](workflows/digital-convert.md).
+Two of these are variants of W1's route, and one is research deferred until after the pilot; each is told in one
+line. The steps of the two tools they run through are on their Workflows pages —
+[digital-convert](workflows/digital-convert.md) and [ocr-postprocess](workflows/ocr-postprocess.md).
 
-| #   | Workflow                               | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-|-----|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| W2  | Born-digital pipeline                  | digital-convert writes the docproc of a PDF or office file whose pages all have usable text, and ocr-postprocess builds and scores the record from it (`POST /reformat` → `POST /build_record`). The rest is W1 from stage 4                                                                                                                                                                                                                                                                                    |
-| W3  | Mixed documents                        | Some pages of a born-digital document have no usable text. The whole document goes through the ATR with those pages forced, and ocr-postprocess builds one record from both docprocs: digital-convert's exact lines on the good pages, the ATR's lines on the forced pages and in blocks without a born-digital line (an office document's forced page keeps its own lines too). digital-convert's docproc is an intermediate, named in the paradata as not stored                                              |
-| W9  | Parameter optimisation / rule coverage | ocr-postprocess's sweep over its categorisation rules                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| W10 | Document-understanding benchmark       | comparing off-the-shelf models with these tools on sampled documents (research, deferred until after the pilot)                                                                                                                                                                                                                                                                                                                                                                                                 |
-| W11 | Format adaptation                      | Two routes, outside the pipeline, for documents that are not docproc. **ocr-postprocess**'s batch `--method text-lines` reads PDF text layers, DOCX/ODT/XLSX/PPTX, EPUB, RTF, HTML, the OCR exports PAGE XML, hOCR, ABBYY FineReader XML, DjVuXML and Tesseract TSV, TEI/TEITOK, JSON, CSV and plain text into per-line tables (`DOC_LINE_CATEG/`); it keeps text, not coordinates. **nlp-enrich**'s `api_flexiconv.sh` converts PDF, DOCX, PAGE XML, hOCR, … *into* TEITOK, and nlp-enrich then annotates them |
+| #   | Workflow                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+|-----|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| W2  | Born-digital pipeline            | digital-convert writes the docproc of a PDF or office file whose pages all have usable text, and ocr-postprocess builds and scores the record from it (`POST /reformat` → `POST /build_record`). The rest is W1 from stage 4                                                                                                                                                                                                                                       |
+| W3  | Mixed documents                  | Some pages of a born-digital document have no usable text. The whole document goes through the ATR with those pages forced, and ocr-postprocess builds one record from both docprocs: digital-convert's exact lines on the good pages, the ATR's lines on the forced pages and in blocks without a born-digital line (an office document's forced page keeps its own lines too). digital-convert's docproc is an intermediate, named in the paradata as not stored |
+| W10 | Document-understanding benchmark | comparing off-the-shelf models with these tools on sampled documents (research, deferred until after the pilot)                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Sources
 
 Written from the tree at the refs below. This table records **provenance**, not a build instruction.
 
-| Source                                                                                                                                                                                                                                                   | What was taken from it                   |
-|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
-| ARÚP's output contract of 12 November 2026                                                                                                                                                                                                               | the route, the distributions, the routes |
-| `atrium-project/docs/templates/shared/atrium_document.py` (`test`)                                                                                                                                                                                       | `BLOCK_OWNERS`, `BLOCK_FIELD_OWNERS`     |
-| `atrium-project/.github/workflows/e2e-pipeline-smoke.yml`, `e2e-digital-smoke.yml`, `fixtures/e2e/README.md` (`test`)                                                                                                                                    | W6                                       |
-| the six tools' `service/openapi.json` (`test`)                                                                                                                                                                                                           | W4's endpoints                           |
-| `atrium-page-classification` @ `vit` `adee922` — `run.py`, `setup/config.txt`, `setup/para_config.txt`, `model_registry.py`, `data_scripts/{unix,windows}/*`, `supplementary/scripts/*`, `result/stats/*.sh`, `utils.py`, `README.md` § Data preparation | W8 and W12                               |
-| `atrium-translator` (`test`) — `main.py`, `load_vocab.py`, `processors/{vocab,translator,lemmatizer}.py`, `data_samples/vocabulary.csv`                                                                                                                  | W7                                       |
-| both tools' `agent-skill` branches                                                                                                                                                                                                                       | W5                                       |
-| `atrium-project/docs/templates/shared/atrium_rocrate.py` (`test`)                                                                                                                                                                                        | W13                                      |
+| Source                                                                                                                                                                                                                                                                                          | What was taken from it                   |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
+| ARÚP's output contract of 12 November 2026                                                                                                                                                                                                                                                      | the route, the distributions, the routes |
+| `atrium-project/docs/templates/shared/atrium_document.py` (`test`)                                                                                                                                                                                                                              | `BLOCK_OWNERS`, `BLOCK_FIELD_OWNERS`     |
+| `atrium-project/.github/workflows/e2e-pipeline-smoke.yml`, `e2e-digital-smoke.yml`, `fixtures/e2e/README.md` (`test`)                                                                                                                                                                           | W6                                       |
+| the six tools' `service/openapi.json` (`test`)                                                                                                                                                                                                                                                  | W4's endpoints                           |
+| `atrium-page-classification` @ `vit` `adee922` — `run.py`, `setup/config.txt`, `setup/para_config.txt`, `model_registry.py`, `data_scripts/{unix,windows}/*`, `supplementary/scripts/*`, `result/stats/*.sh`, `utils.py`, `README.md` § Data preparation                                        | W8 and W12                               |
+| `atrium-translator` (`test`) — `main.py`, `load_vocab.py`, `processors/{vocab,translator,lemmatizer}.py`, `data_samples/vocabulary.csv`                                                                                                                                                         | W7                                       |
+| `atrium-keyword-extract` @ `v2.0.0-beta` (`e93cc67`) — `vocab_build.py`, `prompt_template.py`, `data_samples/vocab/RUNBOOK.md`, `.github/workflows/release.yml`                                                                                                                                 | W7, keyword-extract's half               |
+| `atrium-ocr-postprocess` @ `v2.0.0-beta` (`6008e0c`) — `tools/run_optim_pipeline.sh`, `tools/recategorize_from_csv.py`, `tools/SWEEP_NOTES.md`, `tools/gold/GOLD.md`, `docs/evaluation/categorization.md`; `text_split.py`, `docs/text_inputs.md`, `docs/usage.md`, `docs/reference/outputs.md` | W9; W11, ocr-postprocess's route         |
+| `atrium-nlp-enrich` @ `v2.0.0-beta` (`328da74`) — `api_flexiconv.sh`, `run_pipeline.py`, `docs/usage.md` § Convert other input formats with flexiconv                                                                                                                                           | W11, nlp-enrich's route                  |
+| both tools' `agent-skill` branches                                                                                                                                                                                                                                                              | W5                                       |
+| `atrium-project/docs/templates/shared/atrium_rocrate.py` (`test`)                                                                                                                                                                                                                               | W13                                      |

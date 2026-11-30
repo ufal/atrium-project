@@ -2,7 +2,7 @@
 title: translator workflow
 nav_order: 17
 status: published
-round: 8
+round: 9
 issue: 57
 repo: atrium-translator
 role: workflow
@@ -142,7 +142,7 @@ SHA-512 and the field list used, with no field text.
 * **A record-level job of the AMČR pilot.** When a record is archived, its metadata is translated
   into `metadata-en`, with the field list AMČR sends; AMČR's pipeline adds the job type
   (ARUP-CAS/aiscr-docs-pipeline#13). It is not a stage of the document chain.
-* **Translation** step of the AMČR text workflow
+* **Automated translations** step of the AMČR text workflow
   [`0xSpVP`](https://marketplace.sshopencloud.eu/workflow/0xSpVP), where it translates AMČR
   metadata records.
 * Also used in [W4](../pipelines.md#w4--containerised-service--api-workflow) (as a service),
@@ -158,15 +158,15 @@ workflow record [`13eHAZ`](https://marketplace.sshopencloud.eu/workflow/13eHAZ),
 seven steps above. Related records: [LINDAT Translation](https://marketplace.sshopencloud.eu/tool-or-service/1wLXFh), [UDPipe](https://marketplace.sshopencloud.eu/tool-or-service/i6piia).
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as delivered, for the batch image at `v1.7.8-beta`.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.0-beta+galaxy0`.
 
 |                          |                                                                                                                                                                                                                                                                                                                                                                                                                           |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Workflow inputs**      | a collection of documents — `xml` (ALTO pages included); for metadata mode, the list of fields — `txt`; optionally the vocabulary — `csv`                                                                                                                                                                                                                                                                                 |
-| **Parameters**           | target language; source language (or detection); backend; replace or append; optional XSD schema                                                                                                                                                                                                                                                                                                                          |
-| **Workflow outputs**     | translated documents — `xml`; translation logs — `csv`; paradata — `json`; document record — `json`                                                                                                                                                                                                                                                                                                                       |
+| **Workflow inputs**      | a collection of documents — `xml` (ALTO pages included); for metadata mode, the list of fields — `txt`, and optionally an XML schema — `xml`; optionally the vocabulary — `csv`, and a document record — `json`                                                                                                                                                                                                           |
+| **Parameters**           | the kind of document (a metadata record, the default, or an ALTO page); the target language (English by default); the source language, or detection with a language to fall back on; replace or append; the vocabulary (the AMČR and TEATER one in the image, one's own, or none); for metadata, whether a result the schema rejects fails the job                                                                        |
+| **Workflow outputs**     | translated documents — `xml`; translation logs — `csv`; paradata — `json`; the document record — `json`, only when one was sent                                                                                                                                                                                                                                                                                           |
 | **Container**            | `ghcr.io/ufal/atrium-translator:<version>` — the batch image (`main.py`), one document per job; it runs the job script Galaxy hands it. It carries the vocabulary (`data_samples/vocabulary.csv`) but no field list: the XPath list is an input of the job. It validates against a schema with `--xsd`; the service image `ghcr.io/ufal/atrium-translator-api` is not used. Neither image includes the `ct2` dependencies |
-| **Galaxy tool**          | `atrium_translator` `1.7.8-beta+galaxy1`, LINDAT backend only, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM translation of XML records* and *ATRIUM scanned pages: classify, OCR, translate*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                                                                              |
+| **Galaxy tool**          | `atrium_translator` `2.0.0-beta+galaxy0`, LINDAT backend only, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM translation of XML records* and *ATRIUM scanned pages: classify, OCR, translate*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                                                                              |
 | **Compute**              | CPU                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Network**              | the LINDAT translation and UDPipe services (the image carries the language-identification model) — or a self-hosted model                                                                                                                                                                                                                                                                                                 |
 | **Credentials**          | an API key only for a hosted language-model API (`LLM_API_KEY`; a local server may need none), passed through Galaxy's credentials mechanism                                                                                                                                                                                                                                                                              |
@@ -180,9 +180,9 @@ Read from `ufal/atrium-translator` on its `test` branch, which carries release 2
 readings were at release `v1.7.0-beta` (2026-10-29), with this site's translator section, and at `v1.6.1-beta` (2026-10-28; the code of `v1.6.0-beta`, whose
 images were published without a release) and `v1.5.0-beta` (2026-10-19). The licence table follows the
 `para_config.txt` of that release. This table records **provenance**, not a build instruction.
-The Galaxy sheet's *Container* and *Galaxy tool* rows (2026-11-06) follow `v1.7.8-beta` and the hub's `galaxy/` folder (#66).
 The field list, the record and the place in the pilot (2026-11-16) follow the translator's `test` branch and ARÚP's
-output contract of 12 November 2026; the Galaxy rows follow `1.7.8-beta+galaxy1`.
+output contract of 12 November 2026. The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the hub's `galaxy/`
+folder.
 
 | Source                                                                                                                                                                                                                       | What was taken from it                                                                         |
 |------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
@@ -196,6 +196,6 @@ output contract of 12 November 2026; the Galaxy rows follow `1.7.8-beta+galaxy1`
 | `data_samples/README.md`, `data_samples/vocabulary.csv`                                                                                                                                                                      | test data; the shipped vocabulary                                                              |
 | `CITATION.cff`                                                                                                                                                                                                               | credit, the release date                                                                       |
 | `CONTRIBUTING.md` (release rows `v1.2.2-beta` to `v1.6.1-beta`; Branches & Environments), `.github/workflows/release.yml`, `docker.yml`                                                                                      | what changed since `v1.2.1-beta`; the release branch                                           |
-| the tool's `docs/` (until 2026-10-25 the hub's `tools/translator/` pages), `docs_site/pipelines.md` § W7                                                                                                                     | outputs, design limits, the vocabulary workflow                                                |
+| the tool's `docs/` (until 2026-10-25 a section of this site), `docs_site/pipelines.md` § W7                                                                                                                                  | outputs, design limits, the vocabulary workflow                                                |
 | SSH Open Marketplace `CizIUW`, `13eHAZ`                                                                                                                                                                                      | record identifiers                                                                             |
 | `usegalaxy-eu/usegalaxy-eu-tools`; `bgruening/galaxytools`; `DARIAH-ERIC/atrium-galaxy-tools`                                                                                                                                | the Galaxy analogues and conventions                                                           |

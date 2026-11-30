@@ -36,7 +36,6 @@ describes them.
 | [development-history.md](docs_site/development-history.md)                 | the chronology, the per-repository histories, the decision records                     |
 | [glossary.md](docs_site/glossary.md)                                       | the terms the pages use                                                                |
 | [external-tools.md](docs_site/external-tools.md)                           | the standards, models, services and institutions the tools depend on                   |
-| `tools/page-classification/*`, `tools/translator/*`                        | ten short pages that point old addresses to the tools' own documentation               |
 
 ## The hub's references, `docs/`
 

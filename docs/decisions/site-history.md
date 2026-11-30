@@ -1,7 +1,7 @@
-# The hub site, rounds 3 to 8: how it was built
+# The hub site, rounds 3 to 9: how it was built
 
 **In short:** the dated record of the hub site's construction for issue #57, rounds 3 to 8 (September and
-October 2026): what each round changed and why, the page states, the verification of each round, and what the
+October 2026), and round 9 for issue #79 (November 2026): what each round changed and why, the page states, the verification of each round, and what the
 rounds deliberately left out. It was `INDEX.md` until 2026-11-21; `INDEX.md` is now the index of every hub
 document. Counts, versions and page states here are those of their dates.
 
@@ -176,13 +176,38 @@ language rules existed; each claim was re-read against the code and corrected:
 `atrium-<tool>-api:<version>`. `docs/k8s_deployment.md`'s translator rows gain `OUTPUT_MODE`,
 `AMCR_FIELDS_PATH`, `LINDAT_GUARD_RETRIES` and `DEFAULT_SOURCE_LANG`.
 
+## What round 9 changed
+
+**Three workflow pages became full narratives** (issue #79, 2026-11-30): ocr-postprocess, nlp-enrich and
+keyword-extract, written against the six tools' release `v2.0.0-beta`. Each lost its *Scope* box and gained what a
+stable core leaves out: the files a run produces and how to read them, the limits that follow from how the tool
+works, and a component table read from `para_config.txt`. Every step names its activity with a term of the SSH Open
+Marketplace's TaDiRAH vocabulary, checked against the marketplace's list; "Keyword extraction" is not one, and
+keyword-extract's step now reads `Extracting`. digital-convert keeps the one stable-core narrative.
+
+- **Corrected on the way:** keyword-extract's page said that each kind can fail on its own (at `v2.0.0-beta` a kind
+  that fails fails the call); nlp-enrich's implied that the paradata list LINDAT's terms (a run records the services
+  by address and model name); ocr-postprocess's said that every page is scored, and dated its reading before the
+  release it named.
+- **Their side workflows are told on Pipelines**, in the shape of W8 and W12: W9, ocr-postprocess's sweep over its
+  categorisation rules; W11, format adaptation by ocr-postprocess and nlp-enrich; and keyword-extract's half of W7,
+  the vocabulary build and release. The translator's half of W7 keeps its heading, whose anchor other pages and the
+  translator's usage guide link. "Other workflows" keeps W2, W3 and W10.
+- **Every Galaxy sheet follows the hub's wrappers at `2.0.0-beta+galaxy0`** (workflows 0.4.0): digital-convert's
+  wrapper writes docproc, the translator returns a record only when one is sent, and ocr-postprocess is also a step
+  of the born-digital workflow. On the five full pages, "Where it sits" names the `0xSpVP` step by its live label.
+- **The ten moved pages under `tools/` are removed** (2026-11-30). They only pointed the old page-classification and
+  translator addresses to those tools' own documentation, which each workflow page and the repository map link; the
+  site keeps no tool sections (#79). The old addresses no longer answer, and nothing in the hub or the tool
+  repositories linked them.
+
 ## Layout
 
 | Path                          | What it is                                                                                                               |
 |-------------------------------|--------------------------------------------------------------------------------------------------------------------------|
 | `mkdocs.yml`                  | site config. `docs_dir: docs_site`, `site_dir: site`, `strict: true`, `validation.links.anchors: warn`                   |
 | `PAGES_SETUP.md`              | the publishing mechanics: why a branch source, how Pages is enabled, what the legacy Jekyll builder would have published |
-| `docs_site/**`                | **30 pages** — 13 hub pages + 7 Workflows pages + 2 repos × 5 tool-section pages                                         |
+| `docs_site/**`                | **25 pages** — 18 hub pages + 7 Workflows pages (round 9; 30 with the ten tool pages before)                             |
 | issue #57's findings register | the unpublished findings register: everything round 6 removed from the pages, by owning repository, with a status        |
 | `docs_site/assets/extra.css`  | styling hook; the `.atrium-pipeline` strip on each tool index uses it                                                    |
 | `.github/workflows/pages.yml` | builds `docs_site/` with `--strict`; publishes to `gh-pages` on push to `main`                                           |
@@ -194,17 +219,15 @@ language rules existed; each claim was re-read against the code and corrected:
 | Page                                                                                   | State                                                                                                                              |
 |----------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | `index.md`                                                                             | **written** — the portal, and how the ecosystem works                                                                              |
-| `pipelines.md`                                                                         | **partial** — workflow index; W1, W4–W8, W12, W13 in full; five listed                                                             |
+| `pipelines.md`                                                                         | **partial** — workflow index; W1, W4–W9, W11–W13 in full, W7 in two halves; three listed (round 9)                                 |
 | `external-tools.md`                                                                    | **partial** — glossary of terms; every entry the two tools depend on; SSH Open Marketplace, TaDiRAH, Galaxy, WorkflowHub (round 7) |
-| `workflows/*`                                                                          | **written** — overview, 2 full narratives, 4 stable-core narratives (round 7; renamed and split 7 October)                         |
+| `workflows/*`                                                                          | **written** — overview, 5 full narratives, 1 stable-core narrative (round 7; renamed and split 7 October; round 9)                 |
 | `development-history.md`                                                               | **partial** — per-repo index and the cross-repository chronology                                                                   |
-| `tools/page-classification/*`                                                          | **moved** — 5 short pages pointing to the tool's own `docs/` (#79, 2026-10-25)                                                     |
-| `tools/translator/*`                                                                   | **moved** — 5 short pages pointing to the tool's own `docs/` (#79, 2026-10-25)                                                     |
 | `ecosystem/repository-map.md`                                                          | **written** — seven identity rows; depth for the two documented tools                                                              |
 | `ecosystem/{architecture,document-contract}.md`, `contracts/{schemas,skos,rocrate}.md` | **partial** — written for page-classification and translator                                                                       |
 | `agent-skills.md`, `operations.md`, `contributing-standards.md`                        | **partial** — written for page-classification and translator                                                                       |
 
-`mkdocs.yml`'s `nav` and `docs_site/` agree in both directions, **30 ↔ 30**, checked by a
+`mkdocs.yml`'s `nav` and `docs_site/` agree in both directions, **25 ↔ 25** (round 9), checked by a
 green `mkdocs build --strict`. Under `strict: true` a nav entry with no file and a file with
 no nav entry are both build failures, which is why a tool section may only be added to the
 nav in the same commit as its pages. **No page on the site is a round-2 shell any more.**
@@ -222,10 +245,9 @@ re-vendored inside one atomic window or CI goes red in every tool repository at 
 ## The shape a written tool page uses
 
 1. **frontmatter** — `title`, `nav_order`, `status`, `round`, `issue`, plus `repo`/`role` on
-   tool pages. `nav_order` is `20 + stage*10 + role_index`: page-classification 30–34,
-   translator 50–54, with 40–44 and 60–74 reserved for the three sections not yet written.
-   The Workflows pages use 14–19 (overview, then the tools in pipeline order) and carry
-   `role: workflow`.
+   tool pages. The Workflows pages use 14–19 (overview, then the tools in pipeline order) and
+   carry `role: workflow`. The site keeps no tool sections since round 9, so the `nav_order`
+   ranges once reserved for them (30–74) are free.
 2. **The page.** Written prose, tables and diagrams — no markers, no admonition claiming the
    page will be filled later.
 3. **`## Sources`** — a provenance table: what was read, at which ref, and what was taken
@@ -239,6 +261,20 @@ defects, open-issue status, dated measurements. Those go to
 issue #57's findings register ([working records](../../docs_site/development-history.md#the-working-records)) as candidate issues for their owners.
 
 ## Verified
+
+**Round 9 (2026-11-30)**, on hub `test` @ `6e8fd45` plus this round's files; the three narratives written against
+ocr-postprocess `6008e0c`, nlp-enrich `328da74` and keyword-extract `e93cc67` (each `v2.0.0-beta`), and the Galaxy
+sheets against the hub's `galaxy/` at `2.0.0-beta+galaxy0`:
+
+- `mkdocs build --strict` (mkdocs 1.6.1, Python 3.13) → **exits 0**, no warning; every new anchor resolves.
+- `tools/docs_check.py` → 0 errors in the hub and in the six tools.
+- 27 links into the tools' documentation (`blob/test/…#anchor`) resolve against each tool's `origin/test`.
+- Every Activity value of the six Steps tables is a label of the SSH Open Marketplace's `tadirah2` vocabulary
+  (169 labels, read from its API on 2026-11-29).
+- The three component tables match `para_config.txt` at the tags, except what each page names: the parked
+  decision models, and nlp-enrich's two engines, declared but never listed by a run.
+- The rewritten prose averages 17.7–18.9 words a sentence.
+- The hub's tests: 980 passed, 52 skipped, as before the round.
 
 **Round 7 (2026-09-25)**, on hub `test` @ `8de7896` plus this round's files; narratives written against
 page-classification `v1.8.0-beta`, translator `v1.1.0-beta`, alto-postprocess `v1.5.1-beta`, nlp-enrich `v0.21.0` and
@@ -313,16 +349,6 @@ As of round 5 (2026-09-23), on the maintainer's `88bc1a6` plus that round's file
   docs_site/ecosystem/architecture.md
   docs_site/ecosystem/document-contract.md
   docs_site/ecosystem/repository-map.md
-  docs_site/tools/page-classification/index.md
-  docs_site/tools/page-classification/guide.md
-  docs_site/tools/page-classification/reference.md
-  docs_site/tools/page-classification/changelog.md
-  docs_site/tools/page-classification/history.md
-  docs_site/tools/translator/index.md
-  docs_site/tools/translator/guide.md
-  docs_site/tools/translator/reference.md
-  docs_site/tools/translator/changelog.md
-  docs_site/tools/translator/history.md
   docs_site/workflows/index.md
   docs_site/workflows/page-classification.md
   docs_site/workflows/ocr-postprocess.md
@@ -334,15 +360,13 @@ As of round 5 (2026-09-23), on the maintainer's `88bc1a6` plus that round's file
 
 ## What these rounds deliberately do not do
 
-- **The other four tool sections.** ocr-postprocess, nlp-enrich, keyword-extract and digital-convert keep their
-  reserved `nav_order` ranges; until their sections are written, their workflow page is what
-  the site says about them.
+- **Tool sections.** The site keeps none (#79; the last ten moved pages were removed in round 9): a tool's guides,
+  references and history live in its repository, and its workflow page is what the site says about it.
 - **Any change to a tool repository's code or documentation.** The drift these pages document
   is reported, not fixed at source; each item is a candidate issue in its own repository. The
   one exception is each tool's `gh-pages` landing card, which the hub generates.
-- **Tool sections behind the landing cards.** Since round 7 a card links to its tool section
-  where one exists (page-classification, translator) and to its workflow page otherwise;
-  `repos.py`'s `docs_path` is the one value to change when a section is written.
+- **Tool sections behind the landing cards.** Every card's "In the ATRIUM workflow" button opens the tool's
+  workflow page (`repos.py`'s `docs_path`), and its "Documentation" button the tool's own README.
 - **`PAGES_STRATEGY.md`.** It is referenced by `PAGES_SETUP.md` and by issue #57's working
   records, and **has never existed in this repository** — every `§`-reference to it points
   nowhere. Its 12-page design survives only as a summary in the hub's timeline.

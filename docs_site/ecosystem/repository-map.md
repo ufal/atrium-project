@@ -2,7 +2,7 @@
 title: Repository map
 nav_order: 5
 status: published
-round: 7
+round: 9
 issue: 57
 ---
 
@@ -27,7 +27,7 @@ document record it is allowed to write, and where its documentation lives.
 | [`atrium-project`](https://github.com/ufal/atrium-project)                         | The hub — shared code, reusable CI, the end-to-end tests and this site                                                                      | `main`         | nothing                                                                              | [ufal.github.io/atrium-project](https://ufal.github.io/atrium-project/)                         | you are here                                                                                      |
 
 Where a repository has no tool section in **Docs here**, its own `README.md` is the reference;
-its workflow page gives the stable core of what it does, and its landing page links to both.
+its workflow page tells what it does step by step, and its landing page links to both.
 
 Of the two documented tools, both are MIT-licensed code. **page-classification** runs its
 models locally — on CPU, or faster on a CUDA GPU; **the translator** calls remote LINDAT
