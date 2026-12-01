@@ -91,13 +91,14 @@ Expect the statistical keywords of the document and its pages. The controlled ki
 ### atrium-translator
 
 ```bash
-python3 scripts/atrium_translate.py small_data_samples/MTX201501307_anon.alto.xml
-python3 scripts/atrium_translate.py small_data_samples/C-202000543A-DT-27.xml --no-alto --source-lang cs
+python3 scripts/atrium_translate.py small_data_samples/C-TX-000000101.xml --metadata --source-lang cs \
+    --xpaths amcr-fields.example.txt
+python3 scripts/atrium_translate.py small_data_samples/sample.alto.xml   # ALTO, research use
 ```
 
-Expect the translated XML under the server's proposed name; check that it parses. The client sends no field
-list: the metadata call works against the service the branch carries, which reads its list from its own
-configuration, and is refused by a 2.0.0-beta service (422, `cause` `missing_xpaths`).
+Expect the translated XML under the server's proposed name; check that it parses. A metadata call needs the job's
+field list: without `--xpaths` the client stops before calling, and the service refuses such a call (422, `cause`
+`missing_xpaths`).
 
 ## Results (fill in)
 

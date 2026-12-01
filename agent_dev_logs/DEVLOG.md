@@ -1,6 +1,6 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
 > _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-11-30 (#79 / #4 / #17: three workflow pages made full narratives; SSHOMP texts for v2.0.0-beta; not pushed), at the end of the file (this file is not in date order)._
-> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_2811.md` (prior: `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
+> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_3011.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
 - **#4 SSH Open Marketplace records** — Opened by stranak: create SSHOMP records for every tool in our workflows (UDPipe ✅,
@@ -4429,3 +4429,53 @@ candidates are six `.3` releases carrying #6's step 1.
   two workflow pages' Sources notes, and the unused `.atrium-pipeline` CSS. No tool repository, landing card or SSHOMP
   record linked them; after the next deploy `ufal.github.io/atrium-project/tools/…` answers 404. No new tool folders:
   the hub keeps the workflows (#79).
+
+## 2026-11-30 — v2.0.1-beta preparation: #40, #16, #6, #22, #83, #84, #67, #14
+
+* **#40 (for @stranak):** `scripts/release_trust.py` rewritten for the user's decisions: required checks by name with
+  the GitHub Actions app (`integration_id` 15368), never bypassed; one approval; Maintain and Admin bypass only through
+  a pull request; squash into `test`, a merge-commit release PR into the default branch (separate rulesets, so the
+  merge methods do not intersect); new `checks`, `rules`, `settings` and `about` commands; `status` reads past the
+  immutable-releases 403. `docs/release_trust.md` rewritten; `docs/ci_policy.md` (the required checks, the release PR,
+  the coverage floor). `tests/test_release_trust.py`: 38.
+* **#16:** the two real AMČR documents in `fixtures/e2e/` removed, their references cleared (the contact list
+  `docs/arub-p_contacts.md` was removed too, and restored on 12-01); `tests/test_e2e_docproc.py` builds its empty-page ALTO inline. `.gitattributes` in all seven repositories
+  keeps `agent_dev_logs/` out of the release archives. The translator's real samples replaced by invented ones.
+* **#6:** `LICENSE` (MIT, Copyright (c) 2025-2026 UFAL), `license: "MIT"` in `CITATION.cff`, a Licence section in
+  `README.md`; the Galaxy digital-convert test-data `LICENSE` holder UFAL; `docs/decisions/site-history.md` resolved.
+* **#22:** the DU note keeps what llm-enrich#24 and #25 and hub #26 and #27 found: "What did earlier issues leave?" and
+  "Serving models larger than one GPU".
+* **#83:** `docs/evaluation/decision-models.md` (new), linked from `INDEX.md` and the Schemas page; the four tools'
+  formats checked against record 2.0 (aligned); their `.dockerignore` leave the decision-model files out of the images.
+* **#84:** paradata file names `<run_id>-<8 hex of run_uuid>_<program>.json` (and the shell stages' state file) in the
+  canonical `atrium_paradata.py`, `tests/test_paradata_file_names.py` (5), the six copies; fail-fast fixes in
+  ocr-postprocess, keyword-extract and the translator; the translator's defaults. The contract audit (D1–D36,
+  decisions 1–6 of 11-27, Ronald's answers 1–13, the storage contract) against the hub's docs; three gaps fixed:
+  `docs_site/status.md` (`forms` removed, not parked), `docs_site/glossary.md` (no handwriting type in the pilot ATR),
+  `docs_site/pilot.md` (a rotated or cropped mixed PDF fails, `coordinate_mismatch`).
+* **#67:** R7 narrowed to keyword-extract's `-llm` image; R2 unchanged.
+* **#14:** the five tools' coverage floors raised to 70 % (the test lanes measured 73–84 % on 11-29); the translator
+  keeps 81 %.
+* **Report:** `digests/project_state_3011.md` (open issues, waits, architecture, the contract coverage, the GLAM
+  checklist, release-note drafts, the questions for David Novák).
+* **Checks:** the hub suite 1010 passed, 52 skipped (Python 3.13); `mkdocs build --strict` clean;
+  `tools/docs_check.py` OK in all seven; `tools/ci/image_closure.py` clean for the four tools with decision models; the
+  tools' suites green (digital-convert 1105, ocr-postprocess 2419, page-classification 928, nlp-enrich 1095,
+  keyword-extract 1044, translator 1191 passed).
+* **Not pushed;** nothing posted. Per-repository archives delivered; one PR per repository (#98 here), comment drafts in chat.
+
+## 2026-12-01 — #98 (`v2-beta-fix`): the contact list kept, CodeQL's config input, docs this round left wrong
+
+* **#16, the user's decision:** `docs/arub-p_contacts.md` stays; its `INDEX.md` row and the acceptance runbook's
+  pointer are back as on `test`; the 11-30 logs and the report say so.
+* **#40:** `codeql.reusable.yml` takes an optional `config-file` (passed to `codeql-action/init`), so a tool can
+  exclude a query its contract trips by design; `docs/docker_gha.md` and the caller template describe it. The
+  translator uses it after its re-pin.
+* **Docs that the round's changes made wrong:** the translator page's test data (three invented records),
+  `operations.md` and the skill runbook (the translator skill's samples after its re-sync, `--metadata --xpaths`),
+  `external-tools.md` (`amcr-inputs.txt`), the README's Galaxy test-data licences, `status.md` (ALTO translation is
+  research and batch use, not a pipeline step), the digital-convert page (the rendered PDF named, not stored), the
+  runbook's `VERSION` (`2.0.0-beta`, not the dead `1.4.4-beta`), and page-classification's ensemble (a failing model
+  fails the request or the run) in the glossary and its page.
+* **Report:** one PR per repository (§0, §8).
+* **Not pushed.**

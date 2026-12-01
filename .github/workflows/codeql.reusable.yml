@@ -31,6 +31,13 @@ on:
         required: false
         type: string
         default: "3.11"
+      config-file:
+        description: >-
+          A CodeQL configuration file in the calling repository (e.g. ./.github/codeql/codeql-config.yml),
+          for a query a tool excludes by design, with its reason in that file. Empty: CodeQL's defaults.
+        required: false
+        type: string
+        default: ""
 
 jobs:
   analyze:
@@ -62,6 +69,8 @@ jobs:
         with:
           languages: ${{ inputs.language }}
           build-mode: none   # Python is interpreted — no build step to trace
+          # Empty is no config: the action reads an empty input as unset.
+          config-file: ${{ inputs.config-file }}
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

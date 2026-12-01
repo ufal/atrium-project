@@ -70,7 +70,7 @@ GPUs, from its own image (`-llm`). It is outside the pipeline.
   Czech keywords and their English translations, the TEATER or AMČR category with the identifiers of the records
   behind it, and a confidence. Entities in the record that are vocabulary terms get a `pid`. The batch clients write the same
   items to `<doc_id>_enriched.json`.
-* **A provenance record** — `<run_id>_keyword-extract.json` from the command line and the batch clients, or the
+* **A provenance record** — `<run_id>-<8 hex>_keyword-extract.json` from the command line and the batch clients, or the
   `paradata` of the service's answer, with the kind, the method, the backend and the model.
 
 Every output is described in
@@ -109,7 +109,7 @@ In the AMČR pilot the record with both blocks goes to the store, after the last
 Every run records its paradata, which lists the components that ran, each with its licence, as declared in the
 tool's `para_config.txt`. The service returns the paradata in its response, as a Process Run Crate `CreateAction`:
 the record read and the record written, as AMČR distributions by name and SHA-512. The command-line and batch runs
-write it as a log, `<run_id>_keyword-extract.json`. No component is listed by every run; which ones run depends on
+write it as a log, `<run_id>-<8 hex>_keyword-extract.json`. No component is listed by every run; which ones run depends on
 the method:
 
 | Component                                                                            | Licence    | Used when                                                                      |

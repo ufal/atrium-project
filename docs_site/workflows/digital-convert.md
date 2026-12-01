@@ -93,8 +93,8 @@ docproc is marked as not stored. On the command line, `--paradata-dir` writes a 
 components that ran, each with its licence, as declared in the tool's `para_config.txt`: with the default engine,
 permissively licensed libraries only, and the layout-model engine adds only permissive ones. LibreOffice, which
 converts DOC and XLS and renders office documents for their pages, is listed with its version whenever a run uses
-it, as a fact; the text stays the document's own. An office document's rendered PDF is named among the outputs by
-its digest, as a stored distribution, when it is handed over. No licence of an output is computed: the rights in an output follow the source
+it, as a fact; the text stays the document's own. An office document's rendered PDF is named by its SHA-512 as
+`rendered-pdf`, not stored (`stored: false`), whenever the docproc is built from it. No licence of an output is computed: the rights in an output follow the source
 document ([Licences and paradata](../ecosystem/licences.md)).
 
 The tool owns no block of the [document record](../ecosystem/document-contract.md): it writes docproc, and

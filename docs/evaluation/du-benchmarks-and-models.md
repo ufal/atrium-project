@@ -2,7 +2,8 @@
 
 > **Status:** research note, added 2026-11-20 for [#22](https://github.com/ufal/atrium-project/issues/22).
 > It changes nothing in the AMČR pilot route. Facts were checked on 2026-11-20 against the sources
-> linked in each table.
+> linked in each table. Updated 2026-11-30 with what four closed issues left
+> ([What did earlier issues leave?](#what-did-earlier-issues-leave)).
 > **Scope:** which public benchmarks and metrics fit ATRIUM's document understanding (DU), and which
 > open-weight models to run on the ATRIUM gold set when #22 resumes after the pilot.
 
@@ -13,6 +14,7 @@
 - Key information is scored per field by value type, as in ExtractBench, with omissions and hallucinations counted apart.
 - Printed Czech is close to solved for strong models; German old scripts and handwriting are the open risk.
 - Proposed first run: Qwen3.8-27B as the default, two compact OCR challengers, PP-OCRv6 and PERO-OCR as baselines; no ATRIUM page is scored yet.
+- Four closed issues stay as leads: olmOCR, archivatorium's prompt rules, and serving a model larger than one GPU.
 
 ## What is the extraction route for?
 
@@ -454,6 +456,29 @@ Two practical points:
 - Thinking modes stay off for transcription and extraction. They cost tokens, and reasoning text must
   never reach the content.
 
+### Serving models larger than one GPU
+
+No pilot service runs a model larger than its GPU. If a run here needs one, #26 and #27 left two
+routes, both on vLLM, the stack the candidates share:
+
+- **One GPU, with weights partly in CPU memory** (#26). `--cpu-offload-gb N` keeps up to N GiB of
+  weights in pinned CPU memory, and the GPU reads them in every forward pass; the GPU stays the only
+  compute. The link to the CPU bounds the speed, so offload is headroom for an occasional overflow:
+  quantise first (AWQ, FP8). Ollama's and llama.cpp's layer split runs the overflow layers on the CPU,
+  where they compete with the CPU stages; llama.cpp's unified-memory switch did poorly outside
+  Grace Hopper-class hardware; Hugging Face Accelerate's `device_map="auto"` suits small Transformers
+  models only. vLLM declined automatic CUDA unified memory
+  ([vllm#10267](https://github.com/vllm-project/vllm/issues/10267)). On the Grace Hopper machine the
+  CPU–GPU link is NVLink-C2C, not PCIe, so offload should cost less there: measure it.
+- **One model across a node's GPUs** (#27). A mixture-of-experts model of about 440 GB in FP8, such as
+  MiniMax-M3 (428B), fits 8 × 80 GB H100 with tensor and expert parallelism
+  (`--tensor-parallel-size 8 --enable-expert-parallel`), an FP8 KV cache (`--kv-cache-dtype fp8`) and
+  a context capped at what the job needs (`--max-model-len 131072`, not 1M tokens). SGLang is the
+  alternative (`--tp 8 --enable-moe-ep`). Check the topology first (`nvidia-smi topo -m`): on
+  PCIe-only cards tensor parallelism is slow. Both servers expose an OpenAI-compatible endpoint, so
+  the tools' clients need no change; whether structured decoding to a JSON Schema holds on such a
+  model has to be tested before use.
+
 ## What must a VLM step guarantee?
 
 - **Fail, never truncate.** A reply cut by the token limit (`finish_reason: length`), a reply that is
@@ -470,6 +495,25 @@ Two practical points:
 - **Inputs and outputs are named as in the rest of the chain:** by distribution name and SHA-512,
   never by a temporary path.
 - **Pages stay in.** No external service receives a page unless the job's licence flag allows it.
+
+## What did earlier issues leave?
+
+Four issues closed in September 2026, when AMČR's baseline (#67) put OCR and self-hosted large
+models outside the pilot's tool repositories. Their findings stay here:
+
+| Issue                                                                | Asked                                                         | Where it is now                                                                                                                                                                            |
+|----------------------------------------------------------------------|---------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [llm-enrich#24](https://github.com/ufal/atrium-llm-enrich/issues/24) | apply olmOCR, an LLM-based OCR that keeps structure           | olmOCR 2 is a [compact OCR candidate](#compact-ocr-models); AMČR also took olmOCR into its own backup-OCR evaluation against the PSNC ALTO                                                 |
+| [llm-enrich#25](https://github.com/ufal/atrium-llm-enrich/issues/25) | evaluate `archivatorium` (Jan Švec, ZČU) as a VLM OCR backend | not a candidate: it returns Markdown without positions, and its repository had no licence file in September 2026. Its prompt rules are below; the contact stays for shared evaluation data |
+| [#26](https://github.com/ufal/atrium-project/issues/26)              | run models larger than the GPU's memory                       | [Serving models larger than one GPU](#serving-models-larger-than-one-gpu)                                                                                                                  |
+| [#27](https://github.com/ufal/atrium-project/issues/27)              | serve one large model across the GPUs of an H100 node         | the same subsection                                                                                                                                                                        |
+
+archivatorium sends rendered pages to an Ollama vision model (by default `qwen3.5:9b`) with one of
+four prompt profiles (`standard`, `qwen38`, `glm`, `firered`). Its rules fit a transcription pass
+here: no Markdown emphasis the page does not show (typewritten text has none), `[unreadable]` for
+what cannot be read, and one paragraph per physical line. Two of its profiles pass the previous page
+as context; an ablation should check whether that helps continuations or carries text over as
+hallucination.
 
 ## Open questions after the pilot
 
@@ -634,6 +678,8 @@ repositories or model cards where a tool has no paper.
 ### Project sources
 
 - [#22](https://github.com/ufal/atrium-project/issues/22): the four checks, the gold-format proposal, M1 and M2.
+- [llm-enrich#24](https://github.com/ufal/atrium-llm-enrich/issues/24) and [llm-enrich#25](https://github.com/ufal/atrium-llm-enrich/issues/25): olmOCR and archivatorium; their notes are in digital-convert's history (`agent_dev_logs/digests/24.digest.md` and `25.digest.md`, before commit `e24a033`).
+- [#26](https://github.com/ufal/atrium-project/issues/26) and [#27](https://github.com/ufal/atrium-project/issues/27): CPU offload and multi-GPU serving, closed 2026-09-27.
 - The output contract of 12 November 2026 (ARÚP): decisions D19, D32 and D33.
 - The benchmark harness: [`docs/evaluation/benchmark.md`](https://github.com/ufal/atrium-digital-convert/blob/test/docs/evaluation/benchmark.md) in digital-convert.
 - Leaderboards read on 2026-11-20: [OmniDocBench v1.6](https://github.com/opendatalab/OmniDocBench) and [olmOCR-Bench](https://huggingface.co/datasets/allenai/olmOCR-bench).

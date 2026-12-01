@@ -70,7 +70,9 @@ The handover, the runbooks and the contacts: [Production pilot](pilot.md).
 - **Parked during the AMČR pilot**, not part of the pipeline or the services: decision models
   ([their formats](contracts/schemas.md#decision-model-formats),
   [#83](https://github.com/ufal/atrium-project/issues/83)), Galaxy work beyond the wrappers handed to DARIAH,
-  digital-convert's `/describe`, the record's `forms` block, and full-text and ALTO translation.
+  digital-convert's `/describe`, and full-text and ALTO translation as pipeline steps (the translator keeps
+  ALTO translation for research and batch use). The record's `forms` block is not parked but removed: record 2.0
+  has none.
 - **The document-understanding benchmark**, which compares off-the-shelf models with these tools, is deferred
   until after the pilot ([#22](https://github.com/ufal/atrium-project/issues/22)).
 

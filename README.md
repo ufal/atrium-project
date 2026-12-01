@@ -45,3 +45,10 @@ since 2026-10-19.
 | find why something was decided                                            | [docs/decisions/](docs/decisions/README.md)                                                                                                              |
 
 Presentation of the project (March 2026): [Google Slides](https://docs.google.com/presentation/d/13Be8n7tgebw3GVEgJuB3m1FdnrfKvAGHWvYHA9X4Ma4/edit?usp=sharing) · [Zenodo](https://zenodo.org/records/19500212)
+
+## Licence
+
+The code and the documentation are MIT ([LICENSE](LICENSE)), the licence of the six tools that copy the shared
+modules. The test data of the Galaxy wrappers keep their own licence, named in the `LICENSE` of their `test-data/` folder:
+CC BY-NC 4.0 for the page images and the tools' synthetic documents, MIT for digital-convert's generated fixtures.
+The translator's folder holds the tool's own test fixtures, MIT like its code.

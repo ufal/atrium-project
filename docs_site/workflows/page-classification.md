@@ -103,10 +103,9 @@ Every column is described in
   cap.
 * **Truncated images.** The command-line tool classifies a truncated scan, its missing part
   filled grey; the HTTP service refuses it (422).
-* **The ensemble can answer with fewer models.** If one of the five models fails, the others are
-  averaged, in the service and in the command line's `--best`, and the answer is still a 200. The
-  answer's `models_used` lists the revisions that answered (per page for a PDF); the service log names
-  the failing model, once, and the command line the models that answered.
+* **The ensemble is all five models or none.** If one of the five fails to load or run, the service
+  answers 500 and the command line's `--best` exits 1 with failed paradata; an average of fewer models
+  is never returned. `models_used` lists the five revisions that answered (per page for a PDF).
 
 ## Provenance and licence
 
