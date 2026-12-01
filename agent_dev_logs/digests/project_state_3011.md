@@ -9,8 +9,8 @@
 
 - The six tools were released as `v2.0.0-beta` on 11-28. The post-release fixes (`v2-beta-post`) and the
   decision-model alignment merged on 11-29.
-- This round prepares `v2.0.1-beta`: 31 pull requests across the seven repositories, one per issue, each delivered
-  as files plus a description (§8). Most are a file or two. Nothing is pushed or posted.
+- This round prepares `v2.0.1-beta`: one pull request per repository from `v2-beta-fix` into `test`, each naming
+  every issue it touches (§8). Nothing is merged yet.
 - `doc-schema-v2` is still untagged. Comment 8 on #84 (whether to tag now or after the cluster run) has no answer.
 - Every decided item of the contract is documented in the hub (§5). The gaps that remain are questions for ARÚP,
   drafted as one block for David Novák.
@@ -44,7 +44,7 @@
 | hub #6 licences          | hub `LICENSE` prepared (MIT © UFAL); digital-convert's holder aligned                | merge, then close                                          | —                                            |
 | hub #10 LLM validation   | the post-release check is done (11-29)                                               | close with a pointer to #84's list once v2.0.1-beta is out | the user                                     |
 | hub #15 IJDL             | —                                                                                    | mentioned only                                             | the journal                                  |
-| hub #16 ARÚP/B data      | real fixtures, the contact list and the translator's real records removed (prepared) | the two attachments; the id-only list                      | David Novák                                  |
+| hub #16 ARÚP/B data      | real fixtures and the translator's real records removed; the contact list kept       | the two attachments; the id-only list                      | David Novák                                  |
 | hub #17 SSHOMP workflows | motyc to update `0xSpVP` (asked 10-25); the v2 table in `plans/17.plan.md`           | post the v2 table after the release                        | motyc                                        |
 | hub #22 DU evaluation    | the note holds the four closed issues (prepared)                                     | after the pilot                                            | pilot acceptance                             |
 | hub #24 LLM applications | deferred; its TODO (JSON and TEITOK to Markdown) done in digital-convert             | close, or fold into #22                                    | the user                                     |
@@ -176,17 +176,18 @@ It closes with #77, as decided on 11-12.
 
 ## §8 The pull requests of this round, and release-note drafts
 
-| Repository          | PRs (merge order)                                                                                                                          |
-|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| hub                 | #40 release rules · #16 data · #6 licence · #22 DU note · #83 DM note (with #67's logs) · #84 file names, audit, report (last: the DEVLOG) |
-| digital-convert     | #5 text repairs · #6 licence holder · #16 · #67 R7 · #22 link · #14 floor · #84 file names (last: the DEVLOG)                              |
-| ocr-postprocess     | #84 fail-fast and file names · #14 tables and passages · atrium-project#16 · #67 R7 · atrium-project#14 floor (last: the DEVLOG)           |
-| page-classification | #84 · #16 · #67 R7 · #14 (last: the DEVLOG)                                                                                                |
-| nlp-enrich          | #84 · #16 · #14 (last: the DEVLOG)                                                                                                         |
-| keyword-extract     | #84 fail-fast and file names · #16 · #67 R7 · #14 (last: the DEVLOG)                                                                       |
-| translator          | #16 samples · #84 defaults, XPaths, file names (last: the DEVLOG)                                                                          |
+| Repository          | Pull request (into `test`)                                          | Issues                                                |
+|---------------------|---------------------------------------------------------------------|-------------------------------------------------------|
+| hub                 | [#98](https://github.com/ufal/atrium-project/pull/98)               | #40, #79, #16, #20, #6, #22, #83, #67, #84, #14       |
+| digital-convert     | [#22](https://github.com/ufal/atrium-digital-convert/pull/22)       | #5; atrium-project #6, #16, #22, #67, #83, #84, #14   |
+| ocr-postprocess     | [#23](https://github.com/ufal/atrium-ocr-postprocess/pull/23)       | #14, #4; atrium-project #84, #16, #67, #83, #14       |
+| page-classification | [#83](https://github.com/ufal/atrium-page-classification/pull/83)   | atrium-project #84, #16, #67, #83, #14                |
+| nlp-enrich          | [#53](https://github.com/ufal/atrium-nlp-enrich/pull/53)            | atrium-project #84, #16, #14                          |
+| keyword-extract     | [#14](https://github.com/ufal/atrium-keyword-extract/pull/14)       | atrium-project #84, #16, #67, #83, #14                |
+| translator          | [#70](https://github.com/ufal/atrium-translator/pull/70)            | atrium-project #16, #20, #84                          |
 
-The hub's #84 PR merges before the tools' #84 PRs, followed by `v1` moving and the tools re-pinning.
+The hub's PR merges first, once green; then `v1` moves and each tool re-pins on its branch, so its drift check goes
+green before it merges.
 
 Release-note drafts (each above the generated part):
 

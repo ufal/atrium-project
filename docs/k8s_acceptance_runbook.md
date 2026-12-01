@@ -46,9 +46,9 @@ These hold for this runbook and for every operator page linked from the Producti
 
 | What                 | Form                                    | Example                                              | Mutable?                           |
 |----------------------|-----------------------------------------|------------------------------------------------------|------------------------------------|
-| Source release       | Git tag `vX.Y.Z[-suffix]`               | `v1.4.4-beta`                                        | no (tag rules, immutable releases) |
-| Image tag            | the release **without** its leading `v` | `ghcr.io/ufal/atrium-digital-convert-api:1.4.4-beta` | can be re-pushed                   |
-| Image identity       | the manifest digest                     | `…-api:1.4.4-beta@sha256:<64 hex>`                   | no                                 |
+| Source release       | Git tag `vX.Y.Z[-suffix]`               | `v2.0.0-beta`                                        | no (tag rules, immutable releases) |
+| Image tag            | the release **without** its leading `v` | `ghcr.io/ufal/atrium-digital-convert-api:2.0.0-beta` | can be re-pushed                   |
+| Image identity       | the manifest digest                     | `…-api:2.0.0-beta@sha256:<64 hex>`                   | no                                 |
 | Development channels | `test`, `latest`                        | `…-api:latest`                                       | yes, by design                     |
 
 `test` and `latest` move and are never a pilot baseline. The pilot is assembled step by step, and the digest of
@@ -86,7 +86,7 @@ order. `set -u` stops on a variable you forgot.
 ```bash
 set -u
 TOOL=digital-convert        # page-classification | ocr-postprocess | translator | nlp-enrich | keyword-extract | digital-convert
-VERSION=1.4.4-beta          # the release of the step, without its leading v
+VERSION=2.0.0-beta          # the step's current release (Production pilot page), without its leading v
 DIGEST=                     # sha256:… of that image; empty pulls by tag
 IMAGE="ghcr.io/ufal/atrium-${TOOL}-api:${VERSION}${DIGEST:+@${DIGEST}}"
 DEPLOY="deployment/atrium-${TOOL}-api"
@@ -278,5 +278,5 @@ over time is watched separately ([#78](https://github.com/ufal/atrium-project/is
 | `metadata-en`, `replace` |              |         |                  |      |         |                |                    |               |
 
 In "Observed / notes", write what the step printed (`PASS`, `FAIL` with the HTTP code, `INVALID`), the
-values set for criterion 4, and anything you had to change. Send the table to David Novák (ARÚP), who
-passes it on; the completed copy is linked from the Production pilot page.
+values set for criterion 4, and anything you had to change. Send the table to the contacts in
+[`arub-p_contacts.md`](arub-p_contacts.md); the completed copy is linked from the Production pilot page.

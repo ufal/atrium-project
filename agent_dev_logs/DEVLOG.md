@@ -4438,8 +4438,8 @@ candidates are six `.3` releases carrying #6's step 1.
   merge methods do not intersect); new `checks`, `rules`, `settings` and `about` commands; `status` reads past the
   immutable-releases 403. `docs/release_trust.md` rewritten; `docs/ci_policy.md` (the required checks, the release PR,
   the coverage floor). `tests/test_release_trust.py`: 38.
-* **#16:** the two real AMČR documents in `fixtures/e2e/` and `docs/arub-p_contacts.md` removed, their references
-  cleared; `tests/test_e2e_docproc.py` builds its empty-page ALTO inline. `.gitattributes` in all seven repositories
+* **#16:** the two real AMČR documents in `fixtures/e2e/` removed, their references cleared (the contact list
+  `docs/arub-p_contacts.md` was removed too, and restored on 12-01); `tests/test_e2e_docproc.py` builds its empty-page ALTO inline. `.gitattributes` in all seven repositories
   keeps `agent_dev_logs/` out of the release archives. The translator's real samples replaced by invented ones.
 * **#6:** `LICENSE` (MIT, Copyright (c) 2025-2026 UFAL), `license: "MIT"` in `CITATION.cff`, a Licence section in
   `README.md`; the Galaxy digital-convert test-data `LICENSE` holder UFAL; `docs/decisions/site-history.md` resolved.
@@ -4462,4 +4462,20 @@ candidates are six `.3` releases carrying #6's step 1.
   `tools/docs_check.py` OK in all seven; `tools/ci/image_closure.py` clean for the four tools with decision models; the
   tools' suites green (digital-convert 1105, ocr-postprocess 2419, page-classification 928, nlp-enrich 1095,
   keyword-extract 1044, translator 1191 passed).
-* **Not pushed;** nothing posted. Per-repository archives with one description per PR delivered; comment drafts in chat.
+* **Not pushed;** nothing posted. Per-repository archives delivered; one PR per repository (#98 here), comment drafts in chat.
+
+## 2026-12-01 — #98 (`v2-beta-fix`): the contact list kept, CodeQL's config input, docs this round left wrong
+
+* **#16, the user's decision:** `docs/arub-p_contacts.md` stays; its `INDEX.md` row and the acceptance runbook's
+  pointer are back as on `test`; the 11-30 logs and the report say so.
+* **#40:** `codeql.reusable.yml` takes an optional `config-file` (passed to `codeql-action/init`), so a tool can
+  exclude a query its contract trips by design; `docs/docker_gha.md` and the caller template describe it. The
+  translator uses it after its re-pin.
+* **Docs that the round's changes made wrong:** the translator page's test data (three invented records),
+  `operations.md` and the skill runbook (the translator skill's samples after its re-sync, `--metadata --xpaths`),
+  `external-tools.md` (`amcr-inputs.txt`), the README's Galaxy test-data licences, `status.md` (ALTO translation is
+  research and batch use, not a pipeline step), the digital-convert page (the rendered PDF named, not stored), the
+  runbook's `VERSION` (`2.0.0-beta`, not the dead `1.4.4-beta`), and page-classification's ensemble (a failing model
+  fails the request or the run) in the glossary and its page.
+* **Report:** one PR per repository (§0, §8).
+* **Not pushed.**

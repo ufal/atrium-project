@@ -49,5 +49,6 @@ Presentation of the project (March 2026): [Google Slides](https://docs.google.co
 ## Licence
 
 The code and the documentation are MIT ([LICENSE](LICENSE)), the licence of the six tools that copy the shared
-modules. The test data of the Galaxy wrappers keep their own licence, named in each `galaxy/tools/*/test-data/LICENSE`:
+modules. The test data of the Galaxy wrappers keep their own licence, named in the `LICENSE` of their `test-data/` folder:
 CC BY-NC 4.0 for the page images and the tools' synthetic documents, MIT for digital-convert's generated fixtures.
+The translator's folder holds the tool's own test fixtures, MIT like its code.

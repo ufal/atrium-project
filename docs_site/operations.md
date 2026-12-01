@@ -271,7 +271,7 @@ one that is refused, and `MAX_UPLOAD_MB=1` answering a 2 MB upload with 413.
 **As a skill** (`docs/skill_acceptance_runbook.md`): clone the `agent-skill` branch, start the
 server, check `/info`, `/health` and `/health?deep=true`, run the client on the branch's sample
 files — `small_data_samples/TEXT/atrium-01.png` for the classifier,
-`small_data_samples/MTX201501307_anon.alto.xml` for the translator — and finally hand a fresh agent
+`small_data_samples/C-TX-000000101.xml` (with `--metadata --xpaths`) for the translator — and finally hand a fresh agent
 session only the task, with no instructions, and see it succeed. See [Agent skills](agent-skills.md).
 
 ## Sources

@@ -58,6 +58,7 @@ describes them.
 | [evaluation/du-benchmarks-and-models.md](docs/evaluation/du-benchmarks-and-models.md) | the research note on document-understanding benchmarks and models, for #22 after the pilot    |
 | [evaluation/decision-models.md](docs/evaluation/decision-models.md)                   | the parked decision-model track of #83: the questions, the formats, the scoring               |
 | [docker_gha_roadmap.md](docs/docker_gha_roadmap.md)                                   | the closed Docker and CI plan of August to October 2026, kept as history                      |
+| `arub-p_contacts.md`                                                                  | partner contacts, internal                                                                    |
 
 ## Decision records, `docs/decisions/`
 

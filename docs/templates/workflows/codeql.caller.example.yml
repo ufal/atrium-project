@@ -37,3 +37,5 @@ jobs:
       contents: read
     uses: ufal/atrium-project/.github/workflows/codeql.reusable.yml@v1
     # Optional: with: { language: python }  (that is already the default)
+    # Optional: with: { config-file: ./.github/codeql/codeql-config.yml }  (a query excluded by design,
+    # with the reason in that file)

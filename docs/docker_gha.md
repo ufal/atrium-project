@@ -69,6 +69,9 @@ digital-convert runs it against nlp-enrich's TEITOK reader and ocr-postprocess's
 * **API Meta-Contract** (`api-contract.reusable.yml`) — the §4.1 service contract test.
 * **CodeQL** (`codeql.reusable.yml`) — Python, `build-mode: none`, on pull requests and weekly. The caller
 supplies the schedule (`on:` can only be declared by the caller) and **must** grant `security-events: write`.
+A caller may pass `config-file`, a CodeQL configuration in its own repository, to exclude a query that flags
+what the tool does by design; the file states the reason (the translator excludes `py/xpath-injection`: the
+caller's XPath list is its API).
 * **pre-commit** (`pre-commit.reusable.yml`) — blocking, with the hook-environment cache. The repo's own
 `.pre-commit-config.yaml` and `ruff.toml` still decide what runs.
 * **Workflow Policy Lint** (`workflow-lint.reusable.yml`) — runs the hub's `tools/ci/workflow_lint.py`
