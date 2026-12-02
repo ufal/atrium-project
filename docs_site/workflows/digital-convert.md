@@ -168,7 +168,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-digital-convert` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull
+Read from `ufal/atrium-digital-convert` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
 request, on 2026-12-02. Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at `v1.4.0-beta`
 (2026-10-29), `v1.3.0-beta` (2026-10-26), `v1.2.1-beta` (2026-10-19) and, before the move, `ufal/atrium-llm-enrich`
 at `v0.8.0`. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the tool's

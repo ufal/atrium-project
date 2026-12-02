@@ -211,7 +211,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-ocr-postprocess` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull
+Read from `ufal/atrium-ocr-postprocess` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
 request, on 2026-12-02. Earlier readings were at `v2.0.0-beta` (`6008e0c`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.15.0-beta` (2026-10-29), `v1.13.1-beta` (2026-10-27) and `v1.12.0-beta`
 (2026-10-16). The tool was named alto-postprocess until 1 October 2026; the repository continues

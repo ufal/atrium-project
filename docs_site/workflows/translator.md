@@ -182,7 +182,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-translator` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull request, on
+Read from `ufal/atrium-translator` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull request, on
 2026-12-02. Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at release `v1.7.0-beta`
 (2026-10-29), with this site's translator section, and at `v1.6.1-beta` (2026-10-28; the code of `v1.6.0-beta`, whose
 images were published without a release) and `v1.5.0-beta` (2026-10-19). The licence table follows the

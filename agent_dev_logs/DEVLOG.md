@@ -4527,3 +4527,16 @@ items waiting on David Novák or on #84 stay out. Tag day: 2026-12-03. This PR m
 * **Also:** an XPath list that cannot be evaluated exits 1, not 2 (`docs_site/workflows/translator.md`, the digest).
 * **Report:** `digests/project_state_3011.md` §0 and §8 (round 5's pull requests, release-note drafts for both rounds).
 * **Not pushed;** nothing posted.
+
+## 2026-12-02 — v2.0.1-beta released: the site's dates follow the tag day
+
+The six tools were tagged `v2.0.1-beta` on 2 December, not on the planned 3 December. Each moved `date-released` to
+2026-12-02 in one commit before its tag, and #99 merged before the tags. All six Release Bundles passed; their curated
+notes are on the releases. Both E2E lanes passed on the merged commits' `:test` images
+([digital](https://github.com/ufal/atrium-project/actions/runs/46953795667),
+[pipeline](https://github.com/ufal/atrium-project/actions/runs/46953855409)).
+
+* **The site said 3 December:** `status.md` (its text and the pilot table's row), `pilot.md` and the six workflow
+  pages' Sources ("tagged 2 December 2026") now say 2 December.
+* **Digest:** `project_state_3011.md` §0 and §8 state the release as it happened.
+* **Not pushed;** nothing posted.

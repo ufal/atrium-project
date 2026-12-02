@@ -20,7 +20,7 @@ The pilot is assembled step by step: each step joins the chain with the release 
 put together, which may be newer than the ones below. The release set agreed in
 [#77](https://github.com/ufal/atrium-project/issues/77) is the starting point. The route these pages
 describe, with record schema 2.0, paradata 3.0 and docproc, came with the 2.0.0-beta releases of 28 November
-2026. The current release below, 2.0.1-beta of 3 December 2026, fails a job on any failed or incomplete step;
+2026. The current release below, 2.0.1-beta of 2 December 2026, fails a job on any failed or incomplete step;
 AMČR chooses when each step moves to it. Each tool's command line and service give the same results from
 the same input; what still differs, and why, is in one table in each tool's `docs/usage.md`.
 

@@ -9,12 +9,12 @@
 
 - **Update 2 December.** Round 4 merged into `test` on 12-01 (hub #98, then the six tool PRs with the 2.0.1-beta
   bump). A fifth round folds in what was planned for 2.1.0: the fail-fast fixes (D13), the paradata and CI items
-  and the GLAM docs (§8). The tag stays `v2.0.1-beta`; the tag day is 3 December. Items waiting on David Novák or
-  on a paradata 3.x decision (#84) stay out.
+  and the GLAM docs (§8). The tag stayed `v2.0.1-beta`: all six tools were tagged and released on 2 December, after
+  hub #99 merged. Items waiting on David Novák or on a paradata 3.x decision (#84) stay out.
 - The six tools were released as `v2.0.0-beta` on 11-28. The post-release fixes (`v2-beta-post`) and the
   decision-model alignment merged on 11-29.
-- This round prepares `v2.0.1-beta`: one pull request per repository from `v2-beta-fix` into `test`, each naming
-  every issue it touches (§8). Nothing is merged yet.
+- Round 4 prepared `v2.0.1-beta`: one pull request per repository from `v2-beta-fix` into `test`, each naming
+  every issue it touches (§8), merged on 12-01.
 - `doc-schema-v2` is still untagged. Comment 8 on #84 (whether to tag now or after the cluster run) has no answer.
 - Every decided item of the contract is documented in the hub (§5). The gaps that remain are questions for ARÚP,
   drafted as one block for David Novák.
@@ -193,9 +193,9 @@ It closes with #77, as decided on 11-12.
 The hub's PR merges first, once green; then `v1` moves and each tool re-pins on its branch, so its drift check goes
 green before it merges.
 
-**Round 5 (2 December):** again `v2-beta-fix` into `test`, one pull request per repository, and the translator
-skill's re-sync into `agent-skill`. The six tools merge first, then the E2E lanes run on `:test`, then the tags on
-3 December. The hub's PR merges after the tags, so its version pages are true when they land.
+**Round 5 (2 December):** one pull request per repository into `test` (`v2-beta-next`; the translator's
+`v2-next-beta`), and the translator skill's re-sync into `agent-skill`. The six tools merged first, then the hub's
+#99, then the six tags the same day; both E2E lanes passed on `:test` after the tags.
 
 | Repository               | Issues                                         |
 |--------------------------|------------------------------------------------|

@@ -17,7 +17,7 @@ All six are beta releases. A release's images are scanned before they are publis
 digest ([the release gate](operations.md#the-release-gate)). Its API contract is checked against the
 previous release's, as each service's runbook describes under "OpenAPI". The table gives the pilot's
 starting releases and the current ones: the route of this site, with record schema 2.0, paradata 3.0 and
-docproc, came with the 2.0.0-beta releases of 28 November 2026, and in the 2.0.1-beta releases of 3 December
+docproc, came with the 2.0.0-beta releases of 28 November 2026, and in the 2.0.1-beta releases of 2 December
 a failed or incomplete step fails the job. The measurements were made on the releases named in each README.
 
 | Tool                | Starting release | Current release | What has been measured                                                        | Experimental or not evaluated                                              | Needs at run time                                            | Limits                                                                                               |
@@ -39,7 +39,7 @@ What each tool does, in plain words, and what a person should check: [For archiv
 | 12 November 2026             | ARÚP's output contract: the route, the record and the paradata for the pilot                                                                      | ARÚP, ÚFAL |
 | 28 November 2026             | the 2.0.0-beta releases of the six tools: the route, record schema 2.0 and paradata 3.0 ([#84](https://github.com/ufal/atrium-project/issues/84)) | ÚFAL       |
 | second half of November 2026 | acceptance on AMČR's own cluster, one result row per service                                                                                      | AMČR, ÚFAL |
-| 3 December 2026              | the 2.0.1-beta releases of the six tools: a failed or incomplete step fails the job ([#84](https://github.com/ufal/atrium-project/issues/84))     | ÚFAL       |
+| 2 December 2026              | the 2.0.1-beta releases of the six tools: a failed or incomplete step fails the job ([#84](https://github.com/ufal/atrium-project/issues/84))     | ÚFAL       |
 | December 2026 – January 2027 | the AMČR pilot: the chain assembled step by step, each step with the release proven when it joins                                                 | AMČR       |
 
 The handover, the runbooks and the contacts: [Production pilot](pilot.md).
