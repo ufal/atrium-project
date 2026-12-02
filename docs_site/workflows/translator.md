@@ -89,7 +89,13 @@ and the English metadata.
 * **Schema validation applies to metadata output.** ALTO output keeps the structure of its
   input — and is valid ALTO in either mode — but is not validated by the tool. The command line
   takes a schema file or URL (`--xsd`); the service only a local file its deployment names
-  (`XSD_PATH`), and answers `xsd_valid` (or refuses with `xsd_strict`).
+  (`XSD_PATH`), and answers `xsd_valid`. With `--xsd-strict` or `xsd_strict`, an invalid
+  translation fails the document and nothing of it is kept.
+* **The field list is checked first.** An XPath that does not compile, or uses a prefix other
+  than `amcr:` or `oai:`, is refused before anything is translated (exit 1; 422 `invalid_xpaths`).
+* **A failed input fails the run.** A URL that cannot be downloaded counts as a failed file
+  (exit 3), and a vocabulary that cannot be read in full is refused, by the command line and
+  when the service starts.
 * **Appended AMČR records are not valid AMČR.** The AMČR schema allows neither a language label
   on the translated fields nor a second copy of them; a record that must validate is translated
   in replace mode.
@@ -104,7 +110,7 @@ and the English metadata.
 
 ## Provenance and licence
 
-Each run writes `<stamp>_translator.json`, the paradata log; the service returns the same
+Each run writes `<run_id>-<8 hex>_translator.json`, the paradata log; the service returns the same
 provenance, with the same keys, in its response instead of writing a file. The paradata lists the components the run
 actually used, each with its licence or terms, as declared in the tool's `para_config.txt`:
 
@@ -158,7 +164,7 @@ workflow record [`13eHAZ`](https://marketplace.sshopencloud.eu/workflow/13eHAZ),
 seven steps above. Related records: [LINDAT Translation](https://marketplace.sshopencloud.eu/tool-or-service/1wLXFh), [UDPipe](https://marketplace.sshopencloud.eu/tool-or-service/i6piia).
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.0-beta+galaxy0`.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.1-beta+galaxy0`.
 
 |                          |                                                                                                                                                                                                                                                                                                                                                                                                                           |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -166,7 +172,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 | **Parameters**           | the kind of document (a metadata record, the default, or an ALTO page); the target language (English by default); the source language, or detection with a language to fall back on; replace or append; the vocabulary (the AMČR and TEATER one in the image, one's own, or none); for metadata, whether a result the schema rejects fails the job                                                                        |
 | **Workflow outputs**     | translated documents — `xml`; translation logs — `csv`; paradata — `json`; the document record — `json`, only when one was sent                                                                                                                                                                                                                                                                                           |
 | **Container**            | `ghcr.io/ufal/atrium-translator:<version>` — the batch image (`main.py`), one document per job; it runs the job script Galaxy hands it. It carries the vocabulary (`data_samples/vocabulary.csv`) but no field list: the XPath list is an input of the job. It validates against a schema with `--xsd`; the service image `ghcr.io/ufal/atrium-translator-api` is not used. Neither image includes the `ct2` dependencies |
-| **Galaxy tool**          | `atrium_translator` `2.0.0-beta+galaxy0`, LINDAT backend only, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM translation of XML records* and *ATRIUM scanned pages: classify, OCR, translate*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                                                                              |
+| **Galaxy tool**          | `atrium_translator` `2.0.1-beta+galaxy0`, LINDAT backend only, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM translation of XML records* and *ATRIUM scanned pages: classify, OCR, translate*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                                                                              |
 | **Compute**              | CPU                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Network**              | the LINDAT translation and UDPipe services (the image carries the language-identification model) — or a self-hosted model                                                                                                                                                                                                                                                                                                 |
 | **Credentials**          | an API key only for a hosted language-model API (`LLM_API_KEY`; a local server may need none), passed through Galaxy's credentials mechanism                                                                                                                                                                                                                                                                              |
@@ -176,12 +182,13 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-translator` on its `test` branch, which carries release 2.0.0-beta, on 2026-11-21. Earlier
-readings were at release `v1.7.0-beta` (2026-10-29), with this site's translator section, and at `v1.6.1-beta` (2026-10-28; the code of `v1.6.0-beta`, whose
+Read from `ufal/atrium-translator` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull request, on
+2026-12-02. Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at release `v1.7.0-beta`
+(2026-10-29), with this site's translator section, and at `v1.6.1-beta` (2026-10-28; the code of `v1.6.0-beta`, whose
 images were published without a release) and `v1.5.0-beta` (2026-10-19). The licence table follows the
 `para_config.txt` of that release. This table records **provenance**, not a build instruction.
 The field list, the record and the place in the pilot (2026-11-16) follow the translator's `test` branch and ARÚP's
-output contract of 12 November 2026. The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the hub's `galaxy/`
+output contract of 12 November 2026. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/`
 folder.
 
 | Source                                                                                                                                                                                                                       | What was taken from it                                                                         |

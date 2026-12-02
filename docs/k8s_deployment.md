@@ -320,7 +320,7 @@ shows the shape; creating the `Secret` is your step.
 ## What to change per repo
 
 Replace `<tool>` and `<version>` in the manifest with the real image: the release tag without its
-leading `v`, best with its digest (`ghcr.io/ufal/atrium-nlp-enrich-api:2.0.0-beta@sha256:…`;
+leading `v`, best with its digest (`ghcr.io/ufal/atrium-nlp-enrich-api:<version>@sha256:…`;
 see `k8s_acceptance_runbook.md` §"Image identity" and `docker_gha.md` §3.1–3.2 for the tag channels), and size `resources.limits.memory` against the model(s) that
 repo actually loads. Everything else in the manifest is identical across all six services —
 that uniformity is the point: one reference contract, applied six times, rather than six

@@ -2,7 +2,7 @@
     <description>stages fine-tuned models of ufal/vit-historical-page on the server</description>
     <macros>
         <!-- The release of ufal/atrium-page-classification that downloads the models; the same as the tool's. -->
-        <token name="@TOOL_VERSION@">2.0.0-beta</token>
+        <token name="@TOOL_VERSION@">2.0.1-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <requirements>

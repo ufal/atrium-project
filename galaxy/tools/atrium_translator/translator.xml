@@ -1,9 +1,10 @@
 <tool id="atrium_translator" name="ATRIUM XML translator" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="24.0">
     <description>translates the fields of AMČR metadata records an XPath list names, keeping their structure; ALTO pages for research</description>
     <macros>
-        <!-- The release of ufal/atrium-translator whose batch image this wrapper runs: v2.0.0-beta, which
-             writes nothing into a record and returns one only when one is sent (atrium-project#84). -->
-        <token name="@TOOL_VERSION@">2.0.0-beta</token>
+        <!-- The release of ufal/atrium-translator whose batch image this wrapper runs: v2.0.1-beta. Since
+             v2.0.0-beta it writes nothing into a record and returns one only when one is sent
+             (atrium-project#84); since v2.0.1-beta it refuses an XPath it cannot evaluate. -->
+        <token name="@TOOL_VERSION@">2.0.1-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
         <xml name="languages">
             <option value="cs">Czech (cs)</option>
@@ -183,7 +184,8 @@ mv out/paradata/*_translator.json '$paradata'
             </output>
             <output name="log" ftype="csv">
                 <assert_contents>
-                    <has_line line="file,page_num,line_num,text_cs,text_en,status"/>
+                    <!-- The log ends its lines with CRLF (Python's csv module), which has_line cannot match. -->
+                    <has_text text="file,page_num,line_num,text_cs,text_en,status"/>
                     <has_text text="//amcr:amcr/amcr:dokument/amcr:popis"/>
                 </assert_contents>
             </output>

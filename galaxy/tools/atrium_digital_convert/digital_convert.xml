@@ -2,8 +2,9 @@
     <description>reads a PDF, DOCX or XLSX into the docproc layout, with a verdict for every page, and Markdown</description>
     <macros>
         <!-- The release of ufal/atrium-digital-convert whose command-line image (-digital) this wrapper
-             runs: v2.0.0-beta, which writes docproc (atr/docproc-json) instead of a record (atrium-project#84). -->
-        <token name="@TOOL_VERSION@">2.0.0-beta</token>
+             runs: v2.0.1-beta. Since v2.0.0-beta it writes docproc (atr/docproc-json) instead of a record
+             (atrium-project#84). -->
+        <token name="@TOOL_VERSION@">2.0.1-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <creator>

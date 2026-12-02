@@ -1,11 +1,12 @@
 # ATRIUM born-digital converter: Galaxy tool
 
 **Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
-2026-11-28 to release `2.0.0-beta` (atrium-project#84), which writes docproc instead of a record.
+2026-11-28 to release `2.0.0-beta` (atrium-project#84), which writes docproc instead of a record, and on 2026-12-02
+to `2.0.1-beta`.
 
 `digital_convert.xml` runs the command-line image of
-[ufal/atrium-digital-convert](https://github.com/ufal/atrium-digital-convert) at release `2.0.0-beta`
-(`ghcr.io/ufal/atrium-digital-convert-digital:2.0.0-beta`, the `digital` build target: light engine, headless
+[ufal/atrium-digital-convert](https://github.com/ufal/atrium-digital-convert) at release `2.0.1-beta`
+(`ghcr.io/ufal/atrium-digital-convert-digital:2.0.1-beta`, the `digital` build target: light engine, headless
 LibreOffice). It reads one born-digital document per job into the docproc layout (`atr/docproc-json`), with a
 verdict and a route for every page, and Markdown beside it. A collection maps over the tool, one job per document.
 The record is built from the docproc by the OCR post-processing tool's record builder.

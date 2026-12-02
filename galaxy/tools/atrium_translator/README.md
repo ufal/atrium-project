@@ -1,10 +1,11 @@
 # ATRIUM XML translator: Galaxy tool
 
 **Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
-2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84), and on 2026-12-02
+to `2.0.1-beta`.
 
 `translator.xml` runs the batch image of [ufal/atrium-translator](https://github.com/ufal/atrium-translator) at
-release `2.0.0-beta` (`ghcr.io/ufal/atrium-translator:2.0.0-beta`). It translates one XML document per job, an
+release `2.0.1-beta` (`ghcr.io/ufal/atrium-translator:2.0.1-beta`). It translates one XML document per job, an
 AMČR metadata record or an ALTO page, and writes it back with its structure unchanged. A collection maps over the
 tool, one job per document.
 

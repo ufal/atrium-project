@@ -20,7 +20,8 @@ The pilot is assembled step by step: each step joins the chain with the release 
 put together, which may be newer than the ones below. The release set agreed in
 [#77](https://github.com/ufal/atrium-project/issues/77) is the starting point. The route these pages
 describe, with record schema 2.0, paradata 3.0 and docproc, came with the 2.0.0-beta releases of 28 November
-2026 (the current release below); AMČR chooses when each step moves to them. Each tool's command line and service give the same results from
+2026. The current release below, 2.0.1-beta of 3 December 2026, fails a job on any failed or incomplete step;
+AMČR chooses when each step moves to it. Each tool's command line and service give the same results from
 the same input; what still differs, and why, is in one table in each tool's `docs/usage.md`.
 
 The digest of each `-api` image is entered here when its step joins the chain; `latest` and `test` are never
@@ -28,12 +29,12 @@ the baseline. Acceptance on AMČR's cluster is separate (below).
 
 | Step                                             | Image                                         | Starting release | Current release | Digest | Runbook                                                                                                    | Issues                                                               |
 |--------------------------------------------------|-----------------------------------------------|------------------|-----------------|--------|------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| born-digital files → docproc, a verdict per page | `ghcr.io/ufal/atrium-digital-convert-api`     | `1.4.4-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-digital-convert/blob/v2.0.0-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-digital-convert/issues)     |
-| page categories, beside the ATR                  | `ghcr.io/ufal/atrium-page-classification-api` | `1.12.3-beta`    | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-page-classification/blob/v2.0.0-beta/service/README.md) | [tracker](https://github.com/ufal/atrium-page-classification/issues) |
-| the record, every line scored                    | `ghcr.io/ufal/atrium-ocr-postprocess-api`     | `1.15.3-beta`    | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-ocr-postprocess/blob/v2.0.0-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-ocr-postprocess/issues)     |
-| morphology, named entities, TEITOK               | `ghcr.io/ufal/atrium-nlp-enrich-api`          | `1.3.3-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-nlp-enrich/blob/v2.0.0-beta/service/README.md)          | [tracker](https://github.com/ufal/atrium-nlp-enrich/issues)          |
-| keywords                                         | `ghcr.io/ufal/atrium-keyword-extract-api`     | `1.6.4-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-keyword-extract/blob/v2.0.0-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-keyword-extract/issues)     |
-| English metadata, on archiving                   | `ghcr.io/ufal/atrium-translator-api`          | `1.7.5-beta`     | `2.0.0-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-translator/blob/v2.0.0-beta/service/README.md)          | [tracker](https://github.com/ufal/atrium-translator/issues)          |
+| born-digital files → docproc, a verdict per page | `ghcr.io/ufal/atrium-digital-convert-api`     | `1.4.4-beta`     | `2.0.1-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-digital-convert/blob/v2.0.1-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-digital-convert/issues)     |
+| page categories, beside the ATR                  | `ghcr.io/ufal/atrium-page-classification-api` | `1.12.3-beta`    | `2.0.1-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-page-classification/blob/v2.0.1-beta/service/README.md) | [tracker](https://github.com/ufal/atrium-page-classification/issues) |
+| the record, every line scored                    | `ghcr.io/ufal/atrium-ocr-postprocess-api`     | `1.15.3-beta`    | `2.0.1-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-ocr-postprocess/blob/v2.0.1-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-ocr-postprocess/issues)     |
+| morphology, named entities, TEITOK               | `ghcr.io/ufal/atrium-nlp-enrich-api`          | `1.3.3-beta`     | `2.0.1-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-nlp-enrich/blob/v2.0.1-beta/service/README.md)          | [tracker](https://github.com/ufal/atrium-nlp-enrich/issues)          |
+| keywords                                         | `ghcr.io/ufal/atrium-keyword-extract-api`     | `1.6.4-beta`     | `2.0.1-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-keyword-extract/blob/v2.0.1-beta/service/README.md)     | [tracker](https://github.com/ufal/atrium-keyword-extract/issues)     |
+| English metadata, on archiving                   | `ghcr.io/ufal/atrium-translator-api`          | `1.7.5-beta`     | `2.0.1-beta`    | —      | [service/README.md](https://github.com/ufal/atrium-translator/blob/v2.0.1-beta/service/README.md)          | [tracker](https://github.com/ufal/atrium-translator/issues)          |
 
 The ATR, the text-recognition service between digital-convert and ocr-postprocess, is AIS CR's own and is not
 listed here.
@@ -57,9 +58,9 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
   by the ATR, fails the job when a text-layer page is rotated or cropped (`coordinate_mismatch`), until the
   open ATR measures the displayed page ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
 - **translator** needs the field list with each metadata request (`xpaths`); without it the request is
-  refused (422, `cause: missing_xpaths`) in release 2.0.0-beta. It refuses a language pair its backend has
+  refused (422, `cause: missing_xpaths`) from release 2.0.0-beta. It refuses a language pair its backend has
   no model for (422, `cause: unsupported_language_pair`) rather than routing it through another language.
-- **digital-convert** never refuses a document in release 2.0.0-beta: it gives every page a verdict, and a
+- **digital-convert** never refuses a readable document from release 2.0.0-beta: it gives every page a verdict, and a
   page without usable text sends the whole document through the ATR. The starting release `1.4.4-beta`
   still refuses a PDF that carries an OCR text layer. Its upload limit is 250 MB; a deployment can raise it
   for larger originals, but files up to 1.5 GB are not yet tested for memory, concurrency and timeouts.

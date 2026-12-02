@@ -51,7 +51,9 @@ says no licence is asserted, because RO-Crate requires the field.
 
 ## What may leave the archive
 
-- **The pipeline decides, per job,** what an external service may receive, from the job's licence flag.
+- **The pipeline decides, per job,** what an external service may receive, from the job's licence flag: a
+  setting AMČR's pipeline takes from the document's licence, which says which external services may receive
+  its content.
 - **LINDAT** is a secure service, and sending protected metadata fields to it for translation is allowed.
   The English metadata (`metadata-en`) then follows exactly the access rules of the metadata it was made
   from, in AMČR, the Digital Archive, the API and OAI-PMH.

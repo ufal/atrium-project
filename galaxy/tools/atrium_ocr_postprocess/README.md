@@ -1,10 +1,11 @@
 # ATRIUM OCR post-processing: Galaxy tools
 
 **Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
-2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84), and on 2026-12-02
+to `2.0.1-beta`.
 
 Two tools run the batch image of [ufal/atrium-ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess) at
-release `2.0.0-beta` (`ghcr.io/ufal/atrium-ocr-postprocess:2.0.0-beta`). Both take one document per job; a
+release `2.0.1-beta` (`ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`). Both take one document per job; a
 collection maps over them.
 
 | Tool                                                  | Stages                                       | Runs on |
@@ -18,7 +19,7 @@ collection maps over them.
 
 | Inputs     | one document: ALTO or PAGE (`xml`), OCR JSON (`json`), `txt`, `csv`/`tsv`/`tabular` with a `text` column, hOCR (`html`), `pdf`, `docx`, `xlsx`, `markdown`; an optional baseline record (`json`)                                                                                                               |
 |------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Parameters | the reading method (text lines, ALTO with alto-tools, OCR JSON); for text lines, fail on an unreadable file; line quality only: the expected languages, the perplexity model (downloaded or staged)                                                                                                            |
+| Parameters | the reading method (text lines, ALTO with alto-tools, OCR JSON); line quality only: the expected languages, the perplexity model (downloaded or staged)                                                                                                                                                        |
 | Outputs    | page texts (a list of `txt`), page statistics (`csv`), the document record (`json`), paradata (`json`); text lines: the line table (`csv`) and, CPU tool, the pages report (`csv`); ALTO: one ALTO per page (a list of `xml`); line quality: lines with their category (`csv`) and categories per page (`csv`) |
 
 - **The line table** (`file,page_num,line_num,text,page_label`) is what *ATRIUM NLP enrichment* reads. The text-lines

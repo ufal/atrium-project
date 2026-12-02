@@ -81,8 +81,9 @@
             <output name="line_quality" ftype="csv">
                 <assert_contents>
                     <has_text text="categ,quality_score,file,page_num,line_num,text"/>
-                    <has_text_matching expression="^Clear,[^,]*,CTX000000003,1,1,Náčrt sondy\."/>
-                    <has_text_matching expression="^Non-text,[^,]*,CTX000000003,1,2,1998"/>
+                    <!-- has_text_matching searches the whole file, so (?m) lets ^ match at each line's start. -->
+                    <has_text_matching expression="(?m)^Clear,[^,]*,CTX000000003,1,1,Náčrt sondy\."/>
+                    <has_text_matching expression="(?m)^Non-text,[^,]*,CTX000000003,1,2,1998"/>
                 </assert_contents>
             </output>
             <output name="page_quality" ftype="csv">

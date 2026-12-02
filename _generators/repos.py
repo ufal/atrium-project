@@ -21,7 +21,7 @@ tool sections. The "SSH OMP" chip links the tool's SSH Open Marketplace record (
 apart: the translator); `beside_atr` draws a stage beside the ATR rather than after it.
 """
 
-RELEASE = "v2.0.0-beta"
+RELEASE = "v2.0.1-beta"
 
 HUB = "atrium-project"
 HUB_SITE = "https://ufal.github.io/atrium-project"

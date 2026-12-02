@@ -238,6 +238,8 @@ def test_an_annotated_tag_object_is_refused_and_its_commit_accepted(tmp_path):
 #: Hub-reusable callers per tool repo: seven each, plus the `image` job by which each `release.yml` calls the
 #: Docker reusable for the images it certifies (#81, digital-convert first, the other five since 2026-10-25).
 _CALLERS = dict.fromkeys(pin.REPOS, 8)
+# keyword-extract's on-demand LLM image check (llm-image.yml, atrium-project#67 R7) is a ninth caller.
+_CALLERS["atrium-keyword-extract"] = 9
 
 
 @pytest.mark.parametrize("tool", pin.REPOS)

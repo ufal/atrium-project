@@ -147,8 +147,9 @@ six (atrium-project#72).
 1. Edit the canonical file(s) under `docs/templates/shared/` on the hub, in a pull request, and merge it
    into `test` and `main`.
 2. Move `v1` to that commit. In the pinned repos this changes nothing yet.
-3. In each tool repo, make **one commit** with the copies and the pins:
-   `scripts/revendor_shared.sh` writes the copies, and
+3. Refresh the hub checkout's tags first: `git fetch origin --tags --force`. A clone that fetched the old `v1` keeps
+   it without `--force`, and the pins would name the old commit. Then, in each tool repo, make **one commit** with
+   the copies and the pins: `scripts/revendor_shared.sh` writes the copies, and
    `python3 scripts/pin_hub_reusables.py --sha "$(git rev-parse 'v1^{commit}')"` moves the pins.
    `revendor_shared.sh` checks the pins as well (`pin_hub_reusables.py --print-pins`): it exits 1 while
    a tool's pin carries other canonical files than the hub checkout, and prints the sweep command.

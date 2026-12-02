@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -306,3 +307,59 @@ def test_a_commit_with_no_run_at_all_is_reported_not_checked(tool, tmp_path, mon
     monkeypatch.setattr(tr, "repo_slug", lambda url: "ufal/demo")
     assert tr.main(["v1.0.0-beta", "--repo", str(repo), "--gh", gh, "--wait", "0", "--dry-run"]) == 0
     assert "no pull-request or push run" in capsys.readouterr().out
+
+
+# ── A tag push that starts no run: the release is dispatched on the tag (atrium-project#40) ──
+
+
+def _release_gh(tmp_path: Path, monkeypatch, start_on_push: bool) -> tuple[str, Path]:
+    """A `gh` stand-in for the run wait: `run list --workflow release.yml` prints one run once the tag push started
+    one (`start_on_push`) or once `workflow run` was called; `workflow run` records its arguments."""
+    calls = tmp_path / "gh-calls.txt"
+    script = tmp_path / "gh"
+    script.write_text(
+        "#!/usr/bin/env python3\n"
+        "import pathlib, sys\n"
+        f"calls = pathlib.Path({str(calls)!r})\n"
+        "a = sys.argv[1:]\n"
+        "with calls.open('a', encoding='utf-8') as fh:\n"
+        "    fh.write(' '.join(a) + '\\n')\n"
+        f"started = {start_on_push!r} or 'workflow run' in calls.read_text(encoding='utf-8')\n"
+        "if a[:2] == ['run', 'list'] and '--workflow' in a:\n"
+        '    print(\'[{"url": "https://x/release-run", "status": "queued", "event": "push"}]\' if started else \'[]\')\n'
+        "else:\n"
+        "    print('[]')\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    clock = iter(range(0, 10_000, 10))
+    monkeypatch.setattr(tr, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _s: None))
+    monkeypatch.setattr(tr, "repo_slug", lambda url: "ufal/demo")
+    return str(script), calls
+
+
+def test_a_tag_push_that_started_a_run_is_not_dispatched(tool, tmp_path, monkeypatch, capsys):
+    repo, _origin = tool
+    gh, calls = _release_gh(tmp_path, monkeypatch, start_on_push=True)
+    assert tr.main(["v1.0.0-beta", "--repo", str(repo), "--gh", gh, "--wait", "5", "--no-ci-check"]) == 0
+    assert "Release Bundle run: https://x/release-run" in capsys.readouterr().out
+    assert "workflow run" not in calls.read_text(encoding="utf-8")
+
+
+def test_a_tag_push_that_started_no_run_is_dispatched_on_the_tag(tool, tmp_path, monkeypatch, capsys):
+    repo, _origin = tool
+    gh, calls = _release_gh(tmp_path, monkeypatch, start_on_push=False)
+    assert tr.main(["v1.0.0-beta", "--repo", str(repo), "--gh", gh, "--wait", "5", "--no-ci-check"]) == 0
+    out = capsys.readouterr().out
+    assert "dispatched release.yml on v1.0.0-beta" in out
+    assert "Release Bundle run: https://x/release-run" in out
+    assert "workflow run release.yml --repo ufal/demo --ref v1.0.0-beta" in calls.read_text(encoding="utf-8")
+
+
+def test_no_dispatch_only_prints_the_command(tool, tmp_path, monkeypatch, capsys):
+    repo, _origin = tool
+    gh, calls = _release_gh(tmp_path, monkeypatch, start_on_push=False)
+    args = ["v1.0.0-beta", "--repo", str(repo), "--gh", gh, "--wait", "5", "--no-ci-check", "--no-dispatch"]
+    assert tr.main(args) == 0
+    assert "gh workflow run release.yml --ref v1.0.0-beta" in capsys.readouterr().out
+    assert "workflow run" not in calls.read_text(encoding="utf-8")

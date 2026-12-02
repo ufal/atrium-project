@@ -162,7 +162,7 @@ moved deliberately, and `test` is the hub's pre-release channel.
 |-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `docker-tool.reusable.yml`    | fast test lane, container smoke test, image build, CVE gate, publish to GHCR                                                                                 |
 | `api-contract.reusable.yml`   | the service meta-contract: `/info` envelope, `/health`, `/ready`, OpenAPI validity                                                                           |
-| `para-drift.reusable.yml`     | byte-parity of all 26 vendored files, plus their selftests                                                                                                   |
+| `para-drift.reusable.yml`     | byte-parity of all 27 vendored files, plus their selftests                                                                                                   |
 | `security.reusable.yml`       | version consistency, and a weekly Trivy scan of the published image                                                                                          |
 | `codeql.reusable.yml`         | CodeQL static analysis                                                                                                                                       |
 | `pre-commit.reusable.yml`     | `pre-commit run --all-files`, blocking                                                                                                                       |

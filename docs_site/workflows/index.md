@@ -25,7 +25,7 @@ tool at a time and describe it the way a person using only that tool meets it.
 | [translator](translator.md)                   | full        | translates the free-text fields of AMČR metadata records into English, in place; other XML for research and batch use | tool [`CizIUW`](https://marketplace.sshopencloud.eu/tool-or-service/CizIUW) · workflow [`13eHAZ`](https://marketplace.sshopencloud.eu/workflow/13eHAZ) |
 | [nlp-enrich](nlp-enrich.md)                   | full        | adds lemmas, part-of-speech tags, syntax and named entities to text lines, and writes TEITOK XML                      | tool [`EMhu3X`](https://marketplace.sshopencloud.eu/tool-or-service/EMhu3X)                                                                            |
 | [keyword-extract](keyword-extract.md)         | full        | finds statistical keywords, and maps text onto the AMČR and TEATER vocabularies with a language model                 | tool [`j9fqxo`](https://marketplace.sshopencloud.eu/tool-or-service/j9fqxo)                                                                            |
-| [digital-convert](digital-convert.md)         | stable core | reads born-digital PDF and office files into docproc without OCR, with a verdict on every page's text layer           | tool [`jGxgQI`](https://marketplace.sshopencloud.eu/tool-or-service/jGxgQI)                                                                            |
+| [digital-convert](digital-convert.md)         | full        | reads born-digital PDF and office files into docproc without OCR, with a verdict on every page's text layer           | tool [`jGxgQI`](https://marketplace.sshopencloud.eu/tool-or-service/jGxgQI)                                                                            |
 
 The six tools are also steps of one chain: the AMČR text workflow, which ARÚP curates on the
 SSH Open Marketplace as [`0xSpVP`](https://marketplace.sshopencloud.eu/workflow/0xSpVP).
@@ -62,12 +62,13 @@ next.
 ## Two depths
 
 **Full** narratives cover all nine sections. They are written for tools whose workflow has
-settled: page-classification, ocr-postprocess, the translator, nlp-enrich and keyword-extract. Each
+settled; all six pages are full since release 2.0.1-beta. Each
 describes the tool's role in the AMČR pilot first, then what the tool can do on its own, and its own
 side workflows are told in full on [Pipelines](../pipelines.md).
 
-A **stable-core** narrative, digital-convert's, is written for a tool whose rules, defaults or
-inputs change from release to release. It gives the purpose, the order of the steps, the formats,
+A **stable-core** narrative is written for a tool whose rules, defaults or
+inputs change from release to release; digital-convert's page was one until release 2.0.1-beta. It gives the
+purpose, the order of the steps, the formats,
 the component licences and the records, and leaves out thresholds, default models and options
 that are not part of a release. It says so in a *Scope* box at the top, and links to the
 tool's README for the rest. A full narrative replaces the stable core once the workflow has

@@ -64,12 +64,13 @@ so the service it starts is the same one the default branch publishes.
 | `atrium-ocr-postprocess`     | [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/tree/agent-skill)         | builds the record from the docproc and scores every line; ALTO and text files for research      | `POST /build_record` · `/process`                           | `scripts/atrium_postprocess.py` | `ATRIUM_AP_URL` | `2.0.0-beta`          |
 | `atrium-nlp-enrich`          | [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/tree/agent-skill)                   | lemmas, tags and named entities of the record's lines, as TEITOK                                | `POST /enrich` · `/enrich_text` · `/jobs`                   | `scripts/atrium_enrich.py`      | `ATRIUM_NE_URL` | `2.0.0-beta`          |
 | `atrium-keyword-extract`     | [keyword-extract](https://github.com/ufal/atrium-keyword-extract/tree/agent-skill)         | statistical and vocabulary-controlled keywords of a record or a text                            | `POST /extract_keywords` · `/extract_keywords_text`         | `scripts/atrium_keywords.py`    | `ATRIUM_KW_URL` | `2.0.0-beta`          |
-| `atrium-translator`          | [translator](https://github.com/ufal/atrium-translator/tree/agent-skill)                   | the fields of AMČR metadata records the job names, translated in place; ALTO pages for research | `POST /translate`                                           | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `2.0.0-beta`          |
+| `atrium-translator`          | [translator](https://github.com/ufal/atrium-translator/tree/agent-skill)                   | the fields of AMČR metadata records the job names, translated in place; ALTO pages for research | `POST /translate`                                           | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `2.0.1-beta`          |
 
 Each branch carries the 2.0.0-beta service (record schema 2.0, paradata 3.0) with the API–CLI alignment that
-followed it (atrium-project#84, November 2026), and its client follows that service: the translator's sends the
-job's field list with a metadata record, and ocr-postprocess's calls `/build_record`, the pipeline's record
-builder, as well as `/process`, the line scoring of research batches. `scripts/server.sh` starts the service.
+followed it (atrium-project#84, November 2026); the translator's carries 2.0.1-beta. Each client follows its
+service: the translator's sends the job's field list with a metadata record, and ocr-postprocess's calls
+`/build_record`, the pipeline's record builder, as well as `/process`, the line scoring of research batches.
+`scripts/server.sh` starts the service.
 
 Every service also answers `GET /info`, `GET /health` and `GET /ready` ([below](#the-service-contract-the-skills-lean-on)),
 and serves its OpenAPI document at `GET /openapi.json`.

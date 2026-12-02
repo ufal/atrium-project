@@ -125,7 +125,8 @@ and, with `gh`, a commit whose checks failed or are still going: the runs of the
 commit, and the commit's own runs (`v1.7.7-beta`; `--no-ci-check` skips that). A
 tag that exists only locally was never pushed, so its version is unused: delete it with `git tag -d` and run again.
 It then creates an annotated tag on HEAD and pushes that one ref. With `gh` it waits for the Release Bundle run of
-the tag and prints its URL.
+the tag and prints its URL. When none appears within `--wait` seconds (90 by default), it dispatches the release
+on the tag itself and waits again; `--no-dispatch` only prints the command.
 
 **Then the release pull request into the default branch.** Once the Release Bundle run of the tag is green, open a
 pull request from `test` into the default branch (`main` in the hub and digital-convert, `vit` in
@@ -135,10 +136,35 @@ request would conflict on every line both releases touched. The default branch t
 `test`'s history behind a merge commit. GitHub reads `schedule:` triggers and `dependabot.yml` from the default
 branch, so they change with this pull request.
 
+**Then the curated notes.** The Release Bundle run creates the release with the images it certifies and GitHub's
+generated notes, the titles of the merged pull requests. The curated notes are the version's row in the tool's
+`CONTRIBUTING.md`. An immutable release keeps its tag and assets fixed, but its title and notes stay editable, so add
+them once the release is published, below the image list:
+
+```bash
+gh release view v1.7.8-beta --json body -q .body > notes.md     # the image list and the generated notes
+$EDITOR notes.md                                                 # add the CONTRIBUTING row's text
+gh release edit v1.7.8-beta --notes-file notes.md
+```
+
 **When a tag started no run**, dispatch the release on the tag: *Actions → Release Bundle → Run workflow*, with the
 tag chosen under "Use workflow from", or `gh workflow run release.yml --ref <tag>`. On a tag ref that run **is** the
 release, not a dry run: `release.yml`'s steps test `github.ref_type == 'tag'` and the reusable's probe and publish
 jobs test `startsWith(github.ref, 'refs/tags/v')`. A dry run is a dispatch on a branch.
+
+## Release-docs checklist
+
+No check reads the versions written in the documentation, so the release pull request walks this list. The
+release gate reads only the first item.
+
+- **Gated:** `CITATION.cff` (`version`, `date-released`), the `para_config.txt` version and a re-exported
+  `service/openapi.json`; keyword-extract's vocabulary sidecars too (`python3 vocab_build.py --from-flat --skos`).
+- **The tool:** its `CONTRIBUTING.md` row, which becomes the curated notes; a README quick start's
+  "`<version>` or later" only when the quick start needs the new release; sample outputs whose paradata name the
+  version they were made with, made again or said to be older in their folder's README.
+- **The hub, after the tags:** `_generators/repos.py` (`RELEASE`), the release tables of `docs_site/status.md` and
+  `docs_site/pilot.md`, the `VERSION` of `docs/k8s_acceptance_runbook.md` and its examples, `docs_site/agent-skills.md`
+  at the next skill-branch sync, and the workflow pages' provenance lines, read again at the tag.
 
 ## Working under the branch rules
 
