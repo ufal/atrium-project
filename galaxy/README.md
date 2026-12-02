@@ -1,8 +1,8 @@
 # ATRIUM tools in Galaxy
 
 **Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
-2026-11-28/29 to the `2.0.0-beta` batch images (record schema 2.0, paradata 3.0; atrium-project#84), with no new tool or
-workflow. The wrappers are not the pilot's route: in the AMČR pilot, AMČR's own pipeline calls the services.
+2026-11-28/29 to the `2.0.0-beta` batch images (record schema 2.0, paradata 3.0; atrium-project#84), and on 2026-12-02
+to `2.0.1-beta`, after DARIAH's first `planemo test`; no new tool or workflow. The wrappers are not the pilot's route: in the AMČR pilot, AMČR's own pipeline calls the services.
 
 Galaxy tool wrappers, data managers and workflows for the six ATRIUM tools of ÚFAL
 ([#66](https://github.com/ufal/atrium-project/issues/66)). The layout is that of
@@ -32,18 +32,18 @@ image: every path is in the job directory, so any user id works.
 
 | Tool id                      | Image                                                    | Inputs → outputs                                                                                                             | Network                         | Compute |
 |------------------------------|----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|---------------------------------|---------|
-| `atrium_page_classification` | `ghcr.io/ufal/atrium-page-classification:2.0.0-beta`     | page images or a PDF → Top-N table, votes, paradata, record(s), pages to route                                               | Hugging Face Hub, unless staged | CPU     |
-| `atrium_translator`          | `ghcr.io/ufal/atrium-translator:2.0.0-beta`              | an XML record + its XPath list (or an ALTO page, research) → translated XML, log, paradata; the record only when one is sent | LINDAT translation and UDPipe   | CPU     |
-| `atrium_ocr_postprocess`     | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.0-beta`         | ALTO, OCR JSON or a text-bearing file → line table, page texts, ALTO pages, stats, record                                    | none                            | CPU     |
-| `atrium_ocr_line_quality`    | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.0-beta`         | the same → lines with Clear/Noisy/Trash/Non-text/Empty, categories per page                                                  | Hugging Face Hub, unless staged | **GPU** |
-| `atrium_nlp_enrich`          | `ghcr.io/ufal/atrium-nlp-enrich:2.0.0-beta`              | a line table (+ ALTO) → CoNLL-U, tokens, entities, TEITOK, record                                                            | LINDAT UDPipe and NameTag       | CPU     |
-| `atrium_keyword_extract`     | `ghcr.io/ufal/atrium-keyword-extract:2.0.0-beta`         | many documents per job → keyword table, per document and page, records                                                       | KeyBERT only, unless staged     | CPU     |
-| `atrium_digital_convert`     | `ghcr.io/ufal/atrium-digital-convert-digital:2.0.0-beta` | a PDF, DOCX or XLSX → docproc (a route for every page), Markdown                                                             | none                            | CPU     |
+| `atrium_page_classification` | `ghcr.io/ufal/atrium-page-classification:2.0.1-beta`     | page images or a PDF → Top-N table, votes, paradata, record(s), pages to route                                               | Hugging Face Hub, unless staged | CPU     |
+| `atrium_translator`          | `ghcr.io/ufal/atrium-translator:2.0.1-beta`              | an XML record + its XPath list (or an ALTO page, research) → translated XML, log, paradata; the record only when one is sent | LINDAT translation and UDPipe   | CPU     |
+| `atrium_ocr_postprocess`     | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`         | ALTO, OCR JSON or a text-bearing file → line table, page texts, ALTO pages, stats, record                                    | none                            | CPU     |
+| `atrium_ocr_line_quality`    | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`         | the same → lines with Clear/Noisy/Trash/Non-text/Empty, categories per page                                                  | Hugging Face Hub, unless staged | **GPU** |
+| `atrium_nlp_enrich`          | `ghcr.io/ufal/atrium-nlp-enrich:2.0.1-beta`              | a line table (+ ALTO) → CoNLL-U, tokens, entities, TEITOK, record                                                            | LINDAT UDPipe and NameTag       | CPU     |
+| `atrium_keyword_extract`     | `ghcr.io/ufal/atrium-keyword-extract:2.0.1-beta`         | many documents per job → keyword table, per document and page, records                                                       | KeyBERT only, unless staged     | CPU     |
+| `atrium_digital_convert`     | `ghcr.io/ufal/atrium-digital-convert-digital:2.0.1-beta` | a PDF, DOCX or XLSX → docproc (a route for every page), Markdown                                                             | none                            | CPU     |
 
 | Data manager                      | Image                                                | Stages                                                                                                                | Table                |
 |-----------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|----------------------|
-| `data_manager_atrium_page_models` | `ghcr.io/ufal/atrium-page-classification:2.0.0-beta` | the five revisions of `ufal/vit-historical-page` (about 2.5 GB)                                                       | `atrium_page_models` |
-| `data_manager_atrium_hf_models`   | `ghcr.io/ufal/atrium-keyword-extract:2.0.0-beta`     | `paraphrase-multilingual-MiniLM-L12-v2` (KeyBERT, 0.5 GB); `Qwen/Qwen2.5-0.5B` (line quality, 1 GB), pinned revisions | `atrium_hf_models`   |
+| `data_manager_atrium_page_models` | `ghcr.io/ufal/atrium-page-classification:2.0.1-beta` | the five revisions of `ufal/vit-historical-page` (about 2.5 GB)                                                       | `atrium_page_models` |
+| `data_manager_atrium_hf_models`   | `ghcr.io/ufal/atrium-keyword-extract:2.0.1-beta`     | `paraphrase-multilingual-MiniLM-L12-v2` (KeyBERT, 0.5 GB); `Qwen/Qwen2.5-0.5B` (line quality, 1 GB), pinned revisions | `atrium_hf_models`   |
 
 Each tool folder has a README with its inputs, parameters, outputs, tests and licences. The workflows:
 [workflows/atrium_ufal/README.md](workflows/atrium_ufal/README.md).
@@ -118,6 +118,17 @@ otherwise (nlp-enrich), and keyword-extract's record sample, now a 2.0 record bu
 keyword-extract's job now fails when any document fails, as its command line does since 2.0 (fail-fast), and its
 *Also per page* switch passes `--no-per-page` when off. Not replayed: page-classification (the five models' weights)
 and line quality (GPU); their flags and output names were checked against the code.
+
+**Checked for the 2.0.1-beta refresh (2026-12-02),** after DARIAH's first `planemo test` with the images (Galaxy
+26.1.1, atrium-project#66) failed three tools. The November replay had run the tools' `test` heads rather than the
+released code, which is how keyword extraction's wrapper came to use options its 2.0.0-beta image lacked; this one
+ran the code that is tagged 2.0.1-beta. `planemo lint` passes for every tool and data manager, and `planemo
+workflow_lint --iwc` but for the ToolShed lookup. Every tool test was parsed with Galaxy 26.1.1's own test parser and
+replayed as Galaxy runs it, with its assertions: keyword extraction (4 tests), the translator (3, live LINDAT), OCR
+post-processing (5), NLP enrichment (3, live UDPipe and NameTag), the born-digital converter (5) and OCR line quality
+(1), the last on a CPU with stand-ins for its two models, whose download host is blocked in our build container. Not
+replayed: page classification, whose weights come from the same host; its flags and output names were checked
+against the code. A `planemo test` with the images stays the full check.
 
 ## Moving to a new release
 

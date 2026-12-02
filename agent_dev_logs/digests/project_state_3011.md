@@ -3,10 +3,14 @@
 > _Written 2026-11-30 against the seven `test` heads (hub `9ffd42a`, digital-convert `a3c619f`, ocr-postprocess
 > `c6a47e2`, page-classification `f5168cd`, nlp-enrich `75f6239`, keyword-extract `ec87286`, translator `e5e1b21`)
 > and the local changes of this round, which are not pushed. Previous snapshot:
-> [`project_state_2811.md`](project_state_2811.md)._
+> [`project_state_2811.md`](project_state_2811.md). §0 and §8 updated 2026-12-02 for round 5._
 
 ## §0 In short
 
+- **Update 2 December.** Round 4 merged into `test` on 12-01 (hub #98, then the six tool PRs with the 2.0.1-beta
+  bump). A fifth round folds in what was planned for 2.1.0: the fail-fast fixes (D13), the paradata and CI items
+  and the GLAM docs (§8). The tag stays `v2.0.1-beta`; the tag day is 3 December. Items waiting on David Novák or
+  on a paradata 3.x decision (#84) stay out.
 - The six tools were released as `v2.0.0-beta` on 11-28. The post-release fixes (`v2-beta-post`) and the
   decision-model alignment merged on 11-29.
 - This round prepares `v2.0.1-beta`: one pull request per repository from `v2-beta-fix` into `test`, each naming
@@ -189,25 +193,53 @@ It closes with #77, as decided on 11-12.
 The hub's PR merges first, once green; then `v1` moves and each tool re-pins on its branch, so its drift check goes
 green before it merges.
 
-Release-note drafts (each above the generated part):
+**Round 5 (2 December):** again `v2-beta-fix` into `test`, one pull request per repository, and the translator
+skill's re-sync into `agent-skill`. The six tools merge first, then the E2E lanes run on `:test`, then the tags on
+3 December. The hub's PR merges after the tags, so its version pages are true when they land.
+
+| Repository               | Issues                                         |
+|--------------------------|------------------------------------------------|
+| hub                      | #40, #79, #6, #67, #66                         |
+| digital-convert          | atrium-project #84, #6, #79, #14               |
+| ocr-postprocess          | atrium-project #84, #6, #79, #14, #66          |
+| page-classification      | atrium-project #84, #79, #14                   |
+| nlp-enrich               | atrium-project #84, #67, #14                   |
+| keyword-extract          | atrium-project #84, #67, #6, #79, #14          |
+| translator               | atrium-project #84, #16, #14                   |
+| translator `agent-skill` | atrium-project #16                             |
+
+Release-note drafts for both rounds (each above the generated part):
 
 - **digital-convert v2.0.1-beta.** Born-digital text reads cleaner: a letter painted twice (text shadows, fake bold)
-  is read once, letter-spaced captions are joined into words, and tables without rules are read row by row. Paradata
-  file names cannot collide. The licence holder is UFAL. The decision-model files are no longer in the image.
+  is read once, letter-spaced captions are joined into words, and tables without rules are read row by row. A DOCX
+  table that cannot be read fails the conversion (`corrupt`) instead of passing as empty, and tables in headers,
+  footers and notes are read. A PDF page whose only text is its running header or footer, and whose images cannot be
+  measured, goes to the ATR. Paradata file names cannot collide. The licence holder is UFAL, and
+  `docs/reference/licences.md` lists the components' licences. The decision-model files are no longer in the image.
 - **ocr-postprocess v2.0.1-beta.** A table that arrives without a cell grid is read from its HTML or pipe-table
-  markup, one line per row. The record's `content.text` keeps passages apart (a blank line between blocks and pages).
-  A block without a reading order fails the build by name. `/build_record` answers 422, not 500, for a content limit
-  or a seed the schema refuses. The batch run fails when a record it was asked for was not written. Paradata file
-  names cannot collide.
-- **page-classification v2.0.1-beta.** Paradata file names cannot collide; the decision-model files are no longer in
-  the image.
-- **nlp-enrich v2.0.1-beta.** Paradata file names cannot collide, for the stages' files and their state file alike.
-- **keyword-extract v2.0.1-beta.** A YAKE or KeyBERT error now fails the request (500) or the batch documents,
-  instead of returning an empty keyword list. Paradata file names cannot collide. The decision-model files are no
-  longer in the image.
-- **translator v2.0.1-beta.** The samples are invented records and a synthetic ALTO page, translated through LINDAT.
-  An XPath that cannot be evaluated is refused before anything is translated (exit 2; 422 `invalid_xpaths`). The
-  image prints its help unless it is given a run. Paradata file names cannot collide.
+  markup, one line per row. The record's `content.text` keeps passages apart. A block without a reading order fails
+  the build by name, and `/build_record` answers 422, not 500, for a content limit or a seed the schema refuses. The
+  batch now fails as the service does: a file, page or line that cannot be read or scored whole fails its stage, and
+  so does a read that recovered broken XML or dropped characters, on `/process` too. Strict reading is the only
+  behaviour (`--strict` and `--no-strict` are gone). Paradata files and run summaries cannot collide.
+- **page-classification v2.0.1-beta.** A page whose number is another page's label in the record is refused (422
+  `page_label_conflict`; exit 1) instead of losing its category. A run that exits non-zero records `failed` in its
+  paradata. Paradata file names cannot collide; the decision-model files are no longer in the image.
+- **nlp-enrich v2.0.1-beta.** A failed or incomplete step fails the document: an empty UDPipe answer, NameTag tags
+  that do not match the words, a TEITOK that cannot be written, a layout that cannot be carried in full (exit 5;
+  422). An upload that is not UTF-8 is refused. The TEITOK tools record what they did: the ZIP answer, `/rescale`,
+  `/project_record` and `fix_teitok_bboxes.py` carry a CreateAction. Paradata files and run summaries cannot collide.
+- **keyword-extract v2.0.1-beta.** The default kind is `statistical` (KeyBERT), and `kind=both` answers 501 while the
+  controlled kind is not ready, so no record is written with a block missing. A YAKE or KeyBERT error, a repaired
+  language-model answer that dropped items and a configured vocabulary that cannot be consulted fail the document.
+  The `-llm` image is no longer released; compose builds it locally. `data_samples/README.md` gives each part's
+  licence (the vocabularies are CC0 1.0). Paradata file names cannot collide; the decision-model files are no longer
+  in the image.
+- **translator v2.0.1-beta.** The samples are invented records and a synthetic ALTO page, translated through LINDAT
+  and the ct2 backend, and every output matches its paradata SHA-512. An XPath that cannot be evaluated is refused
+  before anything is translated (exit 1; 422 `invalid_xpaths`). A URL that cannot be downloaded fails the run (exit
+  3), and a vocabulary that cannot be read in full is refused. The image prints its help unless it is given a run.
+  Paradata file names cannot collide.
 
 ## §9 Checks run for this round
 

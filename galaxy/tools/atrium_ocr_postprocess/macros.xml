@@ -1,7 +1,9 @@
 <macros>
     <!-- The release of ufal/atrium-ocr-postprocess whose batch image both tools run: the first whose
-         entry point runs Galaxy's job script, refreshed to v2.0.0-beta (record 2.0, atrium-project#84). -->
-    <token name="@TOOL_VERSION@">2.0.0-beta</token>
+         entry point runs Galaxy's job script, refreshed to v2.0.1-beta (record 2.0, atrium-project#84).
+         Strict reading is its only behaviour: a document that cannot be read in full fails the job, so
+         the tools have no option for it (the image refuses the old flags). -->
+    <token name="@TOOL_VERSION@">2.0.1-beta</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <!-- The perplexity model of the line classifier, as the atrium_hf_models table names it. -->
     <token name="@QWEN@">Qwen/Qwen2.5-0.5B</token>
@@ -65,9 +67,6 @@ python3 /app/run_pipeline.py
     #if $baseline:
         --document-json '$baseline'
     #end if
-    #if $method.kind == 'text-lines':
-        $method.strict
-    #end if
 ]]></token>
     <token name="@COLLECT@"><![CDATA[
 cd "\$JOB" &&
@@ -100,18 +99,14 @@ with open(target, "w", encoding="utf-8") as handle:
 
     <xml name="inputs">
         <param name="document" type="data" format="xml,json,txt,csv,tsv,tabular,html,pdf,docx,xlsx,markdown" label="OCR output or text-bearing document"
-            help="One document per job: an ALTO file (one or many pages), OCR JSON, or a text-bearing file (plain text, CSV or TSV with a text column, hOCR, PAGE XML, Tesseract TSV, PDF, DOCX, XLSX, Markdown). For a collection, the tool runs once per document; the element name becomes the document id."/>
+            help="One document per job: an ALTO file (one or many pages), OCR JSON, or a text-bearing file (plain text, CSV or TSV with a text column, hOCR, PAGE XML, Tesseract TSV, PDF, DOCX, XLSX, Markdown). A document that cannot be read in full fails the job. For a collection, the tool runs once per document; the element name becomes the document id."/>
         <conditional name="method">
             <param name="kind" type="select" label="Reading method">
                 <option value="text-lines" selected="true">Text lines: any of the formats above, ALTO included; writes the line table</option>
                 <option value="alto-tools">ALTO: page texts in alto-tools reading order, and one ALTO file per page</option>
                 <option value="json-keys">OCR JSON: page texts from the JSON's text fields</option>
             </param>
-            <when value="text-lines">
-                <param name="strict" type="boolean" truevalue="--strict" falsevalue="--no-strict" checked="true"
-                    label="Fail when the document cannot be read"
-                    help="Otherwise an empty, unreadable or image-only file is reported in the pages report and skipped."/>
-            </when>
+            <when value="text-lines"/>
             <when value="alto-tools"/>
             <when value="json-keys"/>
         </conditional>

@@ -1,5 +1,5 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-11-30 (#79 / #4 / #17: three workflow pages made full narratives; SSHOMP texts for v2.0.0-beta; not pushed), at the end of the file (this file is not in date order)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `8d0742d` (`v1`, moved 12-01 to the merge of #98), which all six tools call by commit; `main` = `test` = `8d0742d`. The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-02 (round 5 of v2.0.1-beta: `tag_release.py` dispatches a missed release run, the release docs, GLAM pages, the version pages at 2.0.1-beta, the Galaxy wrappers at 2.0.1-beta after DARIAH's first `planemo test` (#66); not pushed), at the end of the file (this file is not in date order)._
 > _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_3011.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
@@ -4479,3 +4479,51 @@ candidates are six `.3` releases carrying #6's step 1.
   fails the request or the run) in the glossary and its page.
 * **Report:** one PR per repository (§0, §8).
 * **Not pushed.**
+
+## 2026-12-02 — round 5 of v2.0.1-beta (`v2-beta-fix`): a missed release run, the release docs, GLAM pages, version pages
+
+The user folded the three groups planned for 2.1.0 into v2.0.1-beta (fail-fast fixes, paradata and CI, GLAM docs);
+items waiting on David Novák or on #84 stay out. Tag day: 2026-12-03. This PR merges after the six tags.
+
+* **#40:** `scripts/tag_release.py` dispatches `release.yml` on the tag when the tag push starts no Release Bundle run
+  within `--wait`, then waits again (`--no-dispatch` turns it off); three new tests. `docs/release_trust.md`: that
+  dispatch, how curated notes reach an immutable release (`gh release edit --notes-file`), and a release-docs
+  checklist. `docs/docker_gha.md`: `git fetch origin --tags --force` before a re-pin, since `v1` moves.
+* **#67 R7:** `tests/test_pin_hub_reusables.py` counts keyword-extract's nine callers (its new dispatch-only
+  `llm-image.yml`).
+* **#79 (GLAM readers):** 14 glossary rows (ARIADNE, beta, SHA-512, cluster, Creative Commons, digest, Digital
+  Archive, File API, Galaxy, Hugging Face Hub, Kubernetes, licence flag, service-level agreement, YOLO); the home
+  page's environments sentence; `for-archives.md` (from 2.0.0-beta, the limits cell, the accuracy caveat: 93.9–95.6 %
+  on documents never seen); the digital-convert workflow page as a full narrative (components, files written, limits,
+  W5/W6), and full depth on the workflows index; the drift-file count is 27; version-pinned examples in the RO-Crate
+  and k8s docs are written `<version>`.
+* **#6:** `ecosystem/licences.md` defines the licence flag.
+* **Workflow pages read again at v2.0.1-beta** (the release-docs checklist): keyword-extract (`statistical` by
+  default, `kind=both` answers 501 without a model service, the `-llm` image built locally, per page by default),
+  nlp-enrich (a layout not carried in full fails, exit 5 and 422; the TEITOK tools' paradata; `--force`; file
+  names), ocr-postprocess (the batch fails as the service does, the perplexity window, file names),
+  page-classification (the ensemble is the command line's default too, truncated scans and label conflicts
+  refused), translator (XPaths checked first, `--xsd-strict`, failed downloads and vocabularies), digital-convert
+  (unreadable DOCX tables); each Sources paragraph says what was read. `docs/rocrate_export.md`'s run-summary
+  example follows the current file name. The Galaxy wrappers stay at `2.0.0-beta+galaxy0` (parked); a later bump
+  of ocr-postprocess's must drop its `strict` parameter, since 2.0.1-beta refuses `--strict` and `--no-strict`.
+* **Version pages at 2.0.1-beta:** `_generators/repos.py` (the cards' release chip), `status.md` (current releases, a
+  3 December row), `pilot.md` (current releases and runbook links; "from release 2.0.0-beta"; digital-convert refuses
+  no readable document), the acceptance runbook's `VERSION` and identity examples, `agent-skills.md` (the translator's
+  branch carries 2.0.1-beta after its re-sync). The acceptance row ("second half of November") waits for ARÚP's date.
+* **#66 (Galaxy), after DARIAH's first `planemo test` with the images (Galaxy 26.1.1):** every wrapper and both data
+  managers at `2.0.1-beta+galaxy0`, workflows 0.5.0 (CHANGELOG). Keyword extraction: the 0.4.0 command used options
+  that came after its 2.0.0-beta image (`--no-per-page`, a run that fails with a document); its test 2 is two tests,
+  since Galaxy's test parser read the nested collection as `documents: [None]`. Translator: the log header is checked
+  with `has_text`, the log ending its lines with CRLF. OCR: the strict option is gone (2.0.1-beta refuses `--strict`
+  and `--no-strict`; the two workflows' tool states follow); line quality's two `^` assertions get `(?m)`, since
+  `has_text_matching` searches the whole file and they could never match; the schema warning in its log was
+  ocr-postprocess's own (fixed there: its first stage's record was checked as a seed). The tools' READMEs,
+  `galaxy/README.md` and the six workflow pages' Galaxy sheets follow. Replayed with Galaxy 26.1.1's parser and
+  assertions against the code tagged 2.0.1-beta: keyword extraction 4/4, translator 3/3 (live LINDAT), OCR
+  post-processing 5/5, NLP enrichment 3/3 (live UDPipe and NameTag), born-digital converter 5/5, line quality 1/1
+  (CPU, stand-ins for its two models); page classification not replayed (its weights' host is blocked here).
+  `planemo lint` clean; `workflow_lint --iwc` clean but for the ToolShed lookup.
+* **Also:** an XPath list that cannot be evaluated exits 1, not 2 (`docs_site/workflows/translator.md`, the digest).
+* **Report:** `digests/project_state_3011.md` §0 and §8 (round 5's pull requests, release-note drafts for both rounds).
+* **Not pushed;** nothing posted.

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0] - 2026-12-02
+
+Every step runs its tool at `2.0.1-beta+galaxy0`, after the first `planemo test` with the images (Galaxy 26.1.1,
+atrium-project#66). The keyword-extraction wrapper of 0.4.0 used options that came after the 2.0.0-beta image: with
+it, *Also per page* off was refused (`--no-per-page`), and a document that failed was skipped instead of failing the
+step. Both work from 2.0.1-beta. The OCR post-processing steps lose their strict option, since strict reading is
+2.0.1-beta's only behaviour: a document that cannot be read in full fails the step. Tool tests: keyword extraction
+gives one document per test (Galaxy's test parser reads no collection into a data parameter); the translator checks
+its log's header with `has_text` (the log ends its lines with CRLF); OCR line quality matches its lines with `(?m)^`
+(`has_text_matching` searches the whole file). OCR post-processing no longer warns that the record of its first stage
+is an invalid seed, which also kept every later stage's check of its own record from failing.
+
 ## [0.4.0] - 2026-11-28
 
 Every step runs its tool at `2.0.0-beta+galaxy0` (record schema 2.0, paradata 3.0; atrium-project#84).

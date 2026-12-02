@@ -16,7 +16,7 @@ authored: true
 ## Purpose
 
 Finding an archival document by what it is about needs its keywords, and two kinds answer different questions. In
-the AMČR pipeline this workflow reads the record that nlp-enrich leaves and adds both kinds to it, kept apart.
+the AMČR pipeline this workflow reads the record that nlp-enrich leaves and adds its statistical keywords to it.
 **Statistical keywords** are the phrases that characterise a document or a page against the rest of its text; they
 need no vocabulary, and each says which method found it, with its score and rank. **Controlled keywords** are
 given per line. A language model picks the term of the AMČR keyword lists or the TEATER thesaurus that describes
@@ -47,11 +47,10 @@ tool also reads nlp-enrich's CoNLL-U and TEITOK files, line tables and plain tex
 | 3   | Controlled keywords  | A language model reads each line among its neighbours on the page, with the document's first lines, and the whole vocabulary (4,711 terms) in its prompt. It answers with the term that describes the line, or `Nerelevantní (meta-text)` for a line that is not about archaeology; the Czech keywords found in it with their English translations; and a confidence. The answer must fit a schema whose allowed categories are the vocabulary's terms. | text → JSON     | Enriching, Content Analysis |
 | 4   | Record the result    | Statistical keywords go into the record's `keywords` block, each with its method, score and rank; controlled keywords into its `enrichment` block, one item per line with its page. Entities that are vocabulary terms are linked to their AMČR identifiers and AAT matches. A rerun replaces each block whole. The paradata name the method and, for the controlled kind, the backend and the model.                                                   | → JSON          | —                           |
 
-**Which kind runs.** The request chooses: `kind=statistical`, `controlled` or `both`, the default. A kind that ran
+**Which kind runs.** The request chooses: `kind=statistical`, the default, `controlled` or `both`. A kind that ran
 and failed fails the whole call, with no keywords and no record. The controlled kind runs only where a deployment
-configures a model service: without one, a request for it alone answers 501, and under `both` it is reported
-`skipped` while the statistical kind runs. The service and the batch clients reach the model through OpenRouter or
-a local Ollama.
+configures a model service: without one, a request for it, alone or under `both`, answers 501. The service and the
+batch clients reach the model through OpenRouter or a local Ollama.
 
 **The vocabulary** is built once, not per run. The AMČR keyword lists and the TEATER thesaurus are harvested, nested
 into one term list and reviewed, and each release carries the result as a CC0 asset; a run reads it. That build is
@@ -59,13 +58,14 @@ its own workflow on Pipelines —
 [W7, keyword-extract's half](../pipelines.md#w7--vocabulary-harvesting--review-keyword-extracts-half).
 
 **The research run.** `llm_run.py` compares language models for the controlled kind on their local weights, on
-GPUs, from its own image (`-llm`). It is outside the pipeline.
+GPUs, from its own image (`-llm`), which compose builds locally; releases do not publish it. It is outside the
+pipeline.
 
 ## What you get
 
 * **Statistical keywords** — the record's `keywords` block, with the keywords of the document and of each page, each
   with its method, score and rank. The batch command line writes `keywords_summary_{l|y|kb}.csv`, one row per
-  document; `KW_PER_DOC_*/<doc>_keywords.csv` per document; and, with `--per-page`, `KW_PER_PAGE_*/` per page.
+  document; `KW_PER_DOC_*/<doc>_keywords.csv` per document; and, unless `--no-per-page`, `KW_PER_PAGE_*/` per page.
 * **Controlled keywords** — the record's `enrichment.items[]`, one item per line. Each holds its page and line, the
   Czech keywords and their English translations, the TEATER or AMČR category with the identifiers of the records
   behind it, and a confidence. Entities in the record that are vocabulary terms get a `pid`. The batch clients write the same
@@ -78,7 +78,7 @@ Every output is described in
 service's answer in its runbook's
 [JSON response](https://github.com/ufal/atrium-keyword-extract/blob/test/service/README.md#json-response).
 
-In the AMČR pilot the record with both blocks goes to the store, after the last enrichment step.
+In the AMČR pilot the record goes to the store after the last enrichment step.
 
 ## Limits
 
@@ -158,7 +158,7 @@ replaces each block whole. The record carries no run data.
 "Keyword extraction from archival documents (statistical and vocabulary-controlled)".
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.0-beta+galaxy0`.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.1-beta+galaxy0`.
 
 |                               |                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 |-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -166,7 +166,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 | **Parameters**                | the method (the wrapper's default is `yake`, the tool's is `keybert`; `keybert`, its model downloaded or staged; `legacy`); how many keywords (20); the longest keyword (3 words); the language of YAKE's stop words; per page too (off)                                                                                                                                                                                                                     |
 | **Workflow outputs**          | the keyword table — `csv` (`document_id, kw-1, score-1, …`); keywords per document and per page — lists of `csv`; document records — a list of `json`; paradata — `json`                                                                                                                                                                                                                                                                                     |
 | **Container**                 | `ghcr.io/ufal/atrium-keyword-extract:<version>` — the batch image (`keywords.py`); it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). The `llm` image (the controlled kind, on a GPU) and the service image `-api` are not used                                                                                                                                                                                           |
-| **Galaxy tool**               | `atrium_keyword_extract` `2.0.0-beta+galaxy0`, the statistical kind only, with the data manager *ATRIUM Hugging Face models* for KeyBERT's model, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM OCR to keywords* and *ATRIUM born-digital documents to keywords*; a job fails when any of its documents fails. For DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) |
+| **Galaxy tool**               | `atrium_keyword_extract` `2.0.1-beta+galaxy0`, the statistical kind only, with the data manager *ATRIUM Hugging Face models* for KeyBERT's model, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM OCR to keywords* and *ATRIUM born-digital documents to keywords*; a job fails when any of its documents fails. For DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) |
 | **Compute**                   | CPU; KeyBERT uses a GPU when the destination has one                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Network or reference data** | `yake` and `legacy` need none; `keybert` downloads `paraphrase-multilingual-MiniLM-L12-v2` from the Hugging Face Hub, so a server stages it once                                                                                                                                                                                                                                                                                                             |
 | **Credentials**               | none for the statistical kind; the controlled kind needs a language-model API key, and its output is still research output, so it is not offered                                                                                                                                                                                                                                                                                                             |
@@ -176,11 +176,11 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-keyword-extract` at release `v2.0.0-beta` (`e93cc67`, 28 November 2026) on 2026-11-29. The
-post-release fixes on its `test` branch are read with the next release. Earlier readings were of `test` before the
+Read from `ufal/atrium-keyword-extract` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull
+request, on 2026-12-02. Earlier readings were at `v2.0.0-beta` (`e93cc67`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.6.0-beta` (2026-10-29), `v1.5.1-beta` (2026-10-27) and `v1.4.0-beta` (2026-10-19).
 The statistical methods of `atrium-nlp-enrich` and the controlled kind and vocabulary build of `atrium-llm-enrich`
-moved into it on 1 October 2026. The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the hub's `galaxy/`
+moved into it on 1 October 2026. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/`
 folder. This table records **provenance**, not a build instruction.
 
 | Source                                                                                                                                  | What was taken from it                                                                                      |
@@ -195,5 +195,5 @@ folder. This table records **provenance**, not a build instruction.
 | `docs/reference/outputs.md`                                                                                                             | the batch command line's files                                                                              |
 | `CITATION.cff`, `.github/production-image.json`, `.github/workflows/docker.yml`                                                         | the release and its date; the images                                                                        |
 | SSH Open Marketplace `j9fqxo`                                                                                                           | the record identifier and title                                                                             |
-| the hub's `galaxy/tools/atrium_keyword_extract/` and `galaxy/workflows/atrium_ufal/` (workflows 0.4.0)                                  | the Galaxy sheet                                                                                            |
+| the hub's `galaxy/tools/atrium_keyword_extract/` and `galaxy/workflows/atrium_ufal/` (workflows 0.5.0)                                  | the Galaxy sheet                                                                                            |
 | `DARIAH-ERIC/atrium-galaxy-tools`                                                                                                       | the Galaxy analogue                                                                                         |

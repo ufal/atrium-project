@@ -2,8 +2,8 @@
     <description>lemmatises, tags and parses Czech text lines and finds their named entities (LINDAT UDPipe and NameTag)</description>
     <macros>
         <!-- The release of ufal/atrium-nlp-enrich whose batch image this wrapper runs: the first whose
-             entry point runs Galaxy's job script, refreshed to v2.0.0-beta (record 2.0, atrium-project#84). -->
-        <token name="@TOOL_VERSION@">2.0.0-beta</token>
+             entry point runs Galaxy's job script, refreshed to v2.0.1-beta (record 2.0, atrium-project#84). -->
+        <token name="@TOOL_VERSION@">2.0.1-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <creator>

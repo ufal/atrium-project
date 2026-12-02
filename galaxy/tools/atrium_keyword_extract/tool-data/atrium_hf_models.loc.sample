@@ -13,7 +13,7 @@
 # The data manager "ATRIUM Hugging Face models" writes these lines. By hand, for example:
 #
 #   docker run --rm --user "$(id -u):0" -e HF_HOME=/tmp/hf -v /srv/atrium-hf-models:/models \
-#     ghcr.io/ufal/atrium-keyword-extract:2.0.0-beta python3 -c "from huggingface_hub import snapshot_download; \
+#     ghcr.io/ufal/atrium-keyword-extract:2.0.1-beta python3 -c "from huggingface_hub import snapshot_download; \
 #     snapshot_download('Qwen/Qwen2.5-0.5B', revision='060db6499f32faf8b98477b0a26969ef7d8b9987', \
 #     local_dir='/models/Qwen2.5-0.5B-060db64', ignore_patterns=['onnx/*', 'openvino/*', '*.h5', '*.msgpack', '*.ot', 'pytorch_model.bin'])"
 #

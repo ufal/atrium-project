@@ -1,11 +1,12 @@
 # ATRIUM page classification: Galaxy tool
 
 **Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
-2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84), and on 2026-12-02
+to `2.0.1-beta`.
 
 `page_classification.xml` runs the batch image of
 [ufal/atrium-page-classification](https://github.com/ufal/atrium-page-classification) at release
-`2.0.0-beta` (`ghcr.io/ufal/atrium-page-classification:2.0.0-beta`). It sorts page images, or the pages of a PDF,
+`2.0.1-beta` (`ghcr.io/ufal/atrium-page-classification:2.0.1-beta`). It sorts page images, or the pages of a PDF,
 into eleven categories and writes the Top-N table, the paradata and the ATRIUM document record.
 
 The image's entry point runs Galaxy's job script as given (since `v1.10.5-beta`): no `--entrypoint` setting is

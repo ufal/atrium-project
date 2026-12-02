@@ -16,9 +16,9 @@ institution. Unfamiliar words are explained in the [glossary](glossary.md).
 In the AMČR pilot, a document uploaded to AMČR goes through the tools in one job:
 
 1. **digital-convert** reads a PDF or an office file directly, with no OCR, and gives each page a
-   verdict: is its text usable? It never refuses a document. An office file's text is always its own;
-   only a page that holds nothing but a picture, such as a pasted scan, needs text recognition. Every
-   picture, chart or drawing is marked with its place on the page.
+   verdict: is its text usable? From release 2.0.0-beta it never refuses a document. An office file's
+   text is always its own; only a page that holds nothing but a picture, such as a pasted scan, needs
+   text recognition. Every picture, chart or drawing is marked with its place on the page.
 2. **The ATR**, the text-recognition service of AIS CR, reads what has no usable text: an image, or a
    whole document of which any page needs text recognition, with those pages marked.
    **page-classification** looks at those pages, and at the pages that show pictures, charts or drawings,
@@ -50,7 +50,7 @@ made through them: the linguistic layer, the entities, the TEITOK file and the E
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | page-classification | a page type for every page, with a score, and the next likely types                                                            | pages with a low score; typed text taken for mixed text, and handwritten tables taken for typed ones, are the most common mistakes                     |
 | ocr-postprocess     | every text line with its language and a quality label: `Clear`, `Noisy`, `Trash` (illegible), `Non-text` or `Empty`            | short lines without Czech diacritics labelled `Clear`, since some are OCR garbage; lines in languages other than Czech, which are scored less reliably |
-| digital-convert     | the pages and lines in reading order, with headings and tables, and where each line sits on the page; a verdict for every page | tables without ruling lines, which are read column by column; letter-spaced captions and map labels, which come apart; pages marked for the ATR        |
+| digital-convert     | the pages and lines in reading order, with headings and tables, and where each line sits on the page; a verdict for every page | tables of two columns without ruling lines, which are read column by column; footnotes, which are not marked; pages marked for the ATR                 |
 | nlp-enrich          | base forms, parts of speech, grammar and names, in a TEITOK file that can be searched and shown over the scan                  | it works on Czech only; its name recogniser is a general model, not one trained on archaeological texts                                                |
 | keyword-extract     | keywords for each document and page; optionally, terms from AMČR's keyword lists and the TEATER thesaurus                      | the vocabulary-based keywords are experimental and not yet evaluated                                                                                   |
 | translator          | the metadata record, its free-text fields in English                                                                           | no person has checked the translations yet; where a record must stay valid AMČR, use the default "replace" mode                                        |
@@ -62,9 +62,10 @@ Each tool's own README lists its limits in full, under "Limits and maturity".
 The tools' tests check that the programs do what their documentation says. They do not measure how
 often the results are right. That has been measured for two tools only:
 
-- **page-classification** was measured on about 4,800 pages per model that the model had never seen.
+- **page-classification** was measured on about 4,800 pages per model that the model was not trained on.
   It names the right page type first for 94.6–95.9 % of them, and among its first three for
-  99.8–99.9 %. Born-digital pages, and documents unlike the archaeological reports it was trained on,
+  99.8–99.9 %. About a quarter of those pages come from documents whose other pages it was trained on;
+  on pages of documents it never saw, it names the right type first for 93.9–95.6 %. Born-digital pages, and documents unlike the archaeological reports it was trained on,
   were not measured ([what was measured](https://github.com/ufal/atrium-page-classification/blob/test/docs/evaluation/results.md)).
 - **ocr-postprocess** was checked against 2,067 lines labelled by hand, and its rule changes were
   measured over both collections: 113,101 documents and 71.8 million lines from ARÚP and ARÚB. One

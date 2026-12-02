@@ -35,9 +35,10 @@ pass and the commit's checks passed, and pushes exactly one ref:
   * the tag exists neither on the remote nor, unpushed, locally (delete a local-only tag first).
 
 Then it creates an annotated tag on HEAD and pushes `refs/tags/<tag>` alone. With the `gh` CLI it
-waits for the Release Bundle run of that tag and prints its URL. When none appears, the recovery
-is a dispatch of the same workflow on the tag, which is a full release, not a dry run: every
-publish condition in release.yml and docker-tool.reusable.yml reads `refs/tags/v`.
+waits for the Release Bundle run of that tag and prints its URL. When none appears within `--wait`
+seconds, it dispatches the same workflow on the tag itself and waits again: on a tag ref that
+dispatch is a full release, not a dry run, because every publish condition in release.yml and
+docker-tool.reusable.yml reads `refs/tags/v`. `--no-dispatch` only prints the command:
 
     gh workflow run release.yml --ref <tag>     (or Actions → Release Bundle → Run workflow → the tag)
 
@@ -278,6 +279,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="check everything, tag nothing")
     parser.add_argument("--wait", type=int, default=90, help="seconds to wait for the Release Bundle run (gh)")
     parser.add_argument(
+        "--no-dispatch",
+        action="store_true",
+        help="when the tag push starts no Release Bundle run, print the dispatch command instead of running it",
+    )
+    parser.add_argument(
         "--no-ci-check",
         action="store_true",
         help="tag without checking the commit's CI runs (its pull request's and its own)",
@@ -318,6 +324,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     if url:
         print(f"tag_release: Release Bundle run: {url}")
         return 0
+    if args.gh and slug and args.wait > 0 and not args.no_dispatch:
+        # The tag push started no run (more than three tags pushed at once, or no cause recorded;
+        # see above): dispatch the release on the tag, which on a tag ref is the release itself.
+        proc = subprocess.run(
+            [args.gh, "workflow", "run", RELEASE_WORKFLOW, "--repo", slug, "--ref", args.tag],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode == 0:
+            print(
+                f"tag_release: the tag push started no run in {args.wait} s; dispatched {RELEASE_WORKFLOW} on {args.tag}"
+            )
+            url = wait_for_run(args.gh, slug, args.tag, args.wait)
+            if url:
+                print(f"tag_release: Release Bundle run: {url}")
+                return 0
+        else:
+            why = (proc.stderr or proc.stdout).strip()
+            print(f"tag_release: dispatching {RELEASE_WORKFLOW} on {args.tag} failed: {why}", file=sys.stderr)
     actions = f"https://github.com/{slug}/actions/workflows/{RELEASE_WORKFLOW}" if slug else "the Actions tab"
     seen = "no run seen yet" if args.gh else "gh is not installed, so the run was not checked"
     print(

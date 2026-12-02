@@ -1,9 +1,10 @@
 <tool id="atrium_keyword_extract" name="ATRIUM keyword extraction" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="24.0">
     <description>finds the keywords of documents and their pages with KeyBERT, YAKE or lemma frequency</description>
     <macros>
-        <!-- The release of ufal/atrium-keyword-extract whose batch image this wrapper runs: the first
-             whose entry point runs Galaxy's job script, refreshed to v2.0.0-beta (record 2.0, atrium-project#84). -->
-        <token name="@TOOL_VERSION@">2.0.0-beta</token>
+        <!-- The release of ufal/atrium-keyword-extract whose batch image this wrapper runs: v2.0.1-beta, the
+             first whose command line can leave out the per-page keywords and fails the run when a document
+             fails (atrium-project#84). The v2.0.0-beta image had neither. -->
+        <token name="@TOOL_VERSION@">2.0.1-beta</token>
         <token name="@VERSION_SUFFIX@">0</token>
         <!-- KeyBERT's sentence-embedding model, as the atrium_hf_models table names it. -->
         <token name="@KEYBERT_MODEL@">sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</token>
@@ -48,8 +49,8 @@ mkdir -p input baselines out/docs out/pages out/records out/paradata "\$TMPDIR" 
 #end for
 
 ## A document that cannot be read, or yields no keywords, is reported on stderr and gets no output; the
-## run then exits non-zero and the job fails (fail-fast, as the command line and the service since
-## v2.0.0-beta). A run where every document was read but none yielded keywords fails too.
+## run then exits non-zero and the job fails (fail-fast, as the command line and the service do from
+## v2.0.1-beta). A run where every document was read but none yielded keywords fails too.
 python3 /app/keywords.py
     -i input
     -o out/keywords.csv
@@ -179,26 +180,35 @@ mv out/paradata/*_keyword-extract.json '$paradata'
                 </assert_contents>
             </output>
         </test>
-        <!-- YAKE on a TEITOK file and on a born-digital record (digital-convert's docproc, built by
-             ocr-postprocess; record schema 2.0), per page too. -->
+        <!-- YAKE, per page too, on a TEITOK file and then on a born-digital record (digital-convert's
+             docproc, built by ocr-postprocess; record schema 2.0). One document per test: Galaxy's test
+             parser reads a data parameter only from value=, not from a nested collection. Several
+             documents in one job are tested by the born-digital workflow, whose collection has two. -->
         <test expect_num_outputs="5">
-            <param name="documents">
-                <collection type="list">
-                    <element name="CTX000000001" value="CTX000000001.teitok.xml" ftype="tei"/>
-                    <element name="rich" value="rich.document.json" ftype="json"/>
-                </collection>
-            </param>
+            <param name="documents" value="CTX000000001.teitok.xml" ftype="tei"/>
             <param name="num_keywords" value="5"/>
             <param name="max_words" value="2"/>
             <param name="per_page" value="true"/>
             <output name="keywords" ftype="csv">
                 <assert_contents>
                     <has_text text="CTX000000001,Výzkumná zpráva,"/>
+                </assert_contents>
+            </output>
+            <output_collection name="page_keywords" type="list" count="1"/>
+            <output_collection name="records" type="list" count="1"/>
+        </test>
+        <test expect_num_outputs="5">
+            <param name="documents" value="rich.document.json" ftype="json"/>
+            <param name="num_keywords" value="5"/>
+            <param name="max_words" value="2"/>
+            <param name="per_page" value="true"/>
+            <output name="keywords" ftype="csv">
+                <assert_contents>
                     <has_text text="rich,"/>
                 </assert_contents>
             </output>
-            <output_collection name="page_keywords" type="list" count="2"/>
-            <output_collection name="records" type="list" count="2">
+            <output_collection name="page_keywords" type="list" count="1"/>
+            <output_collection name="records" type="list" count="1">
                 <element name="rich" ftype="json">
                     <assert_contents>
                         <has_text text="&quot;method&quot;: &quot;yake&quot;"/>
@@ -241,7 +251,7 @@ offered here.
 CoNLL-U, TEITOK, ATRIUM document records (for example from *ATRIUM OCR post-processing*, which builds them), line
 tables with a ``text`` column (lines marked Trash, Garbage, Inverted or Empty are left out), and plain
 text. A document that cannot be read, or yields no keywords, is reported and fails the job: nothing is
-kept, as the command line and the service do since v2.0.0-beta.
+kept, as the command line and the service do from v2.0.1-beta.
 
 **Outputs**
 

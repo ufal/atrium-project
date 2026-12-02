@@ -41,7 +41,7 @@ records them and the rule that selected them, and nothing routes on the category
 | #   | Step                    | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | In → out        | Activity    |
 |-----|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|-------------|
 | 1   | Prepare the page images | A PDF is rendered to one image per page with pypdfium2 at 300 dpi (`PDF_RENDER_DPI`), by the command line (`-f report.pdf`, or `-ff pdf` for a folder) and the HTTP service alike; `--pages` (`pages`) selects part of it. The bundled converters (`data_scripts/`: pdftoppm on Unix, ImageMagick with Ghostscript on Windows) remain for preparing training pages. Each image is named after its document and page number, `<document>-<page>.png`; the number after the last `-` or `_` becomes the page number in every result. | PDF → PNG, JPEG | Converting  |
-| 2   | Choose the model        | One fine-tuned model — a named revision of `ufal/vit-historical-page` — or the five-model ensemble (`--best`, or `version=all`, the service's default), which averages the scores of revisions `v1.4`–`v5.4`: three Vision Transformers, a RegNetY and an EfficientNetV2. Naming a revision explicitly keeps results reproducible.                                                                                                                                                                                                 | —               | —           |
+| 2   | Choose the model        | One fine-tuned model — a named revision of `ufal/vit-historical-page` — or the five-model ensemble (the default of the command line and the service; `--best`, `version=all`), which averages the scores of revisions `v1.4`–`v5.4`: three Vision Transformers, a RegNetY and an EfficientNetV2. Naming a revision explicitly keeps results reproducible.                                                                                                                                                                          | —               | —           |
 | 3   | Classify the pages      | Each image is resized to the model's input size, scored for all eleven categories, and the scores are turned into probabilities. The highest-ranked categories (three by default) are kept with their scores, best first. A single page, a folder or a whole tree can be processed.                                                                                                                                                                                                                                                | PNG, JPEG → CSV | Identifying |
 | 4   | Review the results      | The result table gives each page's best category (`CLASS-1`) and its confidence (`SCORE-1`). A low top score with a close second marks a page worth a human look; the all-scores table and, with the ensemble, one vote per model make disagreement visible.                                                                                                                                                                                                                                                                       | CSV → CSV       | —           |
 | 5   | Use the categories      | Each category suggests what a page needs to be read (table below). In the AMČR pipeline the category is recorded with the page, and nothing routes on it. Outside the pipeline, a person or a script reading the result table can choose pages for a later processing campaign.                                                                                                                                                                                                                                                    | —               | —           |
@@ -77,7 +77,9 @@ and turning PDFs into a labelled training set and corrections back into it
 * **A provenance record** — the paradata log of the run, or the `paradata` of a service answer,
   with each component's licence.
 * **A document record** (on request) — `page_categories` maps each page to its label, and every
-  page carries its category and confidence, ready for the next stage to build on.
+  page carries its category and confidence, ready for the next stage to build on. A page whose number
+  is another page's label in the record is refused (422 `page_label_conflict`; the command line
+  writes no record and exits 1), since its category would have no key.
 
 Every column is described in
 [Reference → Outputs](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/outputs.md#the-files-a-run-writes).
@@ -101,15 +103,15 @@ Every column is described in
   PDF is refused (413) before any page is rendered, and the `pages` field classifies part of it
   instead. An upload is at most 10 MB by default (`MAX_UPLOAD_MB`). The command line has no such
   cap.
-* **Truncated images.** The command-line tool classifies a truncated scan, its missing part
-  filled grey; the HTTP service refuses it (422).
+* **Truncated images are unreadable pages.** The HTTP service refuses a truncated scan (422); the
+  command line writes no record for its document and exits 1.
 * **The ensemble is all five models or none.** If one of the five fails to load or run, the service
-  answers 500 and the command line's `--best` exits 1 with failed paradata; an average of fewer models
+  answers 500 and the command line exits 1 with failed paradata; an average of fewer models
   is never returned. `models_used` lists the five revisions that answered (per page for a PDF).
 
 ## Provenance and licence
 
-Each command-line run writes `<stamp>_page-classification.json`, the paradata log. The HTTP
+Each command-line run writes `<run_id>-<8 hex>_page-classification.json`, the paradata log. The HTTP
 service writes no file: each answer carries the same record in `paradata`, the call's RO-Crate
 `CreateAction`. The paradata lists the components the run actually used, each with its licence,
 as declared in the tool's `setup/para_config.txt`:
@@ -154,7 +156,7 @@ at LINDAT as [`hdl:20.500.12800/1-6184`](http://hdl.handle.net/20.500.12800/1-61
 method in [arXiv:2507.21114](https://arxiv.org/abs/2507.21114).
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.0-beta+galaxy0`.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.1-beta+galaxy0`.
 
 |                               |                                                                                                                                                                                                                                                                                                                                                                   |
 |-------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -162,7 +164,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 | **Parameters**                | model revision (`v4.4` by default) or the five-model ensemble; how many categories to keep per page (3); for page images, the categories whose pages are routed onward; for a PDF, which pages to classify (empty: every page); whether the all-scores table and the record are written                                                                           |
 | **Workflow outputs**          | Top-N table — `csv`; all-scores table — `csv`; votes per model — `csv` (ensemble); paradata — `json`; document record — `json` (a list of them for page images); the pages to route onward — `txt` (element identifiers for *Filter collection*)                                                                                                                  |
 | **Container**                 | `ghcr.io/ufal/atrium-page-classification:<version>` — the batch image (`run.py`); it runs the job script Galaxy hands it                                                                                                                                                                                                                                          |
-| **Galaxy tool**               | `atrium_page_classification` `2.0.0-beta+galaxy0` and the data manager *ATRIUM page-classification models*, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with three workflows (page images; PDFs; classify, OCR and translate scanned pages); for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) |
+| **Galaxy tool**               | `atrium_page_classification` `2.0.1-beta+galaxy0` and the data manager *ATRIUM page-classification models*, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with three workflows (page images; PDFs; classify, OCR and translate scanned pages); for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) |
 | **Compute**                   | CPU; a GPU destination speeds up large collections                                                                                                                                                                                                                                                                                                                |
 | **Network or reference data** | the weights staged on the server once (`run.py --hf --models-dir DIR`, a data table) and read offline; the Hugging Face Hub only as a fallback                                                                                                                                                                                                                    |
 | **Scanned PDFs**              | rendered by the tool itself with pypdfium2 at 300 dpi (`PDF_RENDER_DPI`); `--pages` selects part of a PDF                                                                                                                                                                                                                                                         |
@@ -172,11 +174,12 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-page-classification` on its `test` branch, which carries release 2.0.0-beta, on
-2026-11-21 (the default branch **`vit`** catches up when `test` is merged into it). Earlier readings were at
-`v1.12.0-beta` (2026-10-29), `v1.10.5-beta` (2026-10-27) and `v1.9.5-beta` (2026-10-19). This table records
+Read from `ufal/atrium-page-classification` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull
+request, on 2026-12-02 (the default branch **`vit`** catches up when `test` is merged into it). Earlier readings
+were of `test` carrying release 2.0.0-beta (2026-11-21), and at `v1.12.0-beta` (2026-10-29), `v1.10.5-beta`
+(2026-10-27) and `v1.9.5-beta` (2026-10-19). This table records
 **provenance**, not a build instruction.
-The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the hub's `galaxy/` folder.
+The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder.
 
 | Source                                                                                                                                                            | What was taken from it                                                                  |
 |-------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|

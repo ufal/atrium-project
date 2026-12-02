@@ -53,18 +53,22 @@ each page and a box for each line, so word boxes are shared out from the line bo
 approximate. A line whose box is only its block's gets none. The boxes are in the record's coordinate space, PDF
 points: the command line scales them to the page images (`INPUT_PAGES_DIR`) or to a resolution (`IMAGE_DPI`), and
 the service returns them in points. A record without boxes, a spreadsheet's or a text file's, gives the pages and
-lines only.
+lines only. A layout that is there but cannot be carried in full, such as an unreadable or partial ALTO or boxes on
+a page of unknown size, fails the document rather than giving a TEITOK file without its boxes.
 
 **Rescaling.** `POST /rescale` (or `fix_teitok_bboxes.py` on the command line) rewrites the boxes of a finished
 TEITOK file for page images of another size, page by page. For the points of a record, give `scale` = the images'
-DPI / 72.
+DPI / 72. Its answer carries the call's paradata, as `/project_record`'s does, and the script writes them beside
+each file it rewrites.
 
 **When a run stops**, the runner's exit code says why, and the service answers with the matching HTTP status.
 LINDAT not answering after its retries is exit 6 (502 `upstream_unavailable`); every attempt timing out is exit 7
 (504); LINDAT refusing the request, such as for an unknown model, is exit 8 (500). A TEITOK file that fails its
-contract is exit 5 (500), a writer defect. Before the first stage the runner checks that the stages' `python3` can
-import what they need; if it cannot, it stops with exit 3 (500) and says how to fix it. A record that was asked
-for and not written fails the run as well (exit 1, 502). The usage guide's
+contract is exit 5 (500), a writer defect; a layout that cannot be carried in full is exit 5 too, answered 422.
+Before the first stage the runner checks that the stages' `python3` can import what they need; if it cannot, it
+stops with exit 3 (500) and says how to fix it. A record that was asked for and not written fails the run as well
+(exit 1, 502), and so do run paradata that cannot be written (exit 1, 500). With `--force` the runner still runs the
+stages after a failed one, then exits with the first failure's code. The usage guide's
 [exit codes](https://github.com/ufal/atrium-nlp-enrich/blob/test/docs/usage.md#exit-codes) list them all.
 
 **Optional stages.** Documents that are not ALTO, such as PDF, office files, PAGE XML or hOCR, can be converted
@@ -85,8 +89,9 @@ TEITOK file keeps the linguistics and the layout only.
 * **CoNLL-U and tables** — `UDP_NE/<doc>/<doc>.conllu` with the entities added, `UDP_NE/<doc>/<doc>.csv` with the
   tokens, lemmas and entities, `NE/<doc>/<doc>-<page>.tsv` per page, and `summary_ne_counts.csv` for the
   collection.
-* **A provenance record** — one `<stamp>_nlp-enrich.json` per stage and the merged
-  `<stamp>_nlp-enrich_pipeline-run.json`, or the `paradata` of the service's answer.
+* **A provenance record** — one `<run_id>-<8 hex>_nlp-enrich.json` per stage and the merged
+  `<run_id>-<8 hex>_nlp-enrich_pipeline-run.json`, or the `paradata` of the service's answer (in a ZIP answer,
+  `paradata/<doc_id>.create-action.json`).
 
 Every output file is listed in
 [Reference → Outputs](https://github.com/ufal/atrium-nlp-enrich/blob/test/docs/reference/outputs.md), and the
@@ -123,10 +128,10 @@ English metadata.
 
 ## Provenance and licence
 
-Each stage writes a paradata log, `<stamp>_nlp-enrich.json`, and a whole-pipeline run merges them into one run
-summary. Over HTTP the run's paradata come back with the answer, as a Process Run Crate action (`paradata`): the
-record read and the record and TEITOK file written, as AMČR distributions by name and SHA-512. The paradata list
-the components a run used, each with its licence or terms, as declared in the tool's `para_config.txt`:
+Each stage writes a paradata log, `<run_id>-<8 hex>_nlp-enrich.json`, and a whole-pipeline run merges them into one
+run summary. Over HTTP the run's paradata come back with the answer, as a Process Run Crate action (`paradata`): the
+record read and the record and TEITOK file written, as AMČR distributions by name and SHA-512. The paradata list the
+components a run used, each with its licence or terms, as declared in the tool's `para_config.txt`:
 
 | Component                                                              | Licence         | Used when                                         |
 |------------------------------------------------------------------------|-----------------|---------------------------------------------------|
@@ -168,7 +173,7 @@ and [NameTag](https://marketplace.sshopencloud.eu/tool-or-service/nMF4rm), and s
 format it writes, [TEITOK](https://marketplace.sshopencloud.eu/tool-or-service/RK2Kb3).
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.0-beta+galaxy0`.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.1-beta+galaxy0`.
 
 |                          |                                                                                                                                                                                                                                                                                                      |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -176,7 +181,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 | **Parameters**           | whether the lines marked untrustworthy are left out; the four stages always run and TEITOK is always written                                                                                                                                                                                         |
 | **Workflow outputs**     | CoNLL-U with `NER=` per word — `tabular` (no `conllu` datatype on DARIAH's Galaxy); tokens — `csv`; entities per page — `csv`; TEITOK — `tei`; paradata — `json`; document record — `json`                                                                                                           |
 | **Container**            | `ghcr.io/ufal/atrium-nlp-enrich:<version>` — the batch image (`run_pipeline.py`); it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). Its paths come only from a config file, so a job script writes one with absolute paths. The service image `-api` is not used |
-| **Galaxy tool**          | `atrium_nlp_enrich` `2.0.0-beta+galaxy0`, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflow *ATRIUM OCR to keywords*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                                               |
+| **Galaxy tool**          | `atrium_nlp_enrich` `2.0.1-beta+galaxy0`, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflow *ATRIUM OCR to keywords*; for DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>)                                               |
 | **Compute**              | CPU                                                                                                                                                                                                                                                                                                  |
 | **Network**              | outbound HTTPS to LINDAT UDPipe (`czech-pdt-ud-2.15-241121`) and NameTag 3 (`nametag3-multilingual-onto-260521`); Czech only                                                                                                                                                                         |
 | **Credentials**          | none                                                                                                                                                                                                                                                                                                 |
@@ -186,10 +191,10 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-nlp-enrich` at release `v2.0.0-beta` (`328da74`, 28 November 2026) on 2026-11-29. The
-post-release fixes on its `test` branch are read with the next release. Earlier readings were of `test` before the
-release (2026-11-21), and at `v1.3.0-beta` (2026-10-29), `v1.2.0-beta` (2026-10-26) and `v1.1.2-beta` (2026-10-19).
-The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the hub's `galaxy/` folder. This table records
+Read from `ufal/atrium-nlp-enrich` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull request, on
+2026-12-02. Earlier readings were at `v2.0.0-beta` (`328da74`, 2026-11-29), of `test` before that release
+(2026-11-21), and at `v1.3.0-beta` (2026-10-29), `v1.2.0-beta` (2026-10-26) and `v1.1.2-beta` (2026-10-19).
+The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder. This table records
 **provenance**, not a build instruction.
 
 | Source                                                                                                                                                                   | What was taken from it                                                                                                        |
@@ -205,5 +210,5 @@ The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0` and the hub's `galaxy
 | `CITATION.cff`, `CONTRIBUTING.md` § Release History                                                                                                                      | the release and its date                                                                                                      |
 | `data_samples/`                                                                                                                                                          | test data                                                                                                                     |
 | SSH Open Marketplace `EMhu3X`, `i6piia`, `nMF4rm`, `RK2Kb3`                                                                                                              | the record identifiers                                                                                                        |
-| the hub's `galaxy/tools/atrium_nlp_enrich/` and `galaxy/workflows/atrium_ufal/` (workflows 0.4.0)                                                                        | the Galaxy sheet                                                                                                              |
+| the hub's `galaxy/tools/atrium_nlp_enrich/` and `galaxy/workflows/atrium_ufal/` (workflows 0.5.0)                                                                        | the Galaxy sheet                                                                                                              |
 | `galaxyproject/tools-iuc` (`stanza`); `lappsgrid-incubator/GalaxyMods` (`tools/lindat`)                                                                                  | the Galaxy analogues                                                                                                          |

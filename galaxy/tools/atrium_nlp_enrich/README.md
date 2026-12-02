@@ -1,10 +1,11 @@
 # ATRIUM NLP enrichment: Galaxy tool
 
 **Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Refreshed on
-2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84).
+2026-11-28 to the `2.0.0-beta` batch image (record schema 2.0, paradata 3.0; atrium-project#84), and on 2026-12-02
+to `2.0.1-beta`.
 
 `nlp_enrich.xml` runs the batch image of [ufal/atrium-nlp-enrich](https://github.com/ufal/atrium-nlp-enrich) at
-release `2.0.0-beta` (`ghcr.io/ufal/atrium-nlp-enrich:2.0.0-beta`). It annotates the text lines of one Czech document
+release `2.0.1-beta` (`ghcr.io/ufal/atrium-nlp-enrich:2.0.1-beta`). It annotates the text lines of one Czech document
 per job with LINDAT UDPipe 2 and NameTag 3 and, with the document's ALTO, writes TEITOK with each word's position. A
 collection maps over the tool, one job per document.
 

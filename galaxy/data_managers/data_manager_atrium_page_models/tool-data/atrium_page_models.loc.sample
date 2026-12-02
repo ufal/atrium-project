@@ -11,7 +11,7 @@
 # The data manager "ATRIUM page-classification models" writes these lines. By hand:
 #
 #   for r in v1.4 v2.4 v3.4 v4.4 v5.4; do
-#     docker run --rm --user "$(id -u):0" -v /srv/atrium-page-models:/models ghcr.io/ufal/atrium-page-classification:2.0.0-beta \
+#     docker run --rm --user "$(id -u):0" -v /srv/atrium-page-models:/models ghcr.io/ufal/atrium-page-classification:2.0.1-beta \
 #       --hf -rev "$r" --models-dir /models
 #   done
 #

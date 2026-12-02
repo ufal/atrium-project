@@ -157,9 +157,10 @@ stores nothing of it. The translator runs apart, when a record is archived. The 
 [Pipelines](pipelines.md#the-route-through-the-pipeline).
 
 **Six tools, each in its own repository.** Each tool is a command-line program and an HTTP service built
-from the same code. Each ships as container images. The tools need very different environments: a
-vision-model stack, CPU rules, remote translation services, GPU language models. So they are not
-combined into one program.
+from the same code. Each ships as container images. The tools need very different environments: image
+models for page types, small language models that run on a CPU for line quality, LINDAT's remote services
+for language analysis and translation, and a language-model service for the controlled keywords. So they
+are not combined into one program.
 
 **One record per document.** A JSON file, `<doc_id>.document.json`, ties the stages together.
 ocr-postprocess builds it, and each later stage adds the blocks it owns: by the end it holds the pages, the

@@ -255,12 +255,12 @@ sample paradata (the versions are illustrative) it reads:
   "@type": "CreateAction",
   "name": "atrium-ocr-postprocess run 260724-101112",
   "instrument": {
-    "@id": "https://github.com/ufal/atrium-ocr-postprocess/releases/tag/v1.16.0-beta",
+    "@id": "https://github.com/ufal/atrium-ocr-postprocess/releases/tag/v<version>",
     "@type": "SoftwareApplication",
-    "name": "atrium-ocr-postprocess", "version": "1.16.0-beta",
+    "name": "atrium-ocr-postprocess", "version": "<version>",
     "creator": [ { "@id": "https://orcid.org/0009-0002-4773-2797", "@type": "Person", "name": "Kateryna Lutsai" }, "…" ]
   },
-  "containerImage": { "@id": "#image:ghcr.io/ufal/atrium-ocr-postprocess-api:1.16.0-beta", "…": "…" },
+  "containerImage": { "@id": "#image:ghcr.io/ufal/atrium-ocr-postprocess-api:<version>", "…": "…" },
   "object": [
     { "@id": "#atr/docproc-json@cccccccccccccccc", "@type": "CreativeWork", "name": "atr/docproc-json", "sha512": "cccc…" },
     { "@id": "#atrium/document-json@dddddddddddddddd", "@type": "CreativeWork", "name": "atrium/document-json", "sha512": "dddd…" }
@@ -417,7 +417,7 @@ rather than re-describing them, so it stays the same size for five documents as 
 
 ```bash
 python3 atrium_rocrate.py --run doc_json/*.document.json \
-    --paradata paradata/260724-101112_pipeline-run.json \
+    --paradata paradata/261203-101112-1a2b3c4d_ocr-postprocess_pipeline-run.json \
     --out-dir crates/
 ```
 

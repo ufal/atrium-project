@@ -1,7 +1,7 @@
 # ATRIUM Galaxy workflows (ÚFAL tools)
 
-**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Release 0.4.0
-(2026-11-28) chains the `2.0.0-beta` batch images; the workflows are not the pilot's route.
+**Status:** handed to DARIAH for testing; further Galaxy work is parked during the AMČR pilot. Release 0.5.0
+(2026-12-02) chains the `2.0.1-beta` batch images; the workflows are not the pilot's route.
 
 Six workflows for the ATRIUM tools wrapped in `../../tools/`, as Galaxy `.ga` files (format-version 0.1). Import each
 with *Workflows → Import* on a Galaxy that has the tools; on DARIAH's test instance

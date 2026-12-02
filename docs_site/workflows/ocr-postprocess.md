@@ -82,7 +82,8 @@ function. Building or re-scoring a record, and the batch pipeline, run the passe
 
 **Perplexity in batches.** The language model scores lines in batches: 128 lines at a time in the batch pipeline,
 32 in the service (`PPL_BATCH_LINES`). A batch that runs out of memory is split in halves and retried, down to a
-single line.
+single line. A line longer than the model's window, or one it cannot score, fails its document, in the batch as in
+the service.
 
 **Two side workflows** use the same tool: measuring which rules and constants drive the categories
 ([Pipelines → W9](../pipelines.md#w9--parameter-optimisation-and-rule-coverage-ocr-postprocess)), and reading
@@ -95,8 +96,8 @@ PDF, office files and other OCR exports into per-line tables
   Every line has its category (`categ`), quality score and language. A page with text has a band
   (`quality_band`) and, when it holds `Clear` or `Noisy` lines, a score. `quality_summary` counts the pages and the
   lines per category.
-* **A provenance record** — `<stamp>_ocr-postprocess.json`, the paradata of the run; the service returns the same
-  record in its answer (`paradata`).
+* **A provenance record** — `<run_id>-<8 hex>_ocr-postprocess.json`, the paradata of the run; the service returns
+  the same record in its answer (`paradata`).
 * **Tables for a research collection** — `DOC_LINE_CATEG/<doc>.csv`, one row per line with its measurements;
   `DOC_LINE_STATS/stats_<doc>.csv` and `samples_page_stats.csv`, one row per page with its category counts and
   ratios; the page texts; and `pages_report.csv`, what was read and what was refused.
@@ -128,9 +129,11 @@ to it, and AMČR stores it with the job's other outputs.
   line outside block units has no score.
 * **Lines without their own box share their block's.** The ATR's lines carry their block's box, so positions
   derived from them later, such as word boxes, are estimates.
-* **A record build fails as a whole; the research paths go on.** A step that cannot finish fails the job and writes
-  nothing: there is no partial output. The batch pipeline and `POST /process` go on past what they cannot read, so
-  their outputs are for research collections, not for writing to AMČR.
+* **A failed step fails the job.** A record build that cannot finish writes nothing: there is no partial output.
+  The batch pipeline writes nothing for a file, page or line it cannot read or score whole, processes the others,
+  then stops at that step. `POST /process` refuses an upload whose reading lost content; the parts it leaves out by
+  design, such as headers and footers, are recorded in the paradata's `limits`. The outputs of both are for research
+  collections, not for writing to AMČR.
 * **A limit refuses rather than trims.** An upload over `MAX_UPLOAD_MB` (25 MB a part) is refused with 413. A
   limit that would trim, skip or stop content refuses the request instead of returning part of a result. The
   runbook's [Limits](https://github.com/ufal/atrium-ocr-postprocess/blob/test/service/README.md#limits) lists every
@@ -145,8 +148,8 @@ to it, and AMČR stores it with the job's other outputs.
 Every run records paradata: what it read and wrote, as AMČR distributions by name and SHA-512, and the components
 it used, each with its own licence, as declared in the tool's `setup/para_config.txt`. The service returns them
 with every response as one Process Run Crate action (`CreateAction`) and writes no file. `build_record.py` writes
-`<stamp>_ocr-postprocess.json`; each batch step writes its own log, and a whole-pipeline run merges them into one
-run summary (`<stamp>_pipeline-run.json`).
+`<run_id>-<8 hex>_ocr-postprocess.json`; each batch step writes its own log, and a whole-pipeline run merges them
+into one run summary (`<run_id>-<8 hex>_ocr-postprocess_pipeline-run.json`).
 
 | Component                                      | Licence         | Used when                                                                                         |
 |------------------------------------------------|-----------------|---------------------------------------------------------------------------------------------------|
@@ -191,15 +194,15 @@ or threshold, and nothing in the pipeline routes on it. The record carries no ru
 **SSH Open Marketplace.** Tool record [`YParYU`](https://marketplace.sshopencloud.eu/tool-or-service/YParYU).
 
 **Galaxy sheet.** The Galaxy wrappers were handed to DARIAH for testing; further Galaxy work is parked during the
-AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.0-beta+galaxy0`.
+AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds it, at `2.0.1-beta+galaxy0`.
 
 |                               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 |-------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Workflow inputs**           | one OCR document per job — ALTO as `xml` (DARIAH's Galaxy has `alto` only as an alias of `xml`), OCR JSON — `json`, or a text-bearing file: `txt`, `csv`/`tsv` with a `text` column, `html` (hOCR), `xml` (PAGE), `pdf`, `docx`, `xlsx`, `markdown`; optionally a document record to add to — `json`                                                                                                                                                                                                                                                                                                                                                  |
-| **Parameters**                | the reading method (`text-lines`, the default, for ALTO and the text-bearing formats; `alto-tools` for ALTO; `json-keys` for OCR JSON); with `text-lines`, whether a document that cannot be read fails the job (on by default); line quality only: the expected languages (`ces,deu,eng`) and the perplexity model (downloaded or staged)                                                                                                                                                                                                                                                                                                            |
+| **Parameters**                | the reading method (`text-lines`, the default, for ALTO and the text-bearing formats; `alto-tools` for ALTO; `json-keys` for OCR JSON); line quality only: the expected languages (`ces,deu,eng`) and the perplexity model (downloaded or staged)                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Workflow outputs**          | the document record — `json`; paradata — `json`; page statistics — `csv`; page texts — a list of `txt`; with `text-lines`, the line table — `csv` (`file,page_num,line_num,text,page_label`) and the pages report — `csv`; with `alto-tools`, per-page ALTO — a list of `xml`; line quality only: lines with their category and the categories per page — `csv`                                                                                                                                                                                                                                                                                       |
 | **Container**                 | `ghcr.io/ufal/atrium-ocr-postprocess:<version>` — the batch image (`run_pipeline.py`); it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). The pipeline starts its stages by name from `/app`, so a job script runs it there, with a config of absolute paths. The service image `-api` is not used                                                                                                                                                                                                                                                                                                                 |
-| **Galaxy tool**               | `atrium_ocr_postprocess` (CPU: split, statistics, extract) and `atrium_ocr_line_quality` (GPU: the same, then classify and aggregate), `2.0.0-beta+galaxy0`, with the data manager *ATRIUM Hugging Face models* for Qwen2.5-0.5B, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder. It is a step of two workflows: *ATRIUM OCR to keywords*, and *ATRIUM born-digital documents to keywords*, where its `text-lines` method reads the original documents and builds their records. For DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>), the line-quality tool needs an instance with GPUs |
+| **Galaxy tool**               | `atrium_ocr_postprocess` (CPU: split, statistics, extract) and `atrium_ocr_line_quality` (GPU: the same, then classify and aggregate), `2.0.1-beta+galaxy0`, with the data manager *ATRIUM Hugging Face models* for Qwen2.5-0.5B, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder. It is a step of two workflows: *ATRIUM OCR to keywords*, and *ATRIUM born-digital documents to keywords*, where its `text-lines` method reads the original documents and builds their records. For DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>), the line-quality tool needs an instance with GPUs |
 | **Compute**                   | CPU for splitting, statistics and text extraction. The batch line classifier (Qwen2.5-0.5B) needs a CUDA GPU; on a CPU, `score_record.py` scores records with the service's models                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Network or reference data** | the fastText language-identification model is in the image; Qwen2.5-0.5B and LayoutReader come from the Hugging Face Hub, or are staged once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Test data**                 | three of the synthetic `data_samples/` — an ALTO page, a CSV and OCR JSON — under CC BY-NC 4.0, and an XML file that is not ALTO for the error test                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -208,11 +211,11 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-ocr-postprocess` at release `v2.0.0-beta` (`6008e0c`, 28 November 2026) on 2026-11-29. The
-post-release fixes on its `test` branch are read with the next release. Earlier readings were of `test` before the
+Read from `ufal/atrium-ocr-postprocess` at release `v2.0.1-beta` (tagged 3 December 2026), from its last pull
+request, on 2026-12-02. Earlier readings were at `v2.0.0-beta` (`6008e0c`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.15.0-beta` (2026-10-29), `v1.13.1-beta` (2026-10-27) and `v1.12.0-beta`
 (2026-10-16). The tool was named alto-postprocess until 1 October 2026; the repository continues
-`ufal/atrium-alto-postprocess`, archived on 2026-10-19. The Galaxy sheet (2026-11-29) follows `2.0.0-beta+galaxy0`
+`ufal/atrium-alto-postprocess`, archived on 2026-10-19. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0`
 and the hub's `galaxy/` folder. This table records **provenance**, not a build instruction.
 
 | Source                                                                                                                   | What was taken from it                                                                                          |
@@ -230,5 +233,5 @@ and the hub's `galaxy/` folder. This table records **provenance**, not a build i
 | `Dockerfile`, `docker-compose.gpu.yml`                                                                                   | the images, their CPU build, the model inside them                                                              |
 | `data_samples/README.md`, `data_samples/LICENSE`, `CITATION.cff`                                                         | test data; credit                                                                                               |
 | SSH Open Marketplace `YParYU`                                                                                            | the record identifier                                                                                           |
-| the hub's `galaxy/tools/atrium_ocr_postprocess/` and `galaxy/workflows/atrium_ufal/` (workflows 0.4.0)                   | the Galaxy sheet                                                                                                |
+| the hub's `galaxy/tools/atrium_ocr_postprocess/` and `galaxy/workflows/atrium_ufal/` (workflows 0.5.0)                   | the Galaxy sheet                                                                                                |
 | `usegalaxy-eu/usegalaxy-eu-tools`; `galaxyproject/tools-iuc`; `bgruening/galaxytools`                                    | the Galaxy datatypes and analogues                                                                              |
