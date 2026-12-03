@@ -1,6 +1,6 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `8d0742d` (`v1`, moved 12-01 to the merge of #98), which all six tools call by commit; `main` = `test` = `8d0742d`. The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-02 (round 5 of v2.0.1-beta: `tag_release.py` dispatches a missed release run, the release docs, GLAM pages, the version pages at 2.0.1-beta, the Galaxy wrappers at 2.0.1-beta after DARIAH's first `planemo test` (#66); not pushed), at the end of the file (this file is not in date order)._
-> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_3011.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-03 (#4 / #17: the SSHOMP records at v2.0.0-beta, not pushed), at the end of the file (this file is not in date order)._
+> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_2811.md` (prior: `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
 - **#4 SSH Open Marketplace records** — Opened by stranak: create SSHOMP records for every tool in our workflows (UDPipe ✅,
@@ -4397,192 +4397,31 @@ candidates are six `.3` releases carrying #6's step 1.
   * **Checks:** `mkdocs build --strict` clean; the four external anchors match the tools' headings on `test`;
     `tools/docs_check.py --repo atrium-project` OK; the hub suite 770 passed, 44 skipped. Not pushed.
 
-## 2026-11-30 — #79 / #4 / #17: three workflow narratives made full; SSHOMP texts for v2.0.0-beta
+## 2026-12-03 — #4 / #17: the SSHOMP records at v2.0.0-beta
 
-* **Hub site (#79):** the workflow pages of ocr-postprocess, nlp-enrich and keyword-extract are full narratives,
-  written against their `v2.0.0-beta` tags (`6008e0c`, `328da74`, `e93cc67`): no *Scope* box; What you get, Limits and a
-  component table from `para_config.txt`; Activity terms checked against SSHOMP's `tadirah2` (keyword-extract's
-  "Keyword extraction" → `Extracting`). Corrected on the way: keyword-extract's "each kind can fail on its own" (a
-  failed kind fails the call), nlp-enrich's paradata listing LINDAT's terms (they record the services by address and
-  model), ocr-postprocess's "every page scored" and its reading dated before the release.
-* **Pipelines:** W9 (the rule sweep), W11 (format adaptation, both routes) and keyword-extract's half of W7 (the
-  vocabulary build and release) in full; "Other workflows" keeps W2, W3, W10; the W7 translator anchor unchanged.
-* **Galaxy sheets:** all six pages follow the hub's wrappers at `2.0.0-beta+galaxy0` (workflows 0.4.0).
-* **Also:** `workflows/index.md` (five full, one stable core), `repository-map.md`, `site-history.md` (round 9),
-  `decisions/README.md`, `development-history.md`; the translator's `0xSpVP` step label.
-* **SSHOMP (#4, #17):** the eight records read through the public API (11-29): the six tool records carry the 11-04
-  texts at the 11-06 versions, approved 11-10; `13eHAZ` and `0xSpVP` unchanged since 10-24. `plans/4.plan.md`: § 3 A–F
-  for `v2.0.0-beta`, each with an "In the ATRIUM pipeline" paragraph and the document-contract link (590–1,070
-  characters longer than the live texts); § 4 G (`13eHAZ`) and H for v2; § 5 and `plans/17.plan.md` B2, the v2 table for
-  `0xSpVP` (the overview's derived licence and provenance sentence, six steps); § 9 and `plans/4.diagram.md`, the v2
-  panels. Digests 4 and 17 refreshed. Comment drafts for #4 and #17 in chat.
-* **Noted, not changed:** the translator wrapper's `baseline` help ("the translation's blocks are added") and
-  nlp-enrich's ("Trash, Garbage, Inverted or Empty") lag 2.0.0-beta (Galaxy work is parked); keyword-extract's
-  `data_samples/LICENSE` is CC BY-NC 4.0 while its `vocab/` is CC0; `EMhu3X` still has no TEITOK relation.
-* **Checks:** `mkdocs build --strict` clean; `tools/docs_check.py` OK in all seven; 27 tool-doc links resolve on each
-  tool's `origin/test`; the hub suite 980 passed, 52 skipped (Python 3.13), as before.
-* **Not pushed;** nothing posted, nothing edited on SSHOMP.
-* **Later the same day, `docs_site/tools/` removed (the user's decision):** the ten "moved" pages
-  `tools/{page-classification,translator}/{index,guide,reference,history,changelog}.md`, which only pointed old
-  addresses to those tools' own docs. References cleared: `mkdocs.yml`'s header comment, `INDEX.md`'s row, the site
-  record (`site-history.md`: round 9 bullet, layout 25 pages, nav 25 ↔ 25, page shape, contents list, "do not do"), the
-  two workflow pages' Sources notes, and the unused `.atrium-pipeline` CSS. No tool repository, landing card or SSHOMP
-  record linked them; after the next deploy `ufal.github.io/atrium-project/tools/…` answers 404. No new tool folders:
-  the hub keeps the workflows (#79).
+* **Asked (K4TEL):** refresh the SSHOMP record texts for `v2.0.0-beta`, with each tool's current capabilities and its
+  place in the document contract, and the dev logs that track the records.
+* **Read:** SSHOMP's public API (the six tool records, `13eHAZ`, `0xSpVP`, TEITOK `RK2Kb3`; the format and TaDiRAH
+  vocabularies). New versions of all six tool records were approved on 12-01 at 12:36 UTC:
+  * four new texts at `v2.0.0-beta`: `RER7Fw`, `YParYU`, `EMhu3X`, `j9fqxo`;
+  * `CizIUW` names `v2.0.0-beta` with its 11-04 text; `jGxgQI` names `v1.4.5-beta` with its 11-04 text, and its
+    diagram is gone;
+  * `j9fqxo`↔`EMhu3X` and `j9fqxo`↔`jGxgQI` removed.
 
-## 2026-11-30 — v2.0.1-beta preparation: #40, #16, #6, #22, #83, #84, #67, #14
-
-* **#40 (for @stranak):** `scripts/release_trust.py` rewritten for the user's decisions: required checks by name with
-  the GitHub Actions app (`integration_id` 15368), never bypassed; one approval; Maintain and Admin bypass only through
-  a pull request; squash into `test`, a merge-commit release PR into the default branch (separate rulesets, so the
-  merge methods do not intersect); new `checks`, `rules`, `settings` and `about` commands; `status` reads past the
-  immutable-releases 403. `docs/release_trust.md` rewritten; `docs/ci_policy.md` (the required checks, the release PR,
-  the coverage floor). `tests/test_release_trust.py`: 38.
-* **#16:** the two real AMČR documents in `fixtures/e2e/` removed, their references cleared (the contact list
-  `docs/arub-p_contacts.md` was removed too, and restored on 12-01); `tests/test_e2e_docproc.py` builds its empty-page ALTO inline. `.gitattributes` in all seven repositories
-  keeps `agent_dev_logs/` out of the release archives. The translator's real samples replaced by invented ones.
-* **#6:** `LICENSE` (MIT, Copyright (c) 2025-2026 UFAL), `license: "MIT"` in `CITATION.cff`, a Licence section in
-  `README.md`; the Galaxy digital-convert test-data `LICENSE` holder UFAL; `docs/decisions/site-history.md` resolved.
-* **#22:** the DU note keeps what llm-enrich#24 and #25 and hub #26 and #27 found: "What did earlier issues leave?" and
-  "Serving models larger than one GPU".
-* **#83:** `docs/evaluation/decision-models.md` (new), linked from `INDEX.md` and the Schemas page; the four tools'
-  formats checked against record 2.0 (aligned); their `.dockerignore` leave the decision-model files out of the images.
-* **#84:** paradata file names `<run_id>-<8 hex of run_uuid>_<program>.json` (and the shell stages' state file) in the
-  canonical `atrium_paradata.py`, `tests/test_paradata_file_names.py` (5), the six copies; fail-fast fixes in
-  ocr-postprocess, keyword-extract and the translator; the translator's defaults. The contract audit (D1–D36,
-  decisions 1–6 of 11-27, Ronald's answers 1–13, the storage contract) against the hub's docs; three gaps fixed:
-  `docs_site/status.md` (`forms` removed, not parked), `docs_site/glossary.md` (no handwriting type in the pilot ATR),
-  `docs_site/pilot.md` (a rotated or cropped mixed PDF fails, `coordinate_mismatch`).
-* **#67:** R7 narrowed to keyword-extract's `-llm` image; R2 unchanged.
-* **#14:** the five tools' coverage floors raised to 70 % (the test lanes measured 73–84 % on 11-29); the translator
-  keeps 81 %.
-* **Report:** `digests/project_state_3011.md` (open issues, waits, architecture, the contract coverage, the GLAM
-  checklist, release-note drafts, the questions for David Novák).
-* **Checks:** the hub suite 1010 passed, 52 skipped (Python 3.13); `mkdocs build --strict` clean;
-  `tools/docs_check.py` OK in all seven; `tools/ci/image_closure.py` clean for the four tools with decision models; the
-  tools' suites green (digital-convert 1105, ocr-postprocess 2419, page-classification 928, nlp-enrich 1095,
-  keyword-extract 1044, translator 1191 passed).
-* **Not pushed;** nothing posted. Per-repository archives delivered; one PR per repository (#98 here), comment drafts in chat.
-
-## 2026-12-01 — #98 (`v2-beta-fix`): the contact list kept, CodeQL's config input, docs this round left wrong
-
-* **#16, the user's decision:** `docs/arub-p_contacts.md` stays; its `INDEX.md` row and the acceptance runbook's
-  pointer are back as on `test`; the 11-30 logs and the report say so.
-* **#40:** `codeql.reusable.yml` takes an optional `config-file` (passed to `codeql-action/init`), so a tool can
-  exclude a query its contract trips by design; `docs/docker_gha.md` and the caller template describe it. The
-  translator uses it after its re-pin.
-* **Docs that the round's changes made wrong:** the translator page's test data (three invented records),
-  `operations.md` and the skill runbook (the translator skill's samples after its re-sync, `--metadata --xpaths`),
-  `external-tools.md` (`amcr-inputs.txt`), the README's Galaxy test-data licences, `status.md` (ALTO translation is
-  research and batch use, not a pipeline step), the digital-convert page (the rendered PDF named, not stored), the
-  runbook's `VERSION` (`2.0.0-beta`, not the dead `1.4.4-beta`), and page-classification's ensemble (a failing model
-  fails the request or the run) in the glossary and its page.
-* **Report:** one PR per repository (§0, §8).
-* **Not pushed.**
-
-## 2026-12-02 — round 5 of v2.0.1-beta (`v2-beta-fix`): a missed release run, the release docs, GLAM pages, version pages
-
-The user folded the three groups planned for 2.1.0 into v2.0.1-beta (fail-fast fixes, paradata and CI, GLAM docs);
-items waiting on David Novák or on #84 stay out. Tag day: 2026-12-03. This PR merges after the six tags.
-
-* **#40:** `scripts/tag_release.py` dispatches `release.yml` on the tag when the tag push starts no Release Bundle run
-  within `--wait`, then waits again (`--no-dispatch` turns it off); three new tests. `docs/release_trust.md`: that
-  dispatch, how curated notes reach an immutable release (`gh release edit --notes-file`), and a release-docs
-  checklist. `docs/docker_gha.md`: `git fetch origin --tags --force` before a re-pin, since `v1` moves.
-* **#67 R7:** `tests/test_pin_hub_reusables.py` counts keyword-extract's nine callers (its new dispatch-only
-  `llm-image.yml`).
-* **#79 (GLAM readers):** 14 glossary rows (ARIADNE, beta, SHA-512, cluster, Creative Commons, digest, Digital
-  Archive, File API, Galaxy, Hugging Face Hub, Kubernetes, licence flag, service-level agreement, YOLO); the home
-  page's environments sentence; `for-archives.md` (from 2.0.0-beta, the limits cell, the accuracy caveat: 93.9–95.6 %
-  on documents never seen); the digital-convert workflow page as a full narrative (components, files written, limits,
-  W5/W6), and full depth on the workflows index; the drift-file count is 27; version-pinned examples in the RO-Crate
-  and k8s docs are written `<version>`.
-* **#6:** `ecosystem/licences.md` defines the licence flag.
-* **Workflow pages read again at v2.0.1-beta** (the release-docs checklist): keyword-extract (`statistical` by
-  default, `kind=both` answers 501 without a model service, the `-llm` image built locally, per page by default),
-  nlp-enrich (a layout not carried in full fails, exit 5 and 422; the TEITOK tools' paradata; `--force`; file
-  names), ocr-postprocess (the batch fails as the service does, the perplexity window, file names),
-  page-classification (the ensemble is the command line's default too, truncated scans and label conflicts
-  refused), translator (XPaths checked first, `--xsd-strict`, failed downloads and vocabularies), digital-convert
-  (unreadable DOCX tables); each Sources paragraph says what was read. `docs/rocrate_export.md`'s run-summary
-  example follows the current file name. The Galaxy wrappers stay at `2.0.0-beta+galaxy0` (parked); a later bump
-  of ocr-postprocess's must drop its `strict` parameter, since 2.0.1-beta refuses `--strict` and `--no-strict`.
-* **Version pages at 2.0.1-beta:** `_generators/repos.py` (the cards' release chip), `status.md` (current releases, a
-  3 December row), `pilot.md` (current releases and runbook links; "from release 2.0.0-beta"; digital-convert refuses
-  no readable document), the acceptance runbook's `VERSION` and identity examples, `agent-skills.md` (the translator's
-  branch carries 2.0.1-beta after its re-sync). The acceptance row ("second half of November") waits for ARÚP's date.
-* **#66 (Galaxy), after DARIAH's first `planemo test` with the images (Galaxy 26.1.1):** every wrapper and both data
-  managers at `2.0.1-beta+galaxy0`, workflows 0.5.0 (CHANGELOG). Keyword extraction: the 0.4.0 command used options
-  that came after its 2.0.0-beta image (`--no-per-page`, a run that fails with a document); its test 2 is two tests,
-  since Galaxy's test parser read the nested collection as `documents: [None]`. Translator: the log header is checked
-  with `has_text`, the log ending its lines with CRLF. OCR: the strict option is gone (2.0.1-beta refuses `--strict`
-  and `--no-strict`; the two workflows' tool states follow); line quality's two `^` assertions get `(?m)`, since
-  `has_text_matching` searches the whole file and they could never match; the schema warning in its log was
-  ocr-postprocess's own (fixed there: its first stage's record was checked as a seed). The tools' READMEs,
-  `galaxy/README.md` and the six workflow pages' Galaxy sheets follow. Replayed with Galaxy 26.1.1's parser and
-  assertions against the code tagged 2.0.1-beta: keyword extraction 4/4, translator 3/3 (live LINDAT), OCR
-  post-processing 5/5, NLP enrichment 3/3 (live UDPipe and NameTag), born-digital converter 5/5, line quality 1/1
-  (CPU, stand-ins for its two models); page classification not replayed (its weights' host is blocked here).
-  `planemo lint` clean; `workflow_lint --iwc` clean but for the ToolShed lookup.
-* **Also:** an XPath list that cannot be evaluated exits 1, not 2 (`docs_site/workflows/translator.md`, the digest).
-* **Report:** `digests/project_state_3011.md` §0 and §8 (round 5's pull requests, release-note drafts for both rounds).
-* **Not pushed;** nothing posted.
-
-## 2026-12-02 — v2.0.1-beta released: the site's dates follow the tag day
-
-The six tools were tagged `v2.0.1-beta` on 2 December, not on the planned 3 December. Each moved `date-released` to
-2026-12-02 in one commit before its tag, and #99 merged before the tags. All six Release Bundles passed; their curated
-notes are on the releases. Both E2E lanes passed on the merged commits' `:test` images
-([digital](https://github.com/ufal/atrium-project/actions/runs/46953795667),
-[pipeline](https://github.com/ufal/atrium-project/actions/runs/46953855409)).
-
-* **The site said 3 December:** `status.md` (its text and the pilot table's row), `pilot.md` and the six workflow
-  pages' Sources ("tagged 2 December 2026") now say 2 December.
-* **Digest:** `project_state_3011.md` §0 and §8 state the release as it happened.
-* **Not pushed;** nothing posted.
-
-## 2026-12-03 — `v2-beta-d13`: the site follows the D13 gaps closed in the six tools
-
-Round 5's pull requests left D13 gaps open (#84) and AMČR text in two repositories (#16). Each tool closes its own on
-a `v2-beta-d13` branch into `test`; the hub's pages follow. No canonical file changes, so `v1` stays.
-
-* **`workflows/translator.md`:** an ALTO line that cannot be placed exactly fails the file unless `--fast-align`;
-  an OAI-PMH error answer is a failed download.
-* **`workflows/nlp-enrich.md`:** a box more than one unit off its page, or text below 90 % aligned, fails the
-  document; `/rescale` refuses such a file (422; exit 5).
-* **`workflows/digital-convert.md`:** the census fails closed (Limits).
-* **`workflows/ocr-postprocess.md`:** a crashed stage and an extractor without pages record `failed`, and so does
-  the run summary.
-* **`external-tools.md`:** the translator's URL list is `amcr-inputs.example.txt`, of invented records.
-* **`docs/k8s_acceptance_runbook.md`:** `approx_alignment` is ALTO's, and needs `--fast-align` from 2.0.2-beta; the
-  runbook's metadata run never shows it.
-* **Digest:** `project_state_3011.md` §0 and §8 (round 6).
-* **Not pushed;** nothing posted.
-\n
-## 2026-12-03 — #31: the agent-skill branches follow round 6 (`agent-skill-d13`)
-
-The six `v2-beta-d13` pull requests merged; every default branch equals its `test`. Five `agent-skill` branches were
-at the 11-29 sync (2.0.0-beta), the translator's at 12-02 (2.0.1-beta).
-
-* **Derived** with `skill_ify.py apply` from each `test` head into one `agent-skill-v2-beta-d13` branch per tool:
-  digital-convert 2 added, 23 updated; ocr-postprocess 2/33; page-classification 1/14; nlp-enrich 2/28
-  (`fix_teitok_bboxes.py`, which the merged runbook names); keyword-extract 2/20; translator 1/8 and
-  `amcr-inputs.txt` deleted.
-* **Overlay:** each `service/README.md` is a 3-way merge of `test`'s runbook since the last sync into the branch's
-  copy (no conflict; the translator's runbook has not changed since 2.0.1-beta). Links to hub documents pointed at
-  the tool repository and now point at the hub (ocr-postprocess, page-classification, nlp-enrich,
-  keyword-extract). `skill-validate.yml` pins `8d0742d` (v1) on all six. Release labels say 2.0.1-beta.
-* **Skill files:** keyword-extract's client sends no `kind` unless asked (it sent `both`, which 2.0.1-beta answers
-  501 without an LLM backend); SKILL.md follows. digital-convert names pypdfium2 beside LibreOffice for 501 and
-  the `corrupt`/`encrypted` refusals; ocr-postprocess the 2.0.1-beta `/build_record` refusals and repaired reads;
-  page-classification `page_label_conflict`; nlp-enrich the layout and UTF-8 refusals; the translator's client
-  gets `--fast-align`, and SKILL.md the 422 for an ALTO line that cannot be placed.
-* **`tools/skill_ify.py`:** `apply` looked a file's mode up by blob, so digital-convert's empty `data/.gitkeep`
-  came out executable (`test` has an executable empty `tests/__init__.py`). The mode now comes from the path on
-  the branch `derive` took it from; `tests/test_skill_ify.py` has the case (it fails on the old code).
-* **Site:** `docs_site/agent-skills.md` lists 2.0.1-beta on every branch.
-* **Checks:** `skill_drift_check.py --skill-ref agent-skill-v2-beta-d13` 6/6 aligned; `skill_ify.py plan` no
-  delta; the reusable workflow's steps 1–4b at `8d0742d` replayed on each branch, 4b live in each tool's venv; the
-  replaced AMČR text appears on no branch. keyword-extract's client without `--kind` gets 200 `statistical`, and
-  `kind=both` 501, from the service.
-* **Not pushed;** nothing posted.
+  The tags: digital-convert `27f94a5` and translator `a2559aa` (README, `service/openapi.json`, `para_config.txt`);
+  keyword-extract `e93cc67`, ocr-postprocess `6008e0c` and nlp-enrich `328da74` (README).
+* **Decided (K4TEL):**
+  * one "In the ATRIUM pipeline" paragraph per record, with the contract link;
+  * keep the four 12-01 texts and list corrections only;
+  * ALTO stays in `CizIUW`, outside the AMČR pipeline;
+  * restore `j9fqxo`↔`EMhu3X`;
+  * redraw the `jGxgQI` diagram.
+* **Changed (here):**
+  * `plans/4.plan.md`: status 12-03; § 1 rules; § 2 at the v2 tags; § 3 new C (`jGxgQI`) and F (`CizIUW`), corrections
+    to A, B, D, E; § 4 G and H at v2; § 5 → #17; § 6 order; § 7; § 9 pointer.
+  * `digests/4.digest.md`.
+  * `plans/17.plan.md` and `digests/17.digest.md`: table B gains a v2 wording column, plus done-criteria 4 and 5.
+  * `plans/4.diagram.md`: section "v2".
+* **Found:** `0xSpVP` links no ATRIUM tool record at step level, and lists every tool record but `jGxgQI` at workflow
+  level. The Hugging Face card of `ufal/vit-historical-page` now declares `cc-by-nc-4.0`.
+* **Comments:** drafts for #4 and #17 in chat. Nothing posted, nothing changed on SSHOMP. Not pushed.
