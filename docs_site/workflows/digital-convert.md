@@ -94,6 +94,9 @@ the service on a cluster is in the hub's
 * An XLSX is displayed as a Czech sheet would be (decimal comma, `15.3.2021`), and the paradata name that locale.
   Tracked changes are accepted before rendering in DOCX, DOC and ODT, but not in RTF.
 * The optional layout-model engine (Docling) reads PDF only.
+* Whether a PDF page's text is an earlier OCR run is decided by pypdfium2. Without it a PDF fails with
+  `dependency_missing`, and a PDF it cannot open fails the job; a page it cannot check goes to the ATR with that
+  reason rather than passing as born-digital text.
 
 ## Provenance and licence
 

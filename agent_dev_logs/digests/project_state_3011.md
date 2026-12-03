@@ -11,6 +11,9 @@
   bump). A fifth round folds in what was planned for 2.1.0: the fail-fast fixes (D13), the paradata and CI items
   and the GLAM docs (§8). The tag stayed `v2.0.1-beta`: all six tools were tagged and released on 2 December, after
   hub #99 merged. Items waiting on David Novák or on a paradata 3.x decision (#84) stay out.
+- **Update 3 December.** What round 5 left open under D13, and the AMČR text left in two repositories (#16), is
+  closed by a sixth round: one pull request per repository from `v2-beta-d13` into `test` (§8). No version bump;
+  the next tag, `v2.0.2-beta`, comes with the next batch, each CONTRIBUTING carrying an unreleased row until then.
 - The six tools were released as `v2.0.0-beta` on 11-28. The post-release fixes (`v2-beta-post`) and the
   decision-model alignment merged on 11-29.
 - Round 4 prepared `v2.0.1-beta`: one pull request per repository from `v2-beta-fix` into `test`, each naming
@@ -207,6 +210,22 @@ green before it merges.
 | keyword-extract          | atrium-project #84, #67, #6, #79, #14          |
 | translator               | atrium-project #84, #16, #14                   |
 | translator `agent-skill` | atrium-project #16                             |
+
+**Round 6 (3 December, `v2-beta-d13`):** the gaps round 5's pull requests listed as open, decided with the user on
+12-02. Nothing canonical changes, so `v1` does not move.
+
+| Repository          | What fails now instead of passing                                                   | Issues                  |
+|---------------------|-------------------------------------------------------------------------------------|-------------------------|
+| hub                 | the site follows the six (translator, nlp-enrich, digital-convert, ocr-postprocess) | #84, #16                |
+| digital-convert     | the OCR-layer census: no pypdfium2, a PDF it cannot open; an unchecked page → ATR   | atrium-project #84      |
+| ocr-postprocess     | a crashed stage, an extractor without pages; the run summary of an aborted run      | atrium-project #84, #16 |
+| page-classification | `--chunk` writes the records once, after the last chunk                             | atrium-project #84      |
+| nlp-enrich          | a box more than 1 unit off its page; text below 90 % aligned to the layout          | atrium-project #84      |
+| keyword-extract     | a `.txt` or `.csv` that is not UTF-8                                                | atrium-project #84      |
+| translator          | an ALTO line placed by word count without `--fast-align`; an OAI-PMH error answer   | atrium-project #84, #16 |
+
+ocr-postprocess's calibration lines and the translator's URL list are invented (#16); the id-only gold sidecars stay
+on David Novák's list.
 
 Release-note drafts for both rounds (each above the generated part):
 

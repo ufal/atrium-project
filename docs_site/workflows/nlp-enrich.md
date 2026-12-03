@@ -53,12 +53,15 @@ each page and a box for each line, so word boxes are shared out from the line bo
 approximate. A line whose box is only its block's gets none. The boxes are in the record's coordinate space, PDF
 points: the command line scales them to the page images (`INPUT_PAGES_DIR`) or to a resolution (`IMAGE_DPI`), and
 the service returns them in points. A record without boxes, a spreadsheet's or a text file's, gives the pages and
-lines only. A layout that is there but cannot be carried in full, such as an unreadable or partial ALTO or boxes on
-a page of unknown size, fails the document rather than giving a TEITOK file without its boxes.
+lines only. A layout that is there but cannot be carried in full, such as an unreadable or partial ALTO, boxes on
+a page of unknown size or more than one unit off their page, or text of which less than 90 % aligns to the layout,
+fails the document rather than giving a TEITOK file without its boxes or with boxes moved. A coordinate off by one
+unit, the rounding of a scale, is snapped onto the page and noted in the TEITOK header.
 
 **Rescaling.** `POST /rescale` (or `fix_teitok_bboxes.py` on the command line) rewrites the boxes of a finished
 TEITOK file for page images of another size, page by page. For the points of a record, give `scale` = the images'
-DPI / 72. Its answer carries the call's paradata, as `/project_record`'s does, and the script writes them beside
+DPI / 72. A box that would land more than one unit off its page refuses the file (422; exit 5), which is left as it
+was. Its answer carries the call's paradata, as `/project_record`'s does, and the script writes them beside
 each file it rewrites.
 
 **When a run stops**, the runner's exit code says why, and the service answers with the matching HTTP status.
