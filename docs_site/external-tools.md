@@ -96,9 +96,9 @@ very old, very stable HTTP protocol for pulling metadata records out of a reposi
 You ask for `GetRecord` or `ListRecords`, optionally since a date, and get XML back. It is how
 digital libraries have exchanged catalogue data for twenty years.
 
-**Where ATRIUM uses it.** AMČR is harvested over OAI-PMH: `amcr-inputs.txt` holds sample
-`GetRecord` URLs against `https://api.aiscr.cz/2.2/oai`, fetched when a run reads them (the shipped samples in
-`my_documents/` are invented records) — and `load_vocab.py` walks the same endpoint with `ListRecords` to build
+**Where ATRIUM uses it.** AMČR is harvested over OAI-PMH: a list of `GetRecord` URLs against
+`https://api.aiscr.cz/2.2/oai` is fetched when a run reads it (`amcr-inputs.example.txt` shows the shape, with the
+invented records of `my_documents/`, which AMČR answers with an OAI-PMH error that fails the run) — and `load_vocab.py` walks the same endpoint with `ListRecords` to build
 the vocabulary ([W7](pipelines.md#w7--vocabulary-harvesting--review-the-translators-half)). The
 translator's metadata mode finds the AMČR and OAI-PMH namespaces anywhere in a file, so that it
 can translate fields *inside* an OAI-PMH envelope as well as in a bare record.

@@ -131,7 +131,8 @@ to it, and AMČR stores it with the job's other outputs.
   derived from them later, such as word boxes, are estimates.
 * **A failed step fails the job.** A record build that cannot finish writes nothing: there is no partial output.
   The batch pipeline writes nothing for a file, page or line it cannot read or score whole, processes the others,
-  then stops at that step. `POST /process` refuses an upload whose reading lost content; the parts it leaves out by
+  then stops at that step. A stage that crashes, or an extractor given a page list without a page, records
+  `failed` in its paradata, and the run summary says `failed` with the reason. `POST /process` refuses an upload whose reading lost content; the parts it leaves out by
   design, such as headers and footers, are recorded in the paradata's `limits`. The outputs of both are for research
   collections, not for writing to AMČR.
 * **A limit refuses rather than trims.** An upload over `MAX_UPLOAD_MB` (25 MB a part) is refused with 413. A

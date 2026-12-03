@@ -4540,3 +4540,21 @@ notes are on the releases. Both E2E lanes passed on the merged commits' `:test` 
   pages' Sources ("tagged 2 December 2026") now say 2 December.
 * **Digest:** `project_state_3011.md` §0 and §8 state the release as it happened.
 * **Not pushed;** nothing posted.
+
+## 2026-12-03 — `v2-beta-d13`: the site follows the D13 gaps closed in the six tools
+
+Round 5's pull requests left D13 gaps open (#84) and AMČR text in two repositories (#16). Each tool closes its own on
+a `v2-beta-d13` branch into `test`; the hub's pages follow. No canonical file changes, so `v1` stays.
+
+* **`workflows/translator.md`:** an ALTO line that cannot be placed exactly fails the file unless `--fast-align`;
+  an OAI-PMH error answer is a failed download.
+* **`workflows/nlp-enrich.md`:** a box more than one unit off its page, or text below 90 % aligned, fails the
+  document; `/rescale` refuses such a file (422; exit 5).
+* **`workflows/digital-convert.md`:** the census fails closed (Limits).
+* **`workflows/ocr-postprocess.md`:** a crashed stage and an extractor without pages record `failed`, and so does
+  the run summary.
+* **`external-tools.md`:** the translator's URL list is `amcr-inputs.example.txt`, of invented records.
+* **`docs/k8s_acceptance_runbook.md`:** `approx_alignment` is ALTO's, and needs `--fast-align` from 2.0.2-beta; the
+  runbook's metadata run never shows it.
+* **Digest:** `project_state_3011.md` §0 and §8 (round 6).
+* **Not pushed;** nothing posted.

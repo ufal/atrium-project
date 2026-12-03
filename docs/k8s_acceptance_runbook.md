@@ -256,9 +256,9 @@ docker run --rm --user "$(id -u):0" -v "$PWD/data:/data" ghcr.io/ufal/atrium-tra
 ```
 
 Record in the second table below: the image and its digest; the number of records and how many validated
-(the run's last `XSD: N/M record(s) valid` line); the `_log.csv` `status` counts (`ok`, `rerun`,
-`approx_alignment`, and in releases before 2.0.0-beta `untranslated`; from 2.0.0-beta a field left in Czech
-fails the run); `lindat_degenerate_replies` from the paradata; and a reviewer's verdict on
+(the run's last `XSD: N/M record(s) valid` line); the `_log.csv` `status` counts (`ok`, `rerun`, and in
+releases before 2.0.0-beta `untranslated`; from 2.0.0-beta a field left in Czech fails the run;
+`approx_alignment` is ALTO's, with `--fast-align` only from 2.0.2-beta); `lindat_degenerate_replies` from the paradata; and a reviewer's verdict on
 a sample of the translations (say ten records), with any field that stayed in Czech. LINDAT's reliability
 over time is watched separately ([#78](https://github.com/ufal/atrium-project/issues/78)).
 
