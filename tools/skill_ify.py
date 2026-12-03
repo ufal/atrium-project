@@ -127,6 +127,17 @@ def tree(repo: Path, ref: str) -> dict:
     return entries
 
 
+def modes(repo: Path, ref: str) -> dict:
+    """path -> git file mode (`100644`, `100755`, ...) at `ref`."""
+    entries = {}
+    for line in git(repo, "ls-tree", "-r", ref).splitlines():
+        meta, _, path = line.partition("\t")
+        parts = meta.split()
+        if path and parts:
+            entries[path] = parts[0]
+    return entries
+
+
 # Runtime data inside a trimmed directory. §5 trims data_samples/ as development material, but
 # three images read files from it at run time: keyword-extract's vocabulary and taxonomy,
 # the translator's vocabulary CSV, ocr-postprocess's configured defaults. A file here stays on
@@ -321,14 +332,12 @@ def cmd_apply(repo: Path, test_ref: str, skill_ref: str, into: Path) -> int:
     # Read each file by the blob id `derive` chose, not by path from one ref: a file only the skill
     # branch carries (not in `test_ref`) is kept by `derive`, and reading it as
     # `<test_ref>:<path>` failed, so `apply` used to drop it with a warning.
-    # The file mode travels with the blob: a script executable on its branch stays executable.
-    executable = {
-        sha
-        for ref in (test_ref, skill_ref)
-        for line in git(repo, "ls-tree", "-r", ref).splitlines()
-        if line.startswith("100755 ")
-        for sha in [line.split()[2]]
-    }
+    # The mode is the path's own on the branch `derive` took it from (the overlay's from the skill branch):
+    # a script executable there stays executable. It was looked up by blob, so a file inherited the mode
+    # of any file with the same content: digital-convert's empty `data/.gitkeep` came out executable
+    # because `test` has an executable empty `tests/__init__.py` (2026-12-03).
+    test_modes, skill_modes = (modes(repo, ref) for ref in (test_ref, skill_ref))
+    owned = test_owned_dirs(test_modes)
     for path, sha in sorted(derived.items()):
         blob = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", sha], capture_output=True)
         if blob.returncode != 0:
@@ -337,7 +346,7 @@ def cmd_apply(repo: Path, test_ref: str, skill_ref: str, into: Path) -> int:
         target = into / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(blob.stdout)
-        if sha in executable:
+        if (skill_modes if is_overlay(path, owned) else test_modes).get(path) == "100755":
             target.chmod(0o755)
 
     print(f"[skill-ify] wrote {len(derived)} files to {into}")

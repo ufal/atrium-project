@@ -14,6 +14,9 @@
 - **Update 3 December.** What round 5 left open under D13, and the AMČR text left in two repositories (#16), is
   closed by a sixth round: one pull request per repository from `v2-beta-d13` into `test` (§8). No version bump;
   the next tag, `v2.0.2-beta`, comes with the next batch, each CONTRIBUTING carrying an unreleased row until then.
+- **Update 3 December, later.** Round 6 merged. The six `agent-skill` branches are synced to the merged `test`
+  heads (one `agent-skill-v2-beta-d13` pull request each; `docs/decisions/agent-skills.md` § The sync of
+  3 December 2026); the hub records it with a `skill_ify.py` mode fix (§8).
 - The six tools were released as `v2.0.0-beta` on 11-28. The post-release fixes (`v2-beta-post`) and the
   decision-model alignment merged on 11-29.
 - Round 4 prepared `v2.0.1-beta`: one pull request per repository from `v2-beta-fix` into `test`, each naming
@@ -226,6 +229,11 @@ green before it merges.
 
 ocr-postprocess's calibration lines and the translator's URL list are invented (#16); the id-only gold sidecars stay
 on David Novák's list.
+
+**The skill sync (3 December, after round 6):** one `agent-skill-v2-beta-d13` → `agent-skill` pull request per tool,
+derived from the merged `test` with `skill_ify.py`, and a hub pull request (`agent-skill-d13`) with the record, the
+site's skill table and `skill_ify.py apply` keeping each path's own mode. Checked: `skill_drift_check.py` 6/6,
+`skill_ify.py plan` empty, the reusable workflow's steps 1–4b replayed live.
 
 Release-note drafts for both rounds (each above the generated part):
 

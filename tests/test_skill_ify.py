@@ -67,6 +67,20 @@ def test_apply_keeps_the_executable_bit(repo, tmp_path):
     assert not (into / "service" / "api.py").stat().st_mode & 0o111
 
 
+def test_a_file_keeps_its_own_mode_whatever_shares_its_content(repo, tmp_path):
+    """`test` held an executable empty `tests/__init__.py`, and every empty file (`data/.gitkeep`) came out
+    executable: the mode was looked up by blob, which files with the same content share (2026-12-03)."""
+    _git(repo, "checkout", "-q", "test")
+    (repo / "tests" / "__init__.py").write_text("", encoding="utf-8")
+    (repo / "tests" / "__init__.py").chmod(0o755)
+    _commit(repo, {"data/.gitkeep": ""}, "empty files")
+    into = tmp_path / "out"
+    assert skill_ify.cmd_apply(repo, "test", "agent-skill", into) == 0
+    assert (into / "data" / ".gitkeep").is_file()
+    assert not (into / "data" / ".gitkeep").stat().st_mode & 0o111
+    assert (into / "run.sh").stat().st_mode & 0o111
+
+
 def test_data_the_image_ships_stays_on_the_skill_branch(repo, tmp_path):
     """keyword-extract's vocabulary: `data_samples/` is excluded and the runtime files re-included."""
     _git(repo, "checkout", "-q", "test")
