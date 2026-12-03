@@ -218,6 +218,27 @@ scan → page-classification → ocr-postprocess (quality filter) → translator
 
 Route only `Clear`/`Noisy` lines from ocr-postprocess into the downstream NLP and keyword stages.
 
+## The sync of 3 December 2026
+
+The six branches were brought to the 2.0.1-beta services and the fail-fast fixes merged after them for 2.0.2-beta
+(atrium-project#84, the `v2-beta-d13` pull requests). Each lands as one `agent-skill-v2-beta-d13` → `agent-skill`
+pull request, derived from `test` with `tools/skill_ify.py`; the translator's branch already had 2.0.1-beta
+(12-02).
+
+- **What changed on the branches.** Every file `test` ships was copied, and the translator's `amcr-inputs.txt`
+  went (atrium-project#16). nlp-enrich's branch gains `fix_teitok_bboxes.py`, which its runbook now names. Each
+  `service/README.md` is `test`'s runbook again, merged with the branch's own links; links to hub documents point
+  at the hub, not at the tool. `skill-validate.yml` pins the current v1. The skill files follow the services:
+  keyword-extract's client sends no `kind` unless asked, so the server's `statistical` applies (`both` is 501
+  without an LLM backend); the translator's client has `--fast-align`; the refusals the services added are named
+  in each SKILL.md.
+- **`skill_ify.py apply`** takes a file's mode from its own path, not from its blob: digital-convert's empty
+  `data/.gitkeep` came out executable because `test` has an executable empty `tests/__init__.py`.
+- **Checked locally on 2026-12-03:** `skill_drift_check.py` 6/6 aligned and `skill_ify.py plan` with no action;
+  the reusable workflow's steps 1–4b replayed on each branch at `8d0742d`, 4b live in each service's environment,
+  all passing.
+- The version labels say 2.0.1-beta; the 2.0.2-beta tag needs one more sync of the version files and labels.
+
 ## The sync of 29 November 2026
 
 The six branches were brought to the 2.0.0-beta services (record schema 2.0, paradata 3.0) and to the API–CLI

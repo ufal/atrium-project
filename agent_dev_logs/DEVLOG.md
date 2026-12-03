@@ -4558,3 +4558,31 @@ a `v2-beta-d13` branch into `test`; the hub's pages follow. No canonical file ch
   runbook's metadata run never shows it.
 * **Digest:** `project_state_3011.md` §0 and §8 (round 6).
 * **Not pushed;** nothing posted.
+\n
+## 2026-12-03 — #31: the agent-skill branches follow round 6 (`agent-skill-d13`)
+
+The six `v2-beta-d13` pull requests merged; every default branch equals its `test`. Five `agent-skill` branches were
+at the 11-29 sync (2.0.0-beta), the translator's at 12-02 (2.0.1-beta).
+
+* **Derived** with `skill_ify.py apply` from each `test` head into one `agent-skill-v2-beta-d13` branch per tool:
+  digital-convert 2 added, 23 updated; ocr-postprocess 2/33; page-classification 1/14; nlp-enrich 2/28
+  (`fix_teitok_bboxes.py`, which the merged runbook names); keyword-extract 2/20; translator 1/8 and
+  `amcr-inputs.txt` deleted.
+* **Overlay:** each `service/README.md` is a 3-way merge of `test`'s runbook since the last sync into the branch's
+  copy (no conflict; the translator's runbook has not changed since 2.0.1-beta). Links to hub documents pointed at
+  the tool repository and now point at the hub (ocr-postprocess, page-classification, nlp-enrich,
+  keyword-extract). `skill-validate.yml` pins `8d0742d` (v1) on all six. Release labels say 2.0.1-beta.
+* **Skill files:** keyword-extract's client sends no `kind` unless asked (it sent `both`, which 2.0.1-beta answers
+  501 without an LLM backend); SKILL.md follows. digital-convert names pypdfium2 beside LibreOffice for 501 and
+  the `corrupt`/`encrypted` refusals; ocr-postprocess the 2.0.1-beta `/build_record` refusals and repaired reads;
+  page-classification `page_label_conflict`; nlp-enrich the layout and UTF-8 refusals; the translator's client
+  gets `--fast-align`, and SKILL.md the 422 for an ALTO line that cannot be placed.
+* **`tools/skill_ify.py`:** `apply` looked a file's mode up by blob, so digital-convert's empty `data/.gitkeep`
+  came out executable (`test` has an executable empty `tests/__init__.py`). The mode now comes from the path on
+  the branch `derive` took it from; `tests/test_skill_ify.py` has the case (it fails on the old code).
+* **Site:** `docs_site/agent-skills.md` lists 2.0.1-beta on every branch.
+* **Checks:** `skill_drift_check.py --skill-ref agent-skill-v2-beta-d13` 6/6 aligned; `skill_ify.py plan` no
+  delta; the reusable workflow's steps 1–4b at `8d0742d` replayed on each branch, 4b live in each tool's venv; the
+  replaced AMČR text appears on no branch. keyword-extract's client without `--kind` gets 200 `statistical`, and
+  `kind=both` 501, from the service.
+* **Not pushed;** nothing posted.
