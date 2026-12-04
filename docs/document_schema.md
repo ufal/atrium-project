@@ -260,7 +260,10 @@ same thing on every route: *do not show this line to the model*.
 * `keywords` (keyword-extract): the statistical keywords of the document (`document`) and of each
   page (`pages[]`, keyed by the `lines[].page` label), every one with its `method`, `score` and
   `rank`. One run writes one method's lists, and a re-run replaces the block. The controlled
-  keywords stay in `enrichment`; the two kinds are never merged into one list.
+  keywords stay in `enrichment`; the two kinds are never merged into one list. An `enrichment.items[]` row
+  holds its line's most relevant vocabulary term in `teater_category` and up to four more in
+  `additional_categories`, the more relevant first, with their records in `additional_category_ids`
+  (keyword-extract#2).
 * `quality_summary` (the record builder): `atrium_document.quality_summary(record)` written
   whenever it writes pages and lines — `pages` {`total`, `empty`, `scored`, `mean`, `median`,
   `min`, `max`} of `quality_score`, and `lines` {`total`, `by_categ`, and `block_units` when a row
@@ -555,3 +558,7 @@ Record schema 2.0 (content only) and paradata 3.0 (distributions by name and SHA
 ## Changelog — 2026-11-16 (#84 round 8: one line key; decode verdicts apart; `forms` gone)
 
 One line key (`$defs/line_key`); decode verdicts kept apart from line categories; `forms` removed. [Full entry](decisions/document-schema-history.md#changelog--2026-11-16-84-round-8-one-line-key-decode-verdicts-apart-forms-gone).
+
+## Changelog — 2026-12-04 (#84, keyword-extract#2: several vocabulary terms a line)
+
+`enrichment.items[].additional_categories` and `additional_category_ids`: a line's further vocabulary terms after `teater_category`, up to four. [Full entry](decisions/document-schema-history.md#changelog--2026-12-04-84-keyword-extract2-several-vocabulary-terms-a-line).

@@ -312,7 +312,8 @@ raw **source** label (`kostel`), never one of the eleven themes. Two consumers r
 `https://w3id.org/atrium/theme/kostel` for an AMČR concept. The crate was corrected on 2026-10-13: each
 concept in `enrichment.items[].teater_category_ids` keeps its source URI (`kostel` is
 `https://api.aiscr.cz/id/HES-000021` and `https://teater.aiscr.cz/id/1333`), an item without ids contributes
-no term, and the label is never minted.
+no term, and the label is never minted. The same holds for a line's further terms, `additional_categories`
+with `additional_category_ids` (keyword-extract#2, 2026-12-04).
 
 **Decided on 2026-10-22** (motyc, [#51](https://github.com/ufal/atrium-project/issues/51)): option 1, for a
 semantic reason, not only compatibility. The AMČR/TEATER terms and the ATRIUM themes are different levels of

@@ -19,9 +19,10 @@ Finding an archival document by what it is about needs its keywords, and two kin
 the AMČR pipeline this workflow reads the record that nlp-enrich leaves and adds its statistical keywords to it.
 **Statistical keywords** are the phrases that characterise a document or a page against the rest of its text; they
 need no vocabulary, and each says which method found it, with its score and rank. **Controlled keywords** are
-given per line. A language model picks the term of the AMČR keyword lists or the TEATER thesaurus that describes
-the line, and can only pick a term that exists in the vocabulary. With the term come the records behind it, the
-Czech keywords found in the line with their English translations, and the page and line it came from. The
+given per line. A language model picks the terms of the AMČR keyword lists or the TEATER thesaurus that describe
+the line, three by default and at most five, the most relevant first, and can only pick terms that exist in the
+vocabulary. With the terms come the records behind them, the Czech keywords found in the line with their English
+translations, and the page and line they came from. The
 controlled kind is research output: no category has been checked against a reviewed answer yet. On its own, the
 tool also reads nlp-enrich's CoNLL-U and TEITOK files, line tables and plain text.
 
