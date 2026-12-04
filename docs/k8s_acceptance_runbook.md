@@ -48,11 +48,13 @@ These hold for this runbook and for every operator page linked from the Producti
 |----------------------|-----------------------------------------|------------------------------------------------------|------------------------------------|
 | Source release       | Git tag `vX.Y.Z[-suffix]`               | `v2.0.1-beta`                                        | no (tag rules, immutable releases) |
 | Image tag            | the release **without** its leading `v` | `ghcr.io/ufal/atrium-digital-convert-api:2.0.1-beta` | can be re-pushed                   |
-| Image identity       | the manifest digest                     | `…-api:2.0.0-beta@sha256:<64 hex>`                   | no                                 |
+| Image identity       | the manifest digest                     | `…-api:2.0.1-beta@sha256:<64 hex>`                   | no                                 |
 | Development channels | `test`, `latest`                        | `…-api:latest`                                       | yes, by design                     |
 
 `test` and `latest` move and are never a pilot baseline. The pilot is assembled step by step, and the digest of
-each step's image is entered on the Production pilot page when the step joins the chain. Read a digest with
+each step's image is entered on the Production pilot page when the step joins the chain. Each release lists the
+digest of every image it published in its `images.json` asset
+(`gh release download v<version> -R ufal/atrium-<tool> -p images.json`); the same digest reads with
 `docker buildx imagetools inspect ghcr.io/ufal/atrium-<tool>-api:<version>` (the `Digest:` line). With
 `DIGEST` set below, Kubernetes pulls by digest, and the tag only labels it. Tag protection and immutable
 releases are in [`release_trust.md`](release_trust.md). Which releases passed the hub's E2E lanes together

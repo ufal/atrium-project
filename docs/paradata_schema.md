@@ -10,6 +10,11 @@ They are the only home of run data: the document record carries none
 ([`document_schema.md`](document_schema.md)). AMČR stores them as the distribution's RO-Crate
 `paradata/<distribution>`, built from this record ([`rocrate_export.md`](rocrate_export.md) §5).
 
+A run that writes more than one distribution belongs to the paradata of each. nlp-enrich's run writes the
+record and the TEITOK file, so its one `CreateAction` is the same action in `paradata/atrium/document-json` and
+in `paradata/atr/teitok-xml`; its `result` names both. A tool writes one paradata file per run; assembling them per
+distribution is the pipeline's step (Q23 on #84).
+
 ## Schema `3.0`
 
 | Key                                                        | Meaning                                                                                                                                                                                                                                                                                                                                  |
@@ -63,7 +68,11 @@ facts, never reduced to one value. `para_licenses` keeps only the spelling of li
 AMČR. `ParadataLogger.fail(error)` marks the run failed, and so does leaving its `with` block with an
 exception. A limit that **trimmed, skipped or stopped** content is not a note: `note_limit()` and
 `note_limits()` raise `ContentLimitError` (reason `limit_exceeded`) and the run fails. Only explicit
-**sampling** and **splitting**, where a tool specifies them, are recorded in `limits`:
+**sampling** and **splitting**, where a tool specifies them, are recorded in `limits`. Sampling is an explicit,
+documented selection of what a decision or a prompt sees while the document's own content is processed in full: a
+language-id window, the vocabulary terms or glossary entries chosen to fit a prompt's budget, the parts of an upload a
+reader leaves out by design. A cut of the document's own content or result (a line scored on its start only, the
+top-N entities kept) is `trimmed`, and fails (`atrium_limits.EFFECTS`):
 
 ```json
 "limits": [

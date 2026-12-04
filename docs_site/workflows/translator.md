@@ -85,8 +85,8 @@ and the English metadata.
 
 * **Word positions in translated ALTO are approximate.** Line boundaries are exact; how the
   words of a line are spread over its word elements is constructed, because a translation has
-  a different number of words. A line that cannot be placed exactly fails the file (exit 3;
-  422), unless `--fast-align` asks for placement by word count.
+  a different number of words. From 2.0.2-beta (on `test`), a line that cannot be placed exactly
+  fails the file (exit 3; 422), unless `--fast-align` asks for placement by word count.
 * **Schema validation applies to metadata output.** ALTO output keeps the structure of its
   input — and is valid ALTO in either mode — but is not validated by the tool. The command line
   takes a schema file or URL (`--xsd`); the service only a local file its deployment names
@@ -94,9 +94,11 @@ and the English metadata.
   translation fails the document and nothing of it is kept.
 * **The field list is checked first.** An XPath that does not compile, or uses a prefix other
   than `amcr:` or `oai:`, is refused before anything is translated (exit 1; 422 `invalid_xpaths`).
-* **A failed input fails the run.** A URL that cannot be downloaded, or that AMČR answers with
-  an OAI-PMH error, counts as a failed file (exit 3), and a vocabulary that cannot be read in
-  full is refused, by the command line and when the service starts.
+* **A failed input fails the run.** A URL that cannot be downloaded, or (from 2.0.2-beta) that
+  AMČR answers with an OAI-PMH error, counts as a failed file (exit 3), and a vocabulary that
+  cannot be read in full is refused, by the command line and when the service starts. From
+  2.0.2-beta, `source_lang=auto` without the language-identification model is refused before
+  anything is translated (exit 1; 501).
 * **Appended AMČR records are not valid AMČR.** The AMČR schema allows neither a language label
   on the translated fields nor a second copy of them; a record that must validate is translated
   in replace mode.
@@ -184,13 +186,13 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 ## Sources
 
 Read from `ufal/atrium-translator` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull request, on
-2026-12-02. Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at release `v1.7.0-beta`
+2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the `v2-beta-d13` pull
+request). Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at release `v1.7.0-beta`
 (2026-10-29), with this site's translator section, and at `v1.6.1-beta` (2026-10-28; the code of `v1.6.0-beta`, whose
 images were published without a release) and `v1.5.0-beta` (2026-10-19). The licence table follows the
-`para_config.txt` of that release. This table records **provenance**, not a build instruction.
-The field list, the record and the place in the pilot (2026-11-16) follow the translator's `test` branch and ARÚP's
-output contract of 12 November 2026. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/`
-folder.
+`para_config.txt` of that release. This table records **provenance**, not a build instruction. The field list, the
+record and the place in the pilot (2026-11-16) follow the translator's `test` branch and ARÚP's output contract of 12
+November 2026. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder.
 
 | Source                                                                                                                                                                                                                       | What was taken from it                                                                         |
 |------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|

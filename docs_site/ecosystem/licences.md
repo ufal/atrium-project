@@ -49,6 +49,35 @@ The tools' pages list each component with its licence or terms. They never say t
 any licence. An RO-Crate that a tool exports names `#no-licence-asserted` as its licence: an entity that
 says no licence is asserted, because RO-Crate requires the field.
 
+## Components with restrictive terms
+
+The components below are the ones whose terms restrict use: non-commercial (NC), share-alike (SA) or copyleft
+(AGPL), or a service's own terms. Each tool's licences page lists all its components and stays the reference;
+this table only gathers the restrictive ones, as of the 2.0.1-beta releases. digital-convert uses none: its
+components are MIT, Apache-2.0, BSD, MPL 2.0 or CDLA-Permissive-2.0
+([its licences page](https://github.com/ufal/atrium-digital-convert/blob/test/docs/reference/licences.md)). The code
+of every tool and of this hub is MIT.
+
+| Tool                                                                                                           | Component                                                                                                                                                                | Licence or terms      | When a run uses it                                   |
+|----------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------|------------------------------------------------------|
+| [page-classification](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/licences.md) | the five fine-tuned page classifiers ([`ufal/vit-historical-page`](https://huggingface.co/ufal/vit-historical-page)) and the annotated page dataset they were trained on | CC BY-NC 4.0          | every run                                            |
+| [page-classification](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/licences.md) | the RegNetY base of `v4.3` and `v4.4` (Meta's SWAG weights)                                                                                                              | CC BY-NC 4.0          | carried by those two models                          |
+| [page-classification](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/licences.md) | Ultralytics, the YOLO backend                                                                                                                                            | AGPL-3.0              | the optional YOLO backend only                       |
+| [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/blob/test/docs/reference/licences.md)         | fastText language identification                                                                                                                                         | CC BY-NC 4.0          | every run that scores lines                          |
+| [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/blob/test/docs/reference/licences.md)         | LayoutReader (LayoutLMv3)                                                                                                                                                | CC BY-NC-SA 4.0       | the layout-aware reading order of an ALTO page       |
+| [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/blob/test/docs/reference/licences.md)         | GLM-4v-9b                                                                                                                                                                | the GLM-4 licence     | the generative extraction method, research only      |
+| [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/blob/test/docs/reference/licences.md)                   | the UDPipe 2 and NameTag 3 models                                                                                                                                        | CC BY-NC-SA 4.0       | every run                                            |
+| [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/blob/test/docs/reference/licences.md)                   | LINDAT's UDPipe and NameTag services                                                                                                                                     | LINDAT's Terms of Use | every run, unless the deployment runs its own copies |
+| [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | CUBBITT's models, through LINDAT's translation service (Terms of Use)                                                                                                    | CC BY-NC-SA 4.0       | the default `lindat` backend                         |
+| [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | UDPipe's models, through LINDAT                                                                                                                                          | CC BY-NC-SA 4.0       | a vocabulary is applied with the `lindat` backend    |
+| [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | fastText language identification                                                                                                                                         | CC BY-NC 4.0          | `source_lang=auto`                                   |
+| [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | NLLB-200                                                                                                                                                                 | CC BY-NC 4.0          | the `ct2` backend with an NLLB-200 model             |
+| [keyword-extract](https://github.com/ufal/atrium-keyword-extract/blob/test/docs/reference/licences.md)         | YAKE                                                                                                                                                                     | AGPL-3.0              | `method=yake`                                        |
+
+A component's terms are listed in the paradata of every run that used it, never merged into a licence of the output
+(above). Whether a non-commercial or share-alike model limits what AMČR may do with what a run produced is a
+question for layer 1 and layer 3, not something a tool states.
+
 ## What may leave the archive
 
 - **The pipeline decides, per job,** what an external service may receive, from the job's licence flag: a
@@ -87,3 +116,4 @@ stay as they were written. Use the list of components instead.
 |---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | ARÚP's output contract of 12 November 2026, sections 6 and 8                                                  | the paradata per distribution, the three layers, what may leave |
 | `atrium-project/docs/templates/shared/atrium_paradata.py`, `atrium_document.py`, `atrium_rocrate.py` (`test`) | paradata 3.0, the removed fields, `#no-licence-asserted`        |
+| each tool's `docs/reference/licences.md` at `v2.0.1-beta`                                                     | the components with restrictive terms, and when a run uses each |

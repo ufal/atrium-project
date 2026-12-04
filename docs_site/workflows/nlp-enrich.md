@@ -54,14 +54,15 @@ approximate. A line whose box is only its block's gets none. The boxes are in th
 points: the command line scales them to the page images (`INPUT_PAGES_DIR`) or to a resolution (`IMAGE_DPI`), and
 the service returns them in points. A record without boxes, a spreadsheet's or a text file's, gives the pages and
 lines only. A layout that is there but cannot be carried in full, such as an unreadable or partial ALTO, boxes on
-a page of unknown size or more than one unit off their page, or text of which less than 90 % aligns to the layout,
-fails the document rather than giving a TEITOK file without its boxes or with boxes moved. A coordinate off by one
-unit, the rounding of a scale, is snapped onto the page and noted in the TEITOK header.
+a page of unknown size or (from 2.0.2-beta, on `test`) more than one unit off their page, or text of which less
+than 90 % aligns to the layout, fails the document rather than giving a TEITOK file without its boxes or with boxes
+moved. A coordinate off by one unit, the rounding of a scale, is snapped onto the page and noted in the TEITOK
+header.
 
 **Rescaling.** `POST /rescale` (or `fix_teitok_bboxes.py` on the command line) rewrites the boxes of a finished
 TEITOK file for page images of another size, page by page. For the points of a record, give `scale` = the images'
-DPI / 72. A box that would land more than one unit off its page refuses the file (422; exit 5), which is left as it
-was. Its answer carries the call's paradata, as `/project_record`'s does, and the script writes them beside
+DPI / 72. From 2.0.2-beta, a box that would land more than one unit off its page refuses the file (422; exit 5),
+which is left as it was. Its answer carries the call's paradata, as `/project_record`'s does, and the script writes them beside
 each file it rewrites.
 
 **When a run stops**, the runner's exit code says why, and the service answers with the matching HTTP status.
@@ -195,10 +196,11 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 ## Sources
 
 Read from `ufal/atrium-nlp-enrich` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull request, on
-2026-12-02. Earlier readings were at `v2.0.0-beta` (`328da74`, 2026-11-29), of `test` before that release
-(2026-11-21), and at `v1.3.0-beta` (2026-10-29), `v1.2.0-beta` (2026-10-26) and `v1.1.2-beta` (2026-10-19).
-The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder. This table records
-**provenance**, not a build instruction.
+2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the `v2-beta-d13` pull
+request). Earlier readings were at `v2.0.0-beta` (`328da74`, 2026-11-29), of `test` before that release (2026-11-21),
+and at `v1.3.0-beta` (2026-10-29), `v1.2.0-beta` (2026-10-26) and `v1.1.2-beta` (2026-10-19). The Galaxy sheet
+(2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder. This table records **provenance**, not a
+build instruction.
 
 | Source                                                                                                                                                                   | What was taken from it                                                                                                        |
 |--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|

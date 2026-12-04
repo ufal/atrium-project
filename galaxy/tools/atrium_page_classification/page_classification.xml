@@ -180,7 +180,8 @@ print(f"{len(kept)} of {len(by_page)} page(s) routed: {sorted(wanted)}")
             </when>
         </conditional>
         <conditional name="model">
-            <param name="mode" type="select" label="Model">
+            <param name="mode" type="select" label="Model"
+                help="One model (v4.4 unless another is chosen) is this tool's default, for a smaller download; the tool's own command line and service default to the five-model ensemble since 2.0.1-beta, so choose it to match their results.">
                 <option value="single" selected="true">One fine-tuned model</option>
                 <option value="ensemble">The five-model ensemble (slower; each model's vote as an extra table)</option>
             </param>

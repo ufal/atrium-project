@@ -94,9 +94,9 @@ the service on a cluster is in the hub's
 * An XLSX is displayed as a Czech sheet would be (decimal comma, `15.3.2021`), and the paradata name that locale.
   Tracked changes are accepted before rendering in DOCX, DOC and ODT, but not in RTF.
 * The optional layout-model engine (Docling) reads PDF only.
-* Whether a PDF page's text is an earlier OCR run is decided by pypdfium2. Without it a PDF fails with
-  `dependency_missing`, and a PDF it cannot open fails the job; a page it cannot check goes to the ATR with that
-  reason rather than passing as born-digital text.
+* Whether a PDF page's text is an earlier OCR run is decided by pypdfium2. From 2.0.2-beta (on `test`), without it
+  a PDF fails with `dependency_missing`, a PDF it cannot open fails the job, and a page it cannot check goes to the
+  ATR with that reason rather than passing as born-digital text.
 
 ## Provenance and licence
 
@@ -172,9 +172,10 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 ## Sources
 
 Read from `ufal/atrium-digital-convert` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02. Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at `v1.4.0-beta`
-(2026-10-29), `v1.3.0-beta` (2026-10-26), `v1.2.1-beta` (2026-10-19) and, before the move, `ufal/atrium-llm-enrich`
-at `v0.8.0`. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the tool's
+request, on 2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the
+`v2-beta-d13` pull request). Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at
+`v1.4.0-beta` (2026-10-29), `v1.3.0-beta` (2026-10-26), `v1.2.1-beta` (2026-10-19) and, before the move,
+`ufal/atrium-llm-enrich` at `v0.8.0`. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the tool's
 wrapper in the hub's `galaxy/` folder. This table records **provenance**, not a build instruction.
 
 | Source                                                                                                                        | What was taken from it                                            |

@@ -45,7 +45,7 @@ The `-api` suffix is part of the **image name**, not the tag: the hub's build wo
 | Tag                            | Published when                                                                                              |
 |--------------------------------|-------------------------------------------------------------------------------------------------------------|
 | `sha-<short>`                  | every publishing build — immutable, the audit trail                                                         |
-| `<version>`, e.g. `1.8.0-beta` | a `v*` git tag, **after** the release gate passes. The leading `v` is stripped                              |
+| `<version>`, e.g. `2.0.1-beta` | a `v*` git tag, **after** the release gate passes. The leading `v` is stripped                              |
 | `latest`                       | the same moment, the same condition. `-beta` versions count, so `latest` is the newest release, beta or not |
 | `test`                         | a pull request merged into `test` — the moving pre-release channel the end-to-end tests can run against     |
 

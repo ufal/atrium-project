@@ -136,7 +136,8 @@ model is in the image.
 
 **Licence**
 
-The code is MIT; the paradata lists each component's licence.
+The code is MIT; the paradata lists each component's licence. The fastText language-identification
+model runs on every line and is **CC BY-NC 4.0 (non-commercial)**; Qwen2.5-0.5B is Apache-2.0.
 
 .. _`ufal/atrium-ocr-postprocess`: https://github.com/ufal/atrium-ocr-postprocess
     ]]></help>

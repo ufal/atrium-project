@@ -18,8 +18,8 @@ can be read back as evidence:
     branch-rules  four branch rulesets: nobody deletes or force-pushes the default branch or `test`;
                   the required checks pass on both, for everyone; a change to `test` is a reviewed,
                   squash-merged pull request; a change to the default branch is the release pull
-                  request from `test`, merged with a merge commit
-    settings      the merge buttons that match the rulesets: squash and merge commits on, rebase off,
+                  request (`scripts/release_pr.py`), squash-merged too
+    settings      the merge buttons that match the rulesets: squash on, merge commits and rebase off,
                   the pull request's title and description as the commit message, merged branches deleted
     about         the repository's description, homepage and topics (the "About" box)
 
@@ -125,11 +125,13 @@ DEFAULT_BRANCH = "~DEFAULT_BRANCH"
 TEST_BRANCH = "refs/heads/test"
 BRANCHES = [DEFAULT_BRANCH, TEST_BRANCH]
 
-#: How a pull request may be merged, per branch (decided 2026-11-30): an issue's pull request into
-#: `test` is squashed; the release pull request from `test` into the default branch is merged with a
-#: merge commit, so the default branch keeps `test`'s history and the next release merges cleanly.
+#: How a pull request may be merged, per branch: squash only, on both (decided 2026-12-03, replacing the
+#: merge commit of 2026-11-30 for the release pull request). The two branches then share no history, so
+#: the release pull request does not come from `test`: `scripts/release_pr.py` cuts `release/<tag>` from
+#: the default branch and gives it the tag's tree in one commit. Its diff is exactly what the release
+#: changes, and the squash never conflicts with an earlier release.
 TEST_MERGE_METHODS = ["squash"]
-RELEASE_MERGE_METHODS = ["merge"]
+RELEASE_MERGE_METHODS = ["squash"]
 
 #: The checks every pull request must pass, by repository. Read from the check runs of each
 #: repository's last merged pull request (2026-11-30; `checks` shows them). Only checks that run on
@@ -168,7 +170,7 @@ REQUIRED_CHECKS: Dict[str, Sequence[str]] = {
 #: The merge settings that match the branch rulesets (`settings`).
 MERGE_SETTINGS: Dict[str, Any] = {
     "allow_squash_merge": True,
-    "allow_merge_commit": True,
+    "allow_merge_commit": False,
     "allow_rebase_merge": False,
     "delete_branch_on_merge": True,
     "squash_merge_commit_title": "PR_TITLE",
@@ -377,7 +379,7 @@ def issue_pr_ruleset() -> Dict[str, Any]:
 
 
 def release_pr_ruleset() -> Dict[str, Any]:
-    """The default branch changes by the release pull request from `test`, merged with a merge commit."""
+    """The default branch changes by the release pull request (`scripts/release_pr.py`), squash-merged."""
     return ruleset(
         RELEASE_PR_RULESET, "branch", [DEFAULT_BRANCH], [pull_request_rule(RELEASE_MERGE_METHODS)], MAINTAINER_PR_BYPASS
     )

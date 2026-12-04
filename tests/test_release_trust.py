@@ -200,16 +200,23 @@ def test_test_takes_a_reviewed_squash_merged_pull_request_and_maintainers_bypass
     assert body["bypass_actors"] == MAINTAINERS_BY_PR
 
 
-def test_the_default_branch_takes_the_release_pull_request_with_a_merge_commit():
+def test_the_default_branch_takes_the_release_pull_request_squashed():
     gh = FakeGh()
     run(["branch-rules", "--repo", "atrium-translator"], gh)
     _, _, body = by_name(gh.writes())[rt.RELEASE_PR_RULESET]
     assert body["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH"]
     (rule,) = body["rules"]
-    # A squash of `test` into the default branch would conflict on the next release; a merge commit
-    # keeps `test`'s history in the default branch.
-    assert rule["parameters"]["allowed_merge_methods"] == ["merge"]
+    # Squash only, as into `test` (decided 2026-12-03). The release pull request comes from
+    # `release/<tag>` (scripts/release_pr.py), which holds the tag's tree on top of the default branch,
+    # so the squash never conflicts with an earlier release.
+    assert rule["parameters"]["allowed_merge_methods"] == ["squash"]
     assert body["bypass_actors"] == MAINTAINERS_BY_PR
+
+
+def test_the_merge_buttons_offer_squash_only():
+    assert rt.MERGE_SETTINGS["allow_squash_merge"] is True
+    assert rt.MERGE_SETTINGS["allow_merge_commit"] is False
+    assert rt.MERGE_SETTINGS["allow_rebase_merge"] is False
 
 
 def test_the_two_pull_request_rulesets_never_cover_the_same_branch():
@@ -244,7 +251,7 @@ def test_settings_match_the_rulesets():
     run(["settings", "--repo", "atrium-translator"], gh)
     ((method, path, body),) = gh.writes()
     assert (method, path) == ("PATCH", "repos/ufal/atrium-translator")
-    assert body["allow_squash_merge"] is True and body["allow_merge_commit"] is True
+    assert body["allow_squash_merge"] is True and body["allow_merge_commit"] is False
     assert body["allow_rebase_merge"] is False and body["delete_branch_on_merge"] is True
     assert body["squash_merge_commit_title"] == "PR_TITLE" and body["squash_merge_commit_message"] == "PR_BODY"
 

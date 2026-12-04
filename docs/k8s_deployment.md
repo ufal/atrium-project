@@ -42,7 +42,7 @@ also fails a probed image that has PyMuPDF (AGPL-3.0) installed.
 | English metadata, a record-level job       | `atrium-translator`          | `ghcr.io/ufal/atrium-translator-api`          | `POST /translate`                                                                | `translator`             | none: it writes `metadata-en`, a distribution of its own | — (LINDAT)                                                                                | `…-translator`: batch CLI (`main.py`)                                            |
 | born-digital files → docproc               | `atrium-digital-convert`     | `ghcr.io/ufal/atrium-digital-convert-api`     | `POST /reformat`; `POST /describe`, parked during the AMČR pilot                 | `digital-convert`        | none: it writes docproc (`atr/docproc-json`)             | —                                                                                         | `…-digital-convert-digital`: the converter's CLI                                 |
 
-Tags follow `docker_gha.md` §3.1–3.2: the release version without its `v` (`2.0.0-beta`), and
+Tags follow `docker_gha.md` §3.1–3.2: the release version without its `v` (`2.0.1-beta`), and
 `test` for the pull requests merged into the integration branch. Deploy only release tags; `docs/release_trust.md` describes
 what makes them immutable.
 
@@ -320,8 +320,9 @@ shows the shape; creating the `Secret` is your step.
 ## What to change per repo
 
 Replace `<tool>` and `<version>` in the manifest with the real image: the release tag without its
-leading `v`, best with its digest (`ghcr.io/ufal/atrium-nlp-enrich-api:<version>@sha256:…`;
-see `k8s_acceptance_runbook.md` §"Image identity" and `docker_gha.md` §3.1–3.2 for the tag channels), and size `resources.limits.memory` against the model(s) that
+leading `v`, best with its digest (`ghcr.io/ufal/atrium-nlp-enrich-api:<version>@sha256:…`, from the release's
+`images.json` asset; see `k8s_acceptance_runbook.md` §"Image identity" and `docker_gha.md` §3.1–3.2 for the tag
+channels), and size `resources.limits.memory` against the model(s) that
 repo actually loads. Everything else in the manifest is identical across all six services —
 that uniformity is the point: one reference contract, applied six times, rather than six
 independently-negotiated deployment specs — **with one addition**: keyword-extract's controlled kind

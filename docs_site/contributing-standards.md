@@ -101,7 +101,9 @@ repository's release workflow, and `security.reusable.yml` checks it again. Cutt
    disagree or whose pull request's checks did not pass, and pushes that one tag.
 3. CI checks the three versions, builds the images, runs the release gate and — only if it
    passes — publishes `<version>` and `latest`. See [Operations](operations.md#the-release-gate).
-4. The default branch catches up when `test` is merged into it.
+4. The default branch catches up through the release pull request, which the hub's
+   `scripts/release_pr.py` opens from `release/v<version>` (the tag's tree on top of the default
+   branch) and which is squash-merged like every other pull request.
 
 ### Shared code
 

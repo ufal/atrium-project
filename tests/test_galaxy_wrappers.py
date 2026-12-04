@@ -14,6 +14,11 @@ What would go wrong unnoticed without this file:
      is not there: planemo fails only on the instance.
   6. A wrapper that is not in the toolbox list of galaxy/README.md: it is copied to the instance and
      never shown.
+  7. The three failures of DARIAH's first `planemo test` with the images (2 December 2026): a flag the
+     tool's command line does not take (`--no-per-page` before the image had it), `has_line` on a CSV
+     that Python's `csv` module ends with CRLF (the translator's log), a `^` in `has_text_matching`
+     without `(?m)` (it searches the whole file), and a `<collection>` given to a `data` parameter
+     (Galaxy's test parser drops it).
 
 Planemo's own lint (`planemo lint`, `planemo workflow_lint --iwc`) checks the Galaxy side; this file
 checks the ATRIUM side, without planemo. Run: pytest tests/test_galaxy_wrappers.py
@@ -266,3 +271,112 @@ def test_every_tool_test_file_is_there(rel):
             if elem.tag in ("param", "element") and elem.get("ftype") and elem.get("value"):
                 for name in elem.get("value").split(","):
                     assert (test_data / name).is_file(), f"{rel}: test file {name} is not in test-data/"
+
+
+# ── 7. what DARIAH's `planemo test` of 2 December 2026 caught ───────────────────────────────────
+
+_FLAG = re.compile(r"(?<![\w-])--[a-zA-Z][\w-]*")
+
+#: CSV outputs a test may read with `has_line`: written with LF line ends (pandas). Python's `csv` module
+#: ends rows with CRLF, which `has_line` does not match (the translator's log); check an output's writer
+#: before adding it here, or use `has_text`.
+_LF_CSV_OUTPUTS = {
+    ("tools/atrium_ocr_postprocess/ocr_postprocess.xml", "page_stats"),
+    ("tools/atrium_page_classification/page_classification.xml", "top_table"),
+}
+
+
+def _tool_inputs(roots: list[ET.Element]) -> dict[str, str]:
+    """input name -> its type, from every `<inputs>` of the tool and its macros."""
+    types = {}
+    for root in roots:
+        for inputs in root.iter("inputs"):
+            for param in inputs.iter("param"):
+                name = param.get("name") or (param.get("argument") or "").lstrip("-").replace("-", "_")
+                types[name] = param.get("type")
+    return types
+
+
+def _command_flags(roots: list[ET.Element]) -> set[str]:
+    """Every `--flag` the wrapper can put on a command line: its command, macros and parameter values."""
+    texts = []
+    for root in roots:
+        texts += [command.text or "" for command in root.iter("command")]
+        texts += ["".join(xml.itertext()) for xml in root.iter("xml")]
+        for inputs in root.iter("inputs"):
+            for param in inputs.iter("param"):
+                texts += [param.get(attr, "") for attr in ("argument", "truevalue", "falsevalue")]
+                texts += [option.get("value", "") for option in param.iter("option")]
+    return set(_FLAG.findall("\n".join(texts)))
+
+
+def _tool_source(repo: Path) -> str:
+    """The tracked Python and shell source of a tool repository, tests and dev logs left out."""
+    import subprocess
+
+    files = subprocess.run(
+        ["git", "-C", str(repo), "ls-files", "*.py", "*.sh"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    return "\n".join(
+        (repo / name).read_text(encoding="utf-8", errors="replace")
+        for name in files
+        if not name.startswith(("tests/", "agent_dev_logs/"))
+    )
+
+
+@pytest.mark.parametrize("rel", _tool_files())
+def test_every_flag_a_wrapper_passes_is_one_its_tool_takes(rel):
+    """`--no-per-page` reached the keyword-extract wrapper before the image it ran had it. Checked where the
+    tool repository is checked out beside the hub; a `--no-X` is taken when `--X` is (BooleanOptionalAction)."""
+    repo_name = _WRAPPERS[rel][0]
+    repo = _HUB_ROOT.parent / repo_name
+    if not (repo / ".git").exists():
+        pytest.skip(f"{repo_name} is not checked out beside the hub")
+    source = _tool_source(repo)
+
+    def taken(flag: str) -> bool:
+        candidates = [flag] + (["--" + flag[len("--no-") :]] if flag.startswith("--no-") else [])
+        return any(re.search(r"(?<![\w-])" + re.escape(c) + r"(?![\w-])", source) for c in candidates)
+
+    missing = sorted(flag for flag in _command_flags(_imported(_GALAXY / rel)) if not taken(flag))
+    assert not missing, f"{rel} passes {missing}, which {repo_name}'s command lines do not take"
+
+
+@pytest.mark.parametrize("rel", _tool_files())
+def test_has_line_reads_only_csv_outputs_with_lf_line_ends(rel):
+    roots = _imported(_GALAXY / rel)
+    formats = {
+        data.get("name"): data.get("format") for r in roots for outs in r.iter("outputs") for data in outs.iter("data")
+    }
+    for output in roots[0].iter("output"):
+        if not list(output.iter("has_line")):
+            continue
+        name = output.get("name")
+        csv_output = "csv" in (formats.get(name), output.get("ftype"))
+        assert not csv_output or (rel, name) in _LF_CSV_OUTPUTS, (
+            f"{rel}: has_line on the CSV output {name!r}, whose rows may end with CRLF; use has_text, or list it "
+            "in _LF_CSV_OUTPUTS once its writer is known to write LF"
+        )
+
+
+@pytest.mark.parametrize("rel", _tool_files())
+def test_a_line_anchor_in_has_text_matching_is_multiline(rel):
+    for assertion in ET.parse(_GALAXY / rel).getroot().iter("has_text_matching"):
+        expression = assertion.get("expression", "")
+        assert "^" not in expression.replace("[^", "") or "(?m)" in expression, (
+            f"{rel}: {expression!r} anchors at the start of the file, not of a line: begin it with (?m)"
+        )
+
+
+@pytest.mark.parametrize("rel", _tool_files())
+def test_a_collection_in_a_test_goes_to_a_collection_input(rel):
+    roots = _imported(_GALAXY / rel)
+    types = _tool_inputs(roots)
+    for test in roots[0].iter("test"):
+        for param in test.iter("param"):
+            if param.find("collection") is not None:
+                name = param.get("name", "").split("|")[-1]
+                assert types.get(name) == "data_collection", (
+                    f"{rel}: the test gives a <collection> to {name!r}, a {types.get(name)!r} input; Galaxy's "
+                    "test parser does not read it into a data parameter: give one dataset per test"
+                )
