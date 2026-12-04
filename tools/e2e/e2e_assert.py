@@ -501,8 +501,10 @@ def _assert_enrichment(doc, llm_stage_ran):
         # passages every night is a fixture problem worth seeing in the log rather than
         # discovering when someone finally reads the artifact — which is how #49 went.
         items = (doc.get("enrichment") or {}).get("items") or []
+        _assert_further_terms(items)
         if items:
-            print(f"✅ enrichment: {len(items)} item(s)")
+            further = sum(1 for item in items if item.get("additional_categories"))
+            print(f"✅ enrichment: {len(items)} item(s), {further} with further terms")
         else:
             print(
                 "⚠️  enrichment: block present but EMPTY — the stage ran and located nothing. "
@@ -518,7 +520,37 @@ def _assert_enrichment(doc, llm_stage_ran):
 
 
 #: Fields of a controlled `enrichment` item; none may appear on a statistical keyword.
-_CONTROLLED_FIELDS = ("teater_category", "teater_category_ids", "extracted_keywords_cs", "extracted_keywords_en")
+_CONTROLLED_FIELDS = (
+    "teater_category",
+    "teater_category_ids",
+    "additional_categories",
+    "additional_category_ids",
+    "extracted_keywords_cs",
+    "extracted_keywords_en",
+)
+
+
+def _assert_further_terms(items):
+    """keyword-extract#2: a line's further terms, after `teater_category`. Asserted: a list that
+    never repeats `teater_category`, and, when ids are emitted, one id list per term in the same
+    order. How many terms a model names is reported only (a model-quality question)."""
+    for item in items:
+        if not isinstance(item, dict) or "additional_categories" not in item:
+            continue
+        further = item["additional_categories"]
+        assert isinstance(further, list), (
+            f"❌ enrichment item {item.get('page')}/{item.get('line')}: additional_categories is not a list"
+        )
+        assert item.get("teater_category") not in further, (
+            f"❌ enrichment item {item.get('page')}/{item.get('line')}: {item.get('teater_category')!r} is "
+            "both teater_category and a further term"
+        )
+        ids = item.get("additional_category_ids")
+        if ids is not None:
+            assert isinstance(ids, list) and len(ids) == len(further), (
+                f"❌ enrichment item {item.get('page')}/{item.get('line')}: {len(further)} further term(s) but "
+                f"{len(ids) if isinstance(ids, list) else ids!r} id list(s); they are paired by position"
+            )
 
 
 def _assert_keywords(doc, keywords_stage_ran):

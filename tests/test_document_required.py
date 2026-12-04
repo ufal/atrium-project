@@ -178,6 +178,27 @@ VALID_SHAPES: Dict[str, Dict[str, Any]] = {
             ]
         },
     },
+    # keyword-extract#2 (2026-12-04): a line gets several vocabulary terms, the most relevant first.
+    "keyword-extract controlled kind, several terms per line": {
+        **_FLOOR,
+        "lines": [{"page": "1", "line": 1, "text": "Kostel na hradišti", "categ": "Clear"}],
+        "enrichment": {
+            "items": [
+                {
+                    "page": "1",
+                    "line": 1,
+                    "extracted_keywords_cs": ["kostel", "hradiště"],
+                    "extracted_keywords_en": ["church", "hillfort"],
+                    "teater_category": "kostel",
+                    "teater_category_ids": [{"source": "amcr", "id": "HES-999901"}],
+                    "additional_categories": ["hradiště"],
+                    "additional_category_ids": [[{"source": "teater", "id": "999902"}]],
+                    "confidence_score": 0.8,
+                    "citation": "[Source: CTX000000001, Page 1]",
+                }
+            ]
+        },
+    },
     "quality summary, nothing scored": {
         **_FLOOR,
         "pages": [_page(1, "empty")],
@@ -205,6 +226,7 @@ def _with(label: str, path: tuple, value: Any) -> Dict[str, Any]:
 
 # ── the defects the floor refuses ────────────────────────────────────────────
 _SCAN = "record builder, scanned (ATR docproc)"
+_TERMS = "keyword-extract controlled kind, several terms per line"
 INVALID_SHAPES: Dict[str, Dict[str, Any]] = {
     "the two-key minimum": {"schema_version": "2.0", "doc_id": "CTX000000001"},
     # A stage that ran and wrote nothing: no source, no block.
@@ -237,6 +259,11 @@ INVALID_SHAPES: Dict[str, Dict[str, Any]] = {
     "a scored empty page": _with(_SCAN, ("pages", 1, "quality_score"), 0.2),
     # 2.0 numbers lines from 1 (they were 0- or 1-based in 1.x).
     "a line numbered from 0": _with(_SCAN, ("lines", 0, "line"), 0),
+    # keyword-extract#2: at most five terms a line, each once.
+    "more than four further terms": _with(
+        _TERMS, ("enrichment", "items", 0, "additional_categories"), ["a", "b", "c", "d", "e"]
+    ),
+    "a further term twice": _with(_TERMS, ("enrichment", "items", 0, "additional_categories"), ["hrob", "hrob"]),
 }
 
 

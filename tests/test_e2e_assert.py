@@ -153,6 +153,28 @@ def test_non_empty_enrichment_reports_its_item_count(tmp_path, record, capsys):
     assert "EMPTY" not in out
 
 
+def test_further_terms_are_paired_with_their_ids(tmp_path, record, capsys):
+    """keyword-extract#2: a line's further terms pass with one id list each, are counted in the
+    log, and fail when the lists are unpaired or repeat `teater_category`."""
+    item = record["enrichment"]["items"][0]
+    item["additional_categories"] = ["hradiště"]
+    item["additional_category_ids"] = [[{"source": "teater", "id": "999902"}]]
+    final = _write(tmp_path, "5_llm.json", record)
+    e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final])
+    assert "1 with further terms" in capsys.readouterr().out
+
+    item["additional_category_ids"] = []
+    final = _write(tmp_path, "5_llm.json", record)
+    with pytest.raises(AssertionError, match="paired by position"):
+        e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final])
+
+    del item["additional_category_ids"]
+    item["additional_categories"] = [item["teater_category"]]
+    final = _write(tmp_path, "5_llm.json", record)
+    with pytest.raises(AssertionError, match="both teater_category and a further term"):
+        e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final])
+
+
 @pytest.mark.parametrize("present", [True, False])
 def test_auto_mode_infers_the_stage_from_the_block(tmp_path, record, capsys, present):
     """`auto` is for a manual run against a downloaded artifact; CI always passes the gate.

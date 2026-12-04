@@ -4459,3 +4459,24 @@ candidates are six `.3` releases carrying #6's step 1.
   calibration lines with fragments of the originals and the Galaxy images' source (#16, ARÚP's list);
   ocr-postprocess#14 tasks 1–2 (Q24); the samples' `lang` until the next regeneration.
 * **Not pushed;** no tag, no issue edit; seven comment drafts in chat.
+
+## 2026-12-04 — keyword-extract#2, #84: several vocabulary terms a line in the record
+
+* **Asked (the user, 12-04):** one term per text line was the wrong requirement; several terms a line become the
+  standard of the LLM-based controlled kind (3 by default, at most 5), in the record too; the hub's part prepared now.
+  motyc on #2 the same day: experiments and their flags stay off the main branches.
+* **Changed:**
+  * `atrium_document.schema.json`: `enrichment.items[].additional_categories` (≤ 4, unique) and
+    `additional_category_ids` (one `{source, id}` list per term), both optional; `teater_category` is "the most
+    relevant term", `confidence_score` is about it. Schema 2.0 is not frozen, so nothing is registered.
+  * `atrium_rocrate._source_concepts`: the further terms' concepts too; `test_atrium_rocrate.py` +1.
+  * `tools/e2e/e2e_assert.py`: the two keys are controlled fields; further terms paired with their ids, never
+    `teater_category` again; the log counts them. `tests/test_e2e_assert.py` +1.
+  * `tests/test_document_required.py`: the keyword-extract shape with further terms; five further terms and a
+    repeated one are refused.
+  * Docs: `document_schema.md` (read-out, changelog), `decisions/document-schema-history.md`, `skos_strategy.md`
+    (V-5), `rocrate_export.md`, the site's document contract and keyword-extract workflow page.
+* **Next:** `v1` moves to the merge; keyword-extract re-pins and re-vendors in its #2 pull request; the other five
+  re-vendor at their next pull request (pinned by SHA, nothing breaks). Whether AMČR stores the further terms is
+  ARÚP's decision, for #84.
+* **Not pushed.**

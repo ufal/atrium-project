@@ -916,3 +916,19 @@ On the hub's `test` branch; the tools adopt it each in its own repository.
   (`DECODE_FLAGS`; `LEGACY_DECODE_FLAGS` maps `Garbage`/`Inverted`); `line-category` keeps the five record
   categories, and no mapping joins the two. `REGISTRY_VERSION` 2.0. `lines[].categ` is unchanged.
 - 2.0 is not frozen yet, so none of this is a post-freeze change.
+
+## Changelog — 2026-12-04 (#84, keyword-extract#2: several vocabulary terms a line)
+
+- **`enrichment.items[].additional_categories`** (keyword-extract; additive, 2.0 is not frozen yet): the further
+  vocabulary terms a line supports after `teater_category`, the more relevant first, at most four (keyword-extract's
+  `TERMS_PER_LINE`: 3 terms a line by default, at most 5 in all). Unique, never `teater_category` again, empty on a
+  meta-text line. One term a line was the wrong requirement: several are the controlled kind's standard
+  (keyword-extract#2, 2026-12-04).
+- **`additional_category_ids`**: one `{source, id}` list per further term, in the same order, shaped as
+  `teater_category_ids`.
+- **`teater_category`** is described as the most relevant term, no longer the single one; `confidence_score` is
+  described as the confidence in `teater_category`.
+- **RO-Crate** (`atrium_rocrate._source_concepts`): the further terms' concepts are named as `teater_category`'s are.
+- **E2E gate** (`tools/e2e/e2e_assert.py`): the two keys are controlled fields; the further terms are paired with
+  their ids by position and never repeat `teater_category`; the log counts the items with further terms.
+- Whether AMČR stores the further terms is ARÚP's decision (the output contract).
