@@ -97,6 +97,8 @@ In the AMČR pilot the record goes to the store after the last enrichment step.
   controlled keywords.
 * **The legacy method needs lemmas.** A record gives one lemma per line, so KER counts fewer lemmas in a record than
   in nlp-enrich's CoNLL-U or TEITOK file. A table or a text without lemmas is refused (422).
+* **Text and tables are UTF-8.** From 2.0.2-beta (on `test`), a `.txt` or `.csv` that is not UTF-8 fails its
+  document (exit 1; 422) instead of being read with replaced characters.
 * **YAKE is AGPL-3.0.** A run that uses it lists it with that licence.
 * **Service limits.** An upload over 10 MB a part (`MAX_UPLOAD_MB`) or 200,000 words (`MAX_DOCUMENT_WORDS`) is
   refused with 413, more than 100 keywords with 422, and a third concurrent request with 429
@@ -177,7 +179,8 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 ## Sources
 
 Read from `ufal/atrium-keyword-extract` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02. Earlier readings were at `v2.0.0-beta` (`e93cc67`, 2026-11-29), of `test` before that
+request, on 2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the
+`v2-beta-d13` pull request). Earlier readings were at `v2.0.0-beta` (`e93cc67`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.6.0-beta` (2026-10-29), `v1.5.1-beta` (2026-10-27) and `v1.4.0-beta` (2026-10-19).
 The statistical methods of `atrium-nlp-enrich` and the controlled kind and vocabulary build of `atrium-llm-enrich`
 moved into it on 1 October 2026. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/`

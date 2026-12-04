@@ -118,7 +118,8 @@ to it, and AMČR stores it with the job's other outputs.
 * **The rules are Czech-first.** They were calibrated on Czech archaeological reports with German and English
   passages, and several act on every line whatever its language. A clean English, German or French line can read
   `Noisy`, a German compound `Trash`, and an upper-case word `Non-text`. A language outside the expected and
-  trusted ones is stored as Czech in its script, such as `ces_Latn`. The categorisation reference lists the
+  trusted ones is stored as Czech: `ces_Latn` in the batch tables, `cs` in the record, which states every line's
+  language as ISO 639-1 and leaves it out for a language without a two-letter code. The categorisation reference lists the
   [foreign-language cases](https://github.com/ufal/atrium-ocr-postprocess/blob/test/docs/categorization_logic.md#foreign-language-lines).
 * **A short `Clear` is less certain.** On a line of one to three words without Czech diacritics, `Clear` is less
   certain than it looks: about 26,000 genuine garbage lines over both AMČR collections read `Clear`.
@@ -131,8 +132,8 @@ to it, and AMČR stores it with the job's other outputs.
   derived from them later, such as word boxes, are estimates.
 * **A failed step fails the job.** A record build that cannot finish writes nothing: there is no partial output.
   The batch pipeline writes nothing for a file, page or line it cannot read or score whole, processes the others,
-  then stops at that step. A stage that crashes, or an extractor given a page list without a page, records
-  `failed` in its paradata, and the run summary says `failed` with the reason. `POST /process` refuses an upload whose reading lost content; the parts it leaves out by
+  then stops at that step. From 2.0.2-beta (on `test`), a stage that crashes, or an extractor given a page list
+  without a page, records `failed` in its paradata, and the run summary says `failed` with the reason. `POST /process` refuses an upload whose reading lost content; the parts it leaves out by
   design, such as headers and footers, are recorded in the paradata's `limits`. The outputs of both are for research
   collections, not for writing to AMČR.
 * **A limit refuses rather than trims.** An upload over `MAX_UPLOAD_MB` (25 MB a part) is refused with 413. A
@@ -213,7 +214,8 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 ## Sources
 
 Read from `ufal/atrium-ocr-postprocess` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02. Earlier readings were at `v2.0.0-beta` (`6008e0c`, 2026-11-29), of `test` before that
+request, on 2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the
+`v2-beta-d13` pull request). Earlier readings were at `v2.0.0-beta` (`6008e0c`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.15.0-beta` (2026-10-29), `v1.13.1-beta` (2026-10-27) and `v1.12.0-beta`
 (2026-10-16). The tool was named alto-postprocess until 1 October 2026; the repository continues
 `ufal/atrium-alto-postprocess`, archived on 2026-10-19. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0`

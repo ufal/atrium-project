@@ -33,7 +33,8 @@ hub's helper. It refuses a tag the release gate would fail or whose pull request
 pushes that one tag alone: `python3 ../atrium-project/scripts/tag_release.py vX.Y.Z-beta` (hub
 `docs/release_trust.md`, Tagging a release). If a tag push starts no run of `release.yml`, run
 that workflow on the tag (*Actions → «release workflow name» → Run workflow*, the tag as the ref): on a tag, that
-run is the release; on a branch, it is the dry run.
+run is the release; on a branch, it is the dry run. Once the release run is green, the default branch follows through
+`python3 ../atrium-project/scripts/release_pr.py vX.Y.Z-beta`, whose pull request is squash-merged like every other.
 
 ---
 

@@ -11,16 +11,16 @@ an acceptance criterion: *"production release tags cannot be silently retargeted
 agreement of 2026-11-11 adds one reviewed, squash-merged pull request per issue and no direct push
 to the main branches. The mechanisms below give both, each with a tool in this repository.
 
-| Mechanism                                                | What it guarantees                                                                                                                   | Tool                                                        |
-|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
-| **Immutable releases** (six tool repos)                  | a published release, its tag and its assets never change                                                                             | `scripts/release_trust.py immutable`                        |
-| **Release-tag ruleset** (six tool repos; hub)            | a release tag `v*`, or a hub `doc-schema-v*` freeze, cannot be moved or deleted by anyone; the bypass list is empty                  | `scripts/release_trust.py tag-rules`                        |
-| **Tagger ruleset** (all seven)                           | only maintainers create, move or delete a tool's `v*` tag or the hub's `v1` and `doc-schema-v*`                                      | `scripts/release_trust.py tag-rules`                        |
-| **Branch-history ruleset** (all seven)                   | the default branch and `test` cannot be deleted or force-pushed, by anyone                                                           | `scripts/release_trust.py branch-rules`                     |
-| **Required-checks ruleset** (all seven)                  | nothing reaches the default branch or `test` unless the repository's required checks passed, for everyone                            | `scripts/release_trust.py branch-rules`                     |
-| **Pull-request rulesets** (all seven)                    | `test` changes by a reviewed, squash-merged pull request; the default branch by the release pull request, merged with a merge commit | `scripts/release_trust.py branch-rules`                     |
-| **Merge settings** (all seven)                           | the merge buttons match the rulesets; the commit message is the pull request's title and description; merged branches are deleted    | `scripts/release_trust.py settings`                         |
-| **Reusable workflows pinned by commit** (six tool repos) | a moving `v1` cannot change what a repository's CI runs                                                                              | `scripts/pin_hub_reusables.py`, `tools/ci/workflow_lint.py` |
+| Mechanism                                                | What it guarantees                                                                                                                                    | Tool                                                        |
+|----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| **Immutable releases** (six tool repos)                  | a published release, its tag and its assets never change                                                                                              | `scripts/release_trust.py immutable`                        |
+| **Release-tag ruleset** (six tool repos; hub)            | a release tag `v*`, or a hub `doc-schema-v*` freeze, cannot be moved or deleted by anyone; the bypass list is empty                                   | `scripts/release_trust.py tag-rules`                        |
+| **Tagger ruleset** (all seven)                           | only maintainers create, move or delete a tool's `v*` tag or the hub's `v1` and `doc-schema-v*`                                                       | `scripts/release_trust.py tag-rules`                        |
+| **Branch-history ruleset** (all seven)                   | the default branch and `test` cannot be deleted or force-pushed, by anyone                                                                            | `scripts/release_trust.py branch-rules`                     |
+| **Required-checks ruleset** (all seven)                  | nothing reaches the default branch or `test` unless the repository's required checks passed, for everyone                                             | `scripts/release_trust.py branch-rules`                     |
+| **Pull-request rulesets** (all seven)                    | `test` changes by a reviewed, squash-merged pull request; the default branch by the release pull request (`scripts/release_pr.py`), squash-merged too | `scripts/release_trust.py branch-rules`                     |
+| **Merge settings** (all seven)                           | the merge buttons match the rulesets; the commit message is the pull request's title and description; merged branches are deleted                     | `scripts/release_trust.py settings`                         |
+| **Reusable workflows pinned by commit** (six tool repos) | a moving `v1` cannot change what a repository's CI runs                                                                                               | `scripts/pin_hub_reusables.py`, `tools/ci/workflow_lint.py` |
 
 "Maintainers" are the repository roles Maintain and Admin: a bypass list can name roles, teams, apps and deploy
 keys, but no single user. Admin alone would not do: the maintainer who pushes and tags the releases holds Maintain
@@ -30,11 +30,11 @@ may merge their own pull request without a second approval, GitHub logs it as a 
 can push to the default branch or `test` directly. The required checks sit in a ruleset of their own with no bypass,
 so a red pull request cannot be merged by anyone. What that means per person:
 
-| Who                                | Change `test`                                                                                        | Change the default branch                                                      | Push a `v*` tag, move the hub's `v1` | Delete or force-push those branches, move a release tag |
-|------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------|
-| A maintainer (Maintain or Admin)   | a squash-merged pull request with green checks; may merge their own without approval (logged bypass) | the release pull request from `test`, merged with a merge commit, green checks | yes                                  | no                                                      |
-| A collaborator with Write          | a pull request, after one approval and green checks                                                  | no (the release pull request is a maintainer's)                                | no                                   | no                                                      |
-| Dependabot (`target-branch: test`) | its pull request, merged by a maintainer after the checks                                            | —                                                                              | —                                    | no                                                      |
+| Who                                | Change `test`                                                                                        | Change the default branch                                               | Push a `v*` tag, move the hub's `v1` | Delete or force-push those branches, move a release tag |
+|------------------------------------|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------|
+| A maintainer (Maintain or Admin)   | a squash-merged pull request with green checks; may merge their own without approval (logged bypass) | the release pull request (`release_pr.py`), squash-merged, green checks | yes                                  | no                                                      |
+| A collaborator with Write          | a pull request, after one approval and green checks                                                  | no (the release pull request is a maintainer's)                         | no                                   | no                                                      |
+| Dependabot (`target-branch: test`) | its pull request, merged by a maintainer after the checks                                            | —                                                                       | —                                    | no                                                      |
 
 A rule with an empty bypass list holds for admins too: one who has to break it disables the ruleset first, which
 the organisation's audit log records.
@@ -43,8 +43,8 @@ the organisation's audit log records.
 
 | Name                  | Form                                                                          | Fixed?                                                                                   |
 |-----------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| Source release (tool) | Git tag `vX.Y.Z[-suffix]`, e.g. `v1.2.0-beta`                                 | yes: tag ruleset and immutable release                                                   |
-| Image tag             | the same version without the `v`: `ghcr.io/ufal/atrium-<tool>-api:1.2.0-beta` | no: a registry tag can be pushed again                                                   |
+| Source release (tool) | Git tag `vX.Y.Z[-suffix]`, e.g. `v2.0.1-beta`                                 | yes: tag ruleset and immutable release                                                   |
+| Image tag             | the same version without the `v`: `ghcr.io/ufal/atrium-<tool>-api:2.0.1-beta` | no: a registry tag can be pushed again                                                   |
 | Image identity        | the image digest, `…-api@sha256:<64 hex>`                                     | yes                                                                                      |
 | Development channels  | images `test` (moved by a pull request merged into `test`) and `latest`       | no, by design                                                                            |
 | Hub workflow pointer  | `v1`                                                                          | no: it moves with every hub change; only maintainers move it (step 4)                    |
@@ -128,13 +128,22 @@ It then creates an annotated tag on HEAD and pushes that one ref. With `gh` it w
 the tag and prints its URL. When none appears within `--wait` seconds (90 by default), it dispatches the release
 on the tag itself and waits again; `--no-dispatch` only prints the command.
 
-**Then the release pull request into the default branch.** Once the Release Bundle run of the tag is green, open a
-pull request from `test` into the default branch (`main` in the hub and digital-convert, `vit` in
-page-classification, `master` in the other four) and merge it with **Create a merge commit**, the only method the
-default branch accepts. A squash would give the default branch a commit `test` never has, and the next release pull
-request would conflict on every line both releases touched. The default branch then holds the tag's tree, with
-`test`'s history behind a merge commit. GitHub reads `schedule:` triggers and `dependabot.yml` from the default
-branch, so they change with this pull request.
+**Then the release pull request into the default branch.** Once the Release Bundle run of the tag is green, run
+[`scripts/release_pr.py`](../scripts/release_pr.py) from the tool checkout:
+
+```bash
+python3 ../atrium-project/scripts/release_pr.py v1.7.8-beta             # --dry-run to only check
+python3 ../atrium-project/scripts/release_pr.py v1.7.8-beta --verify    # after the squash-merge
+```
+
+Every pull request is squash-merged, into the default branch too (decided 2026-12-03), so the default branch
+(`main` in the hub and digital-convert, `vit` in page-classification, `master` in the other four) and `test` share no
+history after the first release; a pull request from `test` would conflict on every line two releases touched. The
+script does not open one from `test`. It cuts `release/<tag>` from the default branch with one commit whose tree is
+the tag's (the working tree is not touched), pushes that branch alone and, with `gh`, opens the pull request: its diff
+is exactly what the release changes, and its squash cannot conflict. `--verify` then checks that the default branch
+holds the tag's tree. The hub has no version tags: `release_pr.py origin/test --branch release/<date>`. GitHub reads
+`schedule:` triggers and `dependabot.yml` from the default branch, so they change with this pull request.
 
 **Then the curated notes.** The Release Bundle run creates the release with the images it certifies and GitHub's
 generated notes, the titles of the merged pull requests. The curated notes are the version's row in the tool's
@@ -222,8 +231,8 @@ release gate reads only the first item.
    ```
 
    This writes four rulesets: no deletion and no force push, for anyone; the required checks, for anyone; `test` by a
-   squash-merged pull request with one approval; the default branch by the release pull request with a merge
-   commit. Each repository's default checks are `REQUIRED_CHECKS` in the script: only checks that run on every pull
+   squash-merged pull request with one approval; the default branch by the release pull request, squash-merged
+   too. Each repository's default checks are `REQUIRED_CHECKS` in the script: only checks that run on every pull
    request, need no secret and have no path filter (`--checks "a,b"` overrides them; `--checks ""` leaves them out).
 
    **Check one repository first**, one where the maintainer who releases holds Maintain only (nlp-enrich):
@@ -234,7 +243,7 @@ release gate reads only the first item.
    ```
 
    `rules` must list `deletion`, `non_fast_forward`, `required_status_checks(7)` and
-   `pull_request(1 approval, squash)`; with `--branch master`, the same with `merge`. `status`, read with that
+   `pull_request(1 approval, squash)`; with `--branch master`, the same. `status`, read with that
    maintainer's `gh` login, must show `you: pull_request` on the two pull-request rulesets and `you: never` on the
    history and checks rulesets; the web UI (Settings → Rules) must name the roles Maintain and Repository admin.
    Then the other six:
@@ -309,7 +318,7 @@ ufal/atrium-translator: immutable releases on; merge settings not shown (admin o
     check 'pre-commit / Lint' (app 15368)
     …
   ruleset 'ATRIUM changes to test by pull request (atrium-project#40)' #<id> [branch, active] on refs/heads/test: pull_request(1 approval, squash); bypass: not shown; you: pull_request
-  ruleset 'ATRIUM release pull request into the default branch (atrium-project#40)' #<id> [branch, active] on ~DEFAULT_BRANCH: pull_request(1 approval, merge); bypass: not shown; you: pull_request
+  ruleset 'ATRIUM release pull request into the default branch (atrium-project#40)' #<id> [branch, active] on ~DEFAULT_BRANCH: pull_request(1 approval, squash); bypass: not shown; you: pull_request
 ```
 
 A token that may not read a setting (a GitHub App token, say) gets "not readable" for it and the rest still prints.

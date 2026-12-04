@@ -76,9 +76,14 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
 
 ## Acceptance
 
-AMČR's acceptance on its own cluster was planned for the **second half of November**, before the December
-pilot, coordinated with [@rharasim](https://github.com/rharasim). The procedure and its results table are in
-the [Kubernetes acceptance runbook](https://github.com/ufal/atrium-project/blob/main/docs/k8s_acceptance_runbook.md).
+AMČR's pipeline is assembled in Docker Compose first and moves to its own cluster in **February 2027**, as
+[@rharasim](https://github.com/rharasim) planned on
+[ARUP-CAS/aiscr-docs-pipeline#15](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/15) (17 November 2026):
+the first steps from 30 November, all steps by 18 December, the first version at Christmas, the pilot batch and its
+evaluation in December and January. The acceptance on the cluster is part of that move, and so is the run through
+the assembled chain that `doc-schema-v2` waits for ([#84](https://github.com/ufal/atrium-project/issues/84)). The
+procedure and its results table are in the
+[Kubernetes acceptance runbook](https://github.com/ufal/atrium-project/blob/main/docs/k8s_acceptance_runbook.md).
 The table has one row per service: the digest each pod ran and what each check printed, and for the
 translator a run on real AMČR metadata. The completed table is linked here when AMČR returns it.
 

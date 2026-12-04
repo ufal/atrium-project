@@ -175,7 +175,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 ## Sources
 
 Read from `ufal/atrium-page-classification` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02 (the default branch **`vit`** catches up when `test` is merged into it). Earlier readings
+request, on 2026-12-02 (the default branch **`vit`** catches up through the release pull request). Earlier readings
 were of `test` carrying release 2.0.0-beta (2026-11-21), and at `v1.12.0-beta` (2026-10-29), `v1.10.5-beta`
 (2026-10-27) and `v1.9.5-beta` (2026-10-19). This table records
 **provenance**, not a build instruction.

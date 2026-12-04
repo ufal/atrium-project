@@ -4425,3 +4425,37 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Found:** `0xSpVP` links no ATRIUM tool record at step level, and lists every tool record but `jGxgQI` at workflow
   level. The Hugging Face card of `ufal/vit-historical-page` now declares `cc-by-nc-4.0`.
 * **Comments:** drafts for #4 and #17 in chat. Nothing posted, nothing changed on SSHOMP. Not pushed.
+
+## 2026-12-04 — every open issue audited (#67 as the umbrella); the gaps closed, one PR per repository
+
+* **Asked (the user, 12-03):** review all the open issues of the seven repositories (the tools' too) and leave no gap
+  in code, tests, docs or other files against what they request or state; #67 named.
+* **Read:** the 28 open issues with every comment, the hub and tool digests and plans, and the code at the seven
+  `test` heads, in three read-only sweeps; the hub's `docs_check.py` (7/7) and `runbook_check.py` (6/6) passed before.
+* **Decided (the user, 12-03):** refresh the hub dev logs; a cross-tool licence summary (#6); comment drafts, not
+  posted; keyword-extract#2's research setup now; `lines[].lang` ISO 639-1 with none for a language without a
+  two-letter code; `sampled` reworded in the shared module; squash-only merges, the release pull request included.
+  On 12-03 the user also asked for the deliverables as one archive per repository, its PR description inside.
+* **Changed (here):**
+  * `docs/templates/shared/atrium_limits.py`: `sampled` is an explicit, documented selection of what a decision or a
+    prompt sees (a language-id window, a prompt's vocabulary or glossary budget, parts of an upload left out by
+    design); `trimmed` is a cut of the document's content or result. `docs/paradata_schema.md` says so, and that
+    nlp-enrich's one action belongs to both distributions' paradata. `v1` moves before the tools re-pin.
+  * #40: `scripts/release_trust.py` squash-only on the default branch, merge commits off; new
+    `scripts/release_pr.py` (`release/<tag>`: the tag's tree on the default branch by `git commit-tree`;
+    `--verify`); `tests/test_release_pr.py`; `release_trust.md`, `ci_policy.md` (also tier 3, `max-skips`,
+    `security.yml`, `llm-image.yml`), the CONTRIBUTING template, the site's contributing page.
+  * #66: `tests/test_galaxy_wrappers.py` § 7, the kinds of DARIAH's failures of 12-02; two help texts.
+  * #6: `docs_site/ecosystem/licences.md` § "Components with restrictive terms".
+  * #77: `docs_site/pilot.md` and `status.md` follow aiscr-docs-pipeline#15 (cluster 2/2027); the k8s docs read
+    `images.json`; example tags `2.0.1-beta`.
+  * #84, #79: the workflow pages mark the 3 December behaviour "from 2.0.2-beta"; the ocr-postprocess page states
+    `lang` as ISO 639-1 in the record.
+  * Logs: digests #6, #16, #40, #66, #67, #77, #79, #84; the #84 export (comment of 12-03); `project_state_0412.md`.
+* **Changed (tools; their DEVLOGs):** ocr-postprocess (ISO 639-1 `lang`, two fail-fast gaps, #14's example and
+  fixture), translator (detection without its model fails), keyword-extract (#2's setup), digital-convert,
+  nlp-enrich and page-classification (docs and one test); the six copies of `atrium_limits.py`.
+* **Left as is:** the translator's run counters in paradata `config` (shared change; the David block); two
+  calibration lines with fragments of the originals and the Galaxy images' source (#16, ARÚP's list);
+  ocr-postprocess#14 tasks 1–2 (Q24); the samples' `lang` until the next regeneration.
+* **Not pushed;** no tag, no issue edit; seven comment drafts in chat.
