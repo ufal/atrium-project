@@ -1,0 +1,16 @@
+/* docs_site/assets/extra.css — ATRIUM site styling hook (DRAFT, round 2).
+   Deliberately thin: Material's own palette does the work. This file exists so
+   round 3 has somewhere to put the pipeline strip and the six-site switcher
+   without patching the theme. */
+
+:root {
+  --atrium-violet: #6b3fa0;
+}
+
+/* Draft banner: make unfinished pages obvious while round 3 is in progress. */
+.md-content .admonition.warning > .admonition-title { font-variant-caps: all-small-caps;
+                                                      letter-spacing: .04em; }
+
+/* Release tables are transposed into one ### per version, but source tables that
+   survive elsewhere still need to not blow out the column. */
+.md-typeset table:not([class]) td { word-break: break-word; }
