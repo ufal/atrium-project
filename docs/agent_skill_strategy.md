@@ -759,7 +759,7 @@ Env var = `ATRIUM_<code>_URL`. The flags are those of the branches as last synce
 | atrium-digital-convert     | `atrium-digital-convert`     | `scripts/atrium_convert.py`     | `ATRIUM_DC_URL` | `--markdown`, `--seed`, `--out-dir`, `--describe`, `--stages`, `--classify-pages`   |
 | atrium-nlp-enrich          | `atrium-nlp-enrich`          | `scripts/atrium_enrich.py`      | `ATRIUM_NE_URL` | `--lang`, `--doc-id`, `--document-json`, `--jobs`, `--zip`                          |
 | atrium-keyword-extract     | `atrium-keyword-extract`     | `scripts/atrium_keywords.py`    | `ATRIUM_KW_URL` | `--kind`, `--method`, `--num-keywords`, `--lang`, `--no-per-page`, `--out-dir`      |
-| atrium-translator          | `atrium-translator`          | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `--source-lang`, `--target-lang`, `--alto/--no-alto`, `--document-json`, `--output` |
+| atrium-translator          | `atrium-translator`          | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `--source-lang`, `--target-lang`, `--xpaths`, `--document-json`, `--output`         |
 
 ocr-postprocess keeps its predecessor's env var code, `AP`.
 

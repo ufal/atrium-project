@@ -55,18 +55,19 @@ for users, and each release has curated notes. CI runs on pull requests and rele
 test     ←  feature-<name>
 test     ←  bugfix-<name>
 master   ←  (humans only, after test stabilises)
-research ←  experiments; fixes from test are taken file by file, never merged
+research ←  experiments; at each tag, the files test updated are taken by name, never merged
 ```
 
 ### The `research` branch
 
 `research` holds this tool's experimental work: <the experimental tools, data and docs, named>. It is `test` plus
 those parts, with no CI, no images and no releases. Work there directly or by pull requests into `research`.
-Production fixes are taken from `test` file by file; never merge or rebase `test` into `research`: that replays the
-commit that split the tool and deletes the experimental files. Nothing on `research` is merged into `test` or the
-default branch: a result that becomes a durable decision is ported by its own pull request from a branch cut from
-`test`. The documentation on `test` describes only what `test` ships. The rules, and the commands for taking fixes
-from `test`, are the hub's [research branches](https://github.com/ufal/atrium-project/blob/main/docs/release_trust.md#research-branches).
+At each tag release, the files `test` updated are taken from the tag by name. `research` never tracks `test`: never
+merge or rebase `test` into it, which replays the commit that split the tool and deletes the experimental files, and
+its upstream is `origin/research`. Nothing on `research` is merged into `test` or the default branch: a result that
+becomes a durable decision is ported by its own pull request from a branch cut from `test`. The documentation on
+`test` describes only what `test` ships. The rules, and the commands for the sync at each tag, are the hub's
+[research branches](https://github.com/ufal/atrium-project/blob/main/docs/release_trust.md#research-branches).
 
 ### Branch Naming
 

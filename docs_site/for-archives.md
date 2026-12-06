@@ -66,7 +66,8 @@ often the results are right. That has been measured for two tools only:
   It names the right page type first for 94.6–95.9 % of them, and among its first three for
   99.8–99.9 %. About a quarter of those pages come from documents whose other pages it was trained on;
   on pages of documents it never saw, it names the right type first for 93.9–95.6 %. Born-digital pages, and documents unlike the archaeological reports it was trained on,
-  were not measured ([what was measured](https://github.com/ufal/atrium-page-classification/blob/test/docs/evaluation/results.md)).
+  were not measured ([what was measured](https://github.com/ufal/atrium-page-classification/blob/research/docs/evaluation/results.md), on
+  its `research` branch).
 - **ocr-postprocess** was checked against 2,067 lines labelled by hand, and its rule changes were
   measured over both collections: 113,101 documents and 71.8 million lines from ARÚP and ARÚB. One
   weakness is counted: about 26,000 lines of OCR garbage read `Clear`. The labels have not been
@@ -114,10 +115,10 @@ rights of the outputs it publishes. The full explanation is on
 
 ## Sources
 
-| Source                                                                                                       | What was taken from it                                         |
-|--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
-| the six tools' `README.md`, "Limits and maturity", on their `test` branches (release 2.0.0-beta), 2026-11-21 | the stages, what each gives back, what to check                |
-| the six tools' `service/README.md`, "Models and caches"                                                      | what each service downloads and calls                          |
-| page-classification `docs/evaluation/results.md`; ocr-postprocess `docs/evaluation/categorization.md`        | the measured figures                                           |
-| digital-convert `docs/evaluation/amcr-samples.md`                                                            | the 15 AMČR reports; mixed documents                           |
-| [Licences and paradata](ecosystem/licences.md)                                                               | the rights in the results; the planned per-document permission |
+| Source                                                                                                             | What was taken from it                                         |
+|--------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
+| the six tools' `README.md`, "Limits and maturity", on their `test` branches (release 2.0.0-beta), 2026-11-21       | the stages, what each gives back, what to check                |
+| the six tools' `service/README.md`, "Models and caches"                                                            | what each service downloads and calls                          |
+| page-classification `docs/evaluation/results.md` (`research`); ocr-postprocess `docs/evaluation/categorization.md` | the measured figures                                           |
+| digital-convert `docs/evaluation/amcr-samples.md`                                                                  | the 15 AMČR reports; mixed documents                           |
+| [Licences and paradata](ecosystem/licences.md)                                                                     | the rights in the results; the planned per-document permission |

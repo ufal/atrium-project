@@ -94,8 +94,8 @@ Parked during the AMČR pilot: not part of the pipeline or the service. From 2.1
 their formats are on each tool's `research` branch.
 
 A decision model is a language model that chooses among fixed answers instead of writing text. It returns a
-probability for every answer it was offered. Four tools keep offline command lines that ask one about pages,
-figures or lines. Each tool keeps the formats in its own `decisions/` folder: `question_set.schema.json` for what
+probability for every answer it was offered. On their `research` branches, four tools keep offline command lines that
+ask one about pages, figures or lines. Each tool keeps the formats in its own `decisions/` folder: `question_set.schema.json` for what
 is asked, `answers.schema.json` for what comes back, and examples. Both are JSON Schema 2020-12, and the tool's
 tests check its question sets and examples against them. The four follow one layout by convention; no hub file
 defines it.

@@ -209,8 +209,8 @@ classifier, or a long document through the translator's per-chunk LINDAT calls. 
       backend is selected. The image carries the FastText model (`/opt/models/fasttext-lid.bin`,
       checked by its SHA-256 at build time), so it never calls `huggingface.co`; only a checkout
       downloads the model on first use.
-    * **Limits.** `MAX_UPLOAD_MB` defaults to **50**, sized for ALTO pages in and out, the largest
-      input; set it explicitly when deploying from the shared template, whose example value is lower.
+    * **Limits.** `MAX_UPLOAD_MB` defaults to **50**, sized when ALTO pages were translated too; set it
+      explicitly when deploying from the shared template, whose example value is lower.
 
 Both services are stateless per request — each works inside its own temporary directory — so
 raising `replicas` is safe. Each page-classification replica loads its own copy of the five models.
@@ -223,7 +223,7 @@ layer is configured entirely by those. The translator reads:
 
 | Variable                                                                 | Default              | Effect                                                                                                                                                         |
 |--------------------------------------------------------------------------|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `TRANSLATION_BACKEND`                                                    | `lindat`             | `lindat` (CUBBITT), `openai_compatible` or `ct2`                                                                                                               |
+| `TRANSLATION_BACKEND`                                                    | `lindat`             | `lindat` (CUBBITT) or `openai_compatible`; `ct2` is on the translator's `research` branch from 2.1.0-beta                                                      |
 | `TRANSLATION_URL`                                                        | LINDAT's public host | attach a self-hosted translation service; `LINDAT_BASE_URL` is accepted as an alias                                                                            |
 | `UDPIPE_URL`                                                             | LINDAT's public host | lemma matching for the vocabulary                                                                                                                              |
 | `LINDAT_MIN_INTERVAL_S` / `LINDAT_MAX_RETRIES` / `LINDAT_BACKOFF_BASE_S` | `0.0` / `4` / `1.0`  | rate-limits this deployment against a shared public service                                                                                                    |
@@ -233,7 +233,6 @@ layer is configured entirely by those. The translator reads:
 | `LANG_ID_MIN_CONFIDENCE` / `LANG_ID_MIN_LETTERS` / `LANG_ID_LANGUAGES`   | `0.5` / `20` / —     | when a FastText guess is trusted                                                                                                                               |
 | `OUTPUT_MODE`                                                            | `replace`            | the default `replace` / `append` mode for `/translate`                                                                                                         |
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`                               | —                    | required by `openai_compatible`; the key belongs in a Secret                                                                                                   |
-| `CT2_MODEL_DIR`, `CT2_MODEL_FAMILY`, `CT2_DEVICE`, …                     | —                    | required by `ct2`; see [translator → Reference](https://github.com/ufal/atrium-translator/blob/test/docs/configuration.md#ct2-a-self-hosted-ctranslate2-model) |
 
 Three settings behave in ways worth knowing before the first deployment:
 

@@ -351,13 +351,13 @@ keyword-extract's [`research` branch](https://github.com/ufal/atrium-keyword-ext
 |-----|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 1   | Harvest            | `vocab_build.py --source both --teater-mode snapshot` collects every field the two sources give, 16 per record, into flat files (`amcr_flat`, `teater_flat`, JSON and CSV). It is the only stage that reaches the network, and runs by hand or from the `vocab-refresh.yml` workflow, on dispatch only                                                                                                                                                                         |
 | 2   | Nest               | `vocab_build.py --from-flat` arranges the harvest into facets, offline. It writes `union_nested.json`, the vocabulary the controlled kind reads, the same nesting per source, a provenance sidecar (`*.meta.json`) for each, a placement audit per term and `vocabulary.csv`, the union as a Czech–English glossary. `--skos` adds `union.skos.ttl`, every harvested concept under its source's own URI. `--check` compares the committed files with a fresh build; CI runs it |
-| 3   | Review             | `vocab_review.py --all` writes nine review sheets, and `corpus_review.py` three more from real report text. Every decision is an edit to the taxonomy files, followed by stage 2 in the same commit                                                                                                                                                                                                                                                                            |
+| 3   | Review             | Reviewers rule on the nested terms; the review tools (`vocab_review.py --all`, `corpus_review.py`) and their sheets are on the `research` branch. Every decision is an edit to the taxonomy files, followed by stage 2 in the same commit                                                                                                                                                                                                                                      |
 | 4   | Refresh the prompt | `prompt_template.py --write` renders the controlled kind's prompt again, so the terms a model may answer with are the vocabulary's; `--check` fails CI when they differ                                                                                                                                                                                                                                                                                                        |
 | 5   | Release            | The release job checks that every sidecar carries the release version and that every source is CC0. It packs the files into `atrium-vocabulary-<version>.zip`, with a fixed timestamp and file order so that the same files give the same checksum, and publishes `<zip>.sha256` beside it                                                                                                                                                                                     |
 | 6   | Use                | The service reads `union_nested.json` (`VOCAB_PATH`). The translator's `load_vocab.py --from-release <version>` downloads the asset, checks its digest and writes its glossary from it (the translator's half)                                                                                                                                                                                                                                                                 |
 
-**Outputs.** The vocabulary files in the tool's `data_samples/vocab/`, the SKOS view and the review sheets; on every
-release, the zip and its `.sha256`.
+**Outputs.** The vocabulary files in the tool's `data_samples/vocab/` and the SKOS view; on every release, the zip and
+its `.sha256`.
 
 **What the user actually gets.** One vocabulary for the project: 4,711 terms at `v2.0.0-beta`, each pointing back to
 the AMČR and TEATER records it came from. The controlled keywords and the translator's protected terms come from the
@@ -385,7 +385,7 @@ from the sorted sub-directory names. Optionally an explicit folds CSV.
 2. **Train** — `--train`, with `load_best_model_at_end` on accuracy. Augmentation is colour jitter,
    sharpness and Gaussian blur at 50 % each, and deliberately **no rotation or flipping**: page
    orientation is part of what is being read. The arguments and their defaults:
-   [page-classification → Training](https://github.com/ufal/atrium-page-classification/blob/test/docs/training.md).
+   [page-classification → Training](https://github.com/ufal/atrium-page-classification/blob/research/docs/training.md).
 3. **Evaluate** — `--eval` produces a Top-N CSV with a `TRUE` column, a raw per-class CSV and a
    confusion-matrix plot at 300 dpi.
 4. **Average** — `--average -ap <pattern>` averages fold weights; `--best` averages the five published
@@ -401,7 +401,7 @@ which is how the `v*.4` generation was trained on the licensed subset and compar
 generation before it; see
 [page-classification → History](https://github.com/ufal/atrium-page-classification/blob/test/docs/decisions/history.md#2026-06-to-08-retraining-on-the-licensed-dataset-15).
 
-Full flag reference: [page-classification → Reference](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/cli.md#training-and-evaluation).
+Full flag reference: [page-classification → Reference](https://github.com/ufal/atrium-page-classification/blob/research/docs/reference/cli.md#training-and-evaluation).
 
 ### W9 — Parameter optimisation and rule coverage (ocr-postprocess)
 

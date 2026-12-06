@@ -57,14 +57,14 @@ and each `String` carries one token in a `CONTENT` attribute plus its bounding b
 **Where ATRIUM uses it.** Outside the AMČR pipeline, which produces and stores no ALTO. The earlier
 OCR of the two collections (ALTO from ABBYY FineReader) is converted once into docproc. For research
 and batch use, ocr-postprocess reads ALTO and writes per-page ALTO under `PAGE_ALTO/`, nlp-enrich takes
-an ALTO file as the layout of a TEITOK file, and the
-[translator](https://github.com/ufal/atrium-translator/blob/test/README.md) rewrites ALTO in place,
+an ALTO file as the layout of a TEITOK file, and, on its `research` branch from 2.1.0-beta, the
+[translator](https://github.com/ufal/atrium-translator/blob/research/README.md) rewrites ALTO in place,
 preserving every coordinate. Versions v1–v4 are in scope, with one catch: ocr-postprocess's ALTO methods
 split only v3 files (`page_split.py`), while its text-lines method and service read every version.
 
 **Why it is harder than it looks.** Because ALTO stores text *spatially*, translating or
 rewriting it is not a text operation — see
-[ALTO dual-pass reconstruction](https://github.com/ufal/atrium-translator/blob/test/docs/how-it-works.md#alto-dual-pass-reconstruction)
+[ALTO dual-pass reconstruction](https://github.com/ufal/atrium-translator/blob/research/docs/how-it-works.md#alto-dual-pass-reconstruction)
 for what preserving that structure actually costs.
 
 **Onward:** <https://www.loc.gov/standards/alto/>
@@ -210,7 +210,7 @@ pre-trained with Meta's SWAG weakly-supervised method and fine-tuned on ImageNet
 
 **Where ATRIUM uses it.** The default `[SETUP] base_model`, and the base of the published revisions
 `v4.3` and `v4.4` — `v4.4` at 95.81 % top-1 and 99.79 % top-3 on its held-out fold (see
-[the classifier's page](https://github.com/ufal/atrium-page-classification/blob/test/docs/evaluation/results.md#the-vx4-models-on-held-out-pages)). It is also what the E2E smoke
+[the classifier's page](https://github.com/ufal/atrium-page-classification/blob/research/docs/evaluation/results.md#the-vx4-models-on-held-out-pages)). It is also what the E2E smoke
 test passes as `-m`. Notable because it matches the ViT variants while being a quarter the size of the largest.
 
 **Onward:** <https://huggingface.co/timm/regnety_160.swag_ft_in1k>
@@ -226,7 +226,8 @@ output to the 639-1 codes translation services expect, and uses a guess only whe
 at least 20 letters, the score is at least 0.5 and the language is one the backend translates;
 otherwise the element's own language label, the document's language and a default (`cs`)
 decide — see [the translator's language rules](https://github.com/ufal/atrium-translator/blob/test/docs/how-it-works.md#source-language-identification). In ALTO
-mode it runs once per `TextBlock` so every line in a block is translated consistently.
+mode, on the translator's `research` branch, it runs once per `TextBlock` so every line in a block is translated
+consistently.
 
 **Two things to know.** Its weights are **CC BY-NC 4.0**, so a run that auto-detects lists FastText
 among its components ([Licences](ecosystem/licences.md): a component's licence is not, by itself, the
@@ -289,8 +290,8 @@ has stated (atrium-project#6), so loading the vocabulary adds no restriction to 
 
 **What it is.** PyTorch runs the models; Hugging Face `transformers` loads and fine-tunes them;
 `timm` supplies the vision architectures — RegNetY, EfficientNetV2 — behind the `timm/…`
-checkpoints; Ultralytics provides YOLO classifiers as an alternative model family; scikit-learn
-computes the evaluation reports.
+checkpoints. On the tool's `research` branch, Ultralytics provides YOLO classifiers as an alternative model family
+and scikit-learn computes the evaluation reports.
 
 **Where ATRIUM uses it.** The pins that carry a reason, from `setup/requirements.txt`:
 
@@ -299,14 +300,12 @@ computes the evaluation reports.
 | `torch` / `torchvision` | `==2.7.1` / `==0.22.1` | installed first, from the CPU wheel index unless `TORCH_INDEX_URL` points at a CUDA one; Dependabot ignores both                          |
 | `transformers`          | `>=4.57.6,<5`          | 5.x constructs models on the `meta` device, which crashes the timm builders for the RegNetY and EfficientNetV2 checkpoints `--best` loads |
 | `numpy`                 | `>=2.4.6,<2.5`         | 2.5 requires Python ≥ 3.12 and every image runs 3.11; a Dependabot ignore rule holds the ceiling                                          |
-| `ultralytics`           | `>=8.4.155`            | the `--yolo` path, off by default (`[YOLO] use_yolo = False`)                                                                             |
 | `timm`                  | `>=1.0.29`             | never imported directly — the `timm/…` checkpoints load through `transformers`                                                            |
 
 **Worth knowing.** From 2.1.0-beta the training stack (scikit-learn, `evaluate`, TensorBoard) and the YOLO
 backend are on page-classification's `research` branch; `test` installs neither. Ultralytics distributes its
-package and base weights under AGPL-3.0.
-`para_config.txt` declares it as the conditional component `ultralytics`, and `run.py` logs it on
-every `--yolo` run, so a `--yolo` run lists it with AGPL-3.0. The `transformers<5` pin lives in
+package and base weights under AGPL-3.0; on `research`, `para_config.txt` declares it as the conditional component
+`ultralytics`, and a `--yolo` run lists it with AGPL-3.0. The `transformers<5` pin lives in
 `setup/requirements.txt` only — `service/requirements.txt` deliberately leaves the model stack out,
 and the image installs both files.
 
@@ -325,7 +324,7 @@ different model.
 |-------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
 | `lindat` — [CUBBITT](#cubbitt)                                                                                                            | the default                                                                                  | `lindat_cubbitt`, CC BY-NC-SA 4.0                                                                     |
 | `openai_compatible` — any OpenAI-style chat-completions API; the code's examples are OpenRouter, Gemini, Mistral, Groq and a local Ollama | registered; plain REST over `requests`, no SDK                                               | `llm_api` = "LLM provider ToS", unrecognised on purpose                                               |
-| `ct2` — CTranslate2 running EuroLLM, MADLAD-400, NLLB or OPUS-MT                                                                          | registered; `ctranslate2` and `sentencepiece` load on first use, from `requirements-ct2.txt` | `ctranslate2` MIT; `eurollm`, `madlad400` Apache-2.0; `opus_mt` CC BY 4.0; `nllb200` **CC BY-NC 4.0** |
+| `ct2` — CTranslate2 running EuroLLM, MADLAD-400, NLLB or OPUS-MT                                                                          | on the `research` branch from 2.1.0-beta, with `requirements-ct2.txt`                        | `ctranslate2` MIT; `eurollm`, `madlad400` Apache-2.0; `opus_mt` CC BY 4.0; `nllb200` **CC BY-NC 4.0** |
 
 **Worth knowing.** From 2.1.0-beta the `ct2` back-end is on the translator's `research` branch. CT2's default
 compute type is `int8`, which runs on every device; a compute
@@ -342,7 +341,8 @@ Commons](#spdx-and-creative-commons).
 **What it is.** sacreBLEU computes reproducible BLEU and chrF scores against reference
 translations. COMET is a neural metric that tracks human judgement more closely.
 
-**Where ATRIUM uses it.** `eval/bakeoff.py`, the translator's comparison of back-ends. It
+**Where ATRIUM uses it.** `eval/bakeoff.py`, the translator's comparison of back-ends, on its `research` branch
+from 2.1.0-beta. It
 always reports reference-less signals — length ratio, number preservation, glossary hit rate,
 empty outputs and failures (counted apart), and each back-end's similarity to the first one
 listed — and, given `--refs`, chrF and BLEU per segment and per corpus (sacreBLEU) plus COMET
@@ -357,7 +357,8 @@ warns and leaves those columns blank. `eval/requirements-eval.txt` installs sacr
 
 ### Models used by the other stages
 
-`Qwen/Qwen2.5-0.5B`, `hantian/layoutreader`, `THUDM/glm-4v-9b`, NameTag 3 (LINDAT's named-entity
+`Qwen/Qwen2.5-0.5B`, `hantian/layoutreader`, `THUDM/glm-4v-9b` (on ocr-postprocess's `research` branch from
+2.1.0-beta), NameTag 3 (LINDAT's named-entity
 recogniser), Korektor (its spelling corrector) and the keyword extractors belong to the tools of the
 other stages: ocr-postprocess, nlp-enrich and keyword-extract (which took over the keyword extractors
 and the language models of the former llm-enrich).
