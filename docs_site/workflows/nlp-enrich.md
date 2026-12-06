@@ -169,7 +169,12 @@ each page with a surface at its `<surface>` (`pages[].teitok_surface`). The reco
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the scanned end-to-end lane) and
   [W11](../pipelines.md#w11--format-adaptation-ocr-postprocess-and-nlp-enrich) (format adaptation into TEITOK).
 
-**The `research` branch.** From 2.1.0-beta (on `test`), the kit for annotating archaeological named entities for a domain NER model (`annotation/`: the Label Studio and Doccano set-up, the label scheme and guidelines, the converters) is on the tool's [`research` branch](https://github.com/ufal/atrium-nlp-enrich/tree/research), not in its releases.
+!!! note "On the `research` branch from 2.1.0-beta"
+    The kit for annotating archaeological named entities, to train a domain NER model (atrium-nlp-enrich#7, #18), left
+    nlp-enrich's releases and is on its [`research` branch](https://github.com/ufal/atrium-nlp-enrich/tree/research),
+    which has no CI, images or releases: [`annotation/`](https://github.com/ufal/atrium-nlp-enrich/tree/research/annotation) with the Label Studio and Doccano set-up, the
+    label scheme, the [guidelines](https://github.com/ufal/atrium-nlp-enrich/blob/research/annotation/GUIDELINES.md), the converters to and from NameTag's IOB2, and their
+    tests. The enrichment itself is unchanged.
 
 ## On other platforms
 
@@ -197,9 +202,10 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-nlp-enrich` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull request, on
-2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the `v2-beta-d13` pull
-request). Earlier readings were at `v2.0.0-beta` (`328da74`, 2026-11-29), of `test` before that release (2026-11-21),
+Read from `ufal/atrium-nlp-enrich`'s `test` of 6 December 2026, after the research split (pull request #59), which
+becomes release 2.1.0-beta; the parts on `research` were read from that branch the same day. Before, it was read at
+release `v2.0.1-beta` (2026-12-02) with what is marked "from 2.0.2-beta" from its `test` of 3 December. Earlier
+readings were at `v2.0.0-beta` (`328da74`, 2026-11-29), of `test` before that release (2026-11-21),
 and at `v1.3.0-beta` (2026-10-29), `v1.2.0-beta` (2026-10-26) and `v1.1.2-beta` (2026-10-19). The Galaxy sheet
 (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder. This table records **provenance**, not a
 build instruction.

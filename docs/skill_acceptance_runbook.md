@@ -91,14 +91,14 @@ Expect the statistical keywords of the document and its pages. The controlled ki
 ### atrium-translator
 
 ```bash
-python3 scripts/atrium_translate.py small_data_samples/C-TX-000000101.xml --metadata --source-lang cs \
+python3 scripts/atrium_translate.py small_data_samples/C-TX-000000101.xml --source-lang cs \
     --xpaths amcr-fields.example.txt
-python3 scripts/atrium_translate.py small_data_samples/sample.alto.xml   # ALTO, research use
 ```
 
-Expect the translated XML under the server's proposed name; check that it parses. A metadata call needs the job's
-field list: without `--xpaths` the client stops before calling, and the service refuses such a call (422, `cause`
-`missing_xpaths`).
+Expect the translated XML under the server's proposed name; check that it parses. Every call needs the job's field
+list: without `--xpaths` the client stops before calling, and the service refuses such a call (422, `cause`
+`missing_xpaths`). From 2.1.0-beta the skill translates metadata records only; the service refuses an ALTO page
+(422, `alto_not_translated`).
 
 ## Results (fill in)
 

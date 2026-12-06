@@ -33,7 +33,7 @@ records them and the rule that selected them, and nothing routes on the category
 | **Compute**            | CPU is enough; a GPU makes large batches faster                                                                                                                                                                                                                                                                                                       |
 | **Network**            | fetches the fine-tuned models from the Hugging Face Hub on first use, then works from its cache; or reads models staged once in a folder, offline (`--models-dir`)                                                                                                                                                                                    |
 | **Code licence**       | MIT                                                                                                                                                                                                                                                                                                                                                   |
-| **Component licences** | the fine-tuned models are CC BY-NC 4.0, like the LINDAT dataset they were trained on (which itself is used only for training and evaluation); the optional YOLO backend is AGPL-3.0; the service renders PDFs with pypdfium2 (Apache-2.0). These do not by themselves set the rights in the output: [Licences and paradata](../ecosystem/licences.md) |
+| **Component licences** | the fine-tuned models are CC BY-NC 4.0, like the LINDAT dataset they were trained on (which itself is used only for training and evaluation, on the `research` branch); the service renders PDFs with pypdfium2 (Apache-2.0). These do not by themselves set the rights in the output: [Licences and paradata](../ecosystem/licences.md)              |
 | **Record**             | SSH Open Marketplace tool [`RER7Fw`](https://marketplace.sshopencloud.eu/tool-or-service/RER7Fw)                                                                                                                                                                                                                                                      |
 
 ## Steps
@@ -62,9 +62,9 @@ records them and the rule that selected them, and nothing routes on the category
 The labels themselves, and how the models were trained, are on the tool's
 [Overview](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/categories.md#definitions).
 
-**Two side workflows** use the same tool: training and evaluating a model on one's own
-labelled pages ([Pipelines → W8](../pipelines.md#w8--training-and-evaluation-page-classification)),
-and turning PDFs into a labelled training set and corrections back into it
+**Two side workflows** run on the tool's `research` branch, not its releases: training and evaluating a model on
+one's own labelled pages ([Pipelines → W8](../pipelines.md#w8--training-and-evaluation-page-classification)), and
+turning PDFs into a labelled training set and corrections back into it
 ([Pipelines → W12](../pipelines.md#w12--annotation-round-trip-page-classifications-half)).
 
 ## What you get
@@ -119,8 +119,6 @@ as declared in the tool's `setup/para_config.txt`:
 | Component                   | Licence      | Used when                                                              |
 |-----------------------------|--------------|------------------------------------------------------------------------|
 | fine-tuned models           | CC BY-NC 4.0 | always                                                                 |
-| the LINDAT training dataset | CC BY-NC 4.0 | training (`--train`)                                                   |
-| Ultralytics YOLO            | AGPL-3.0     | only with the optional YOLO backend                                    |
 | pypdfium2 (PDFium)          | Apache-2.0   | a PDF is rendered, by the service or the command line                  |
 
 pypdfium2 is licensed Apache-2.0 or BSD-3-Clause. Each run lists the components it used, each with
@@ -145,9 +143,26 @@ rows ocr-postprocess builds.
   [W5](../pipelines.md#w5--agent-skill-workflow) (from a coding agent),
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the end-to-end test),
   [W8](../pipelines.md#w8--training-and-evaluation-page-classification) and
-  [W12](../pipelines.md#w12--annotation-round-trip-page-classifications-half).
+  [W12](../pipelines.md#w12--annotation-round-trip-page-classifications-half), both on the `research` branch.
 
-**The `research` branch.** From 2.1.0-beta (on `test`), `run.py` classifies only: training, evaluation and weight averaging, the YOLO backend, the decision-model experiment and the data-preparation and analysis scripts are on the tool's [`research` branch](https://github.com/ufal/atrium-page-classification/tree/research), not in its releases. Inference, the ensemble, the models and the service are unchanged.
+!!! note "On the `research` branch from 2.1.0-beta"
+    These parts left page-classification's releases and are on its
+    [`research` branch](https://github.com/ufal/atrium-page-classification/tree/research), which has no CI, images or
+    releases. Inference, the ensemble, the models and the service are unchanged.
+
+    - **Training, evaluation and weight averaging:** `run.py --train`, `--eval`, `--folds*` and `--average` (in
+      [`run.py`](https://github.com/ufal/atrium-page-classification/blob/research/run.py) and [`classifier.py`](https://github.com/ufal/atrium-page-classification/blob/research/classifier.py)), the [training page](https://github.com/ufal/atrium-page-classification/blob/research/docs/training.md), the
+      [evaluation pages](https://github.com/ufal/atrium-page-classification/tree/research/docs/evaluation), [`result/stats/`](https://github.com/ufal/atrium-page-classification/tree/research/result/stats) and [`result/plots/`](https://github.com/ufal/atrium-page-classification/tree/research/result/plots),
+      `result/ARUB_averaged_SHORT.csv`, `result/ARUP_averaged_SHORT.csv` and `model_accuracies_new.csv`. The
+      `result/tables/` of the released models stay on `test`.
+    - **The YOLO backend** (`--yolo`, Ultralytics, AGPL-3.0): [`yolo_classifier.py`](https://github.com/ufal/atrium-page-classification/blob/research/yolo_classifier.py).
+    - **The data-preparation and analysis scripts:** [`data_scripts/`](https://github.com/ufal/atrium-page-classification/tree/research/data_scripts) (the `unix/` and `windows/`
+      converters, `compare_pdf_rasterisers.py`, `eval_by_document_overlap.py`, `collect_evaluation.py`,
+      `stage_fold_pages.py`), [`supplementary/scripts/`](https://github.com/ufal/atrium-page-classification/tree/research/supplementary/scripts) and the
+      [data-preparation page](https://github.com/ufal/atrium-page-classification/blob/research/docs/data-preparation.md). The renderer measurements,
+      `data_scripts/pdf_rasteriser_comparison.md`, stay on `test`.
+    - **The decision-model experiment** (parked, atrium-project#83): [`decide_pages.py`](https://github.com/ufal/atrium-page-classification/blob/research/decide_pages.py),
+      `decision_client.py`, [`decisions/`](https://github.com/ufal/atrium-page-classification/tree/research/decisions) and `data_scripts/degrade_pages.py`.
 
 ## On other platforms
 
@@ -176,22 +191,23 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-page-classification` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02 (the default branch **`vit`** catches up through the release pull request). Earlier readings
-were of `test` carrying release 2.0.0-beta (2026-11-21), and at `v1.12.0-beta` (2026-10-29), `v1.10.5-beta`
+Read from `ufal/atrium-page-classification`'s `test` of 6 December 2026, after the research split (pull request #89),
+which becomes release 2.1.0-beta (the default branch **`vit`** catches up through the release pull request); the
+parts on `research` were read from that branch the same day. Before, it was read at release `v2.0.1-beta`
+(2026-12-02). Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), and at `v1.12.0-beta` (2026-10-29), `v1.10.5-beta`
 (2026-10-27) and `v1.9.5-beta` (2026-10-19). This table records
 **provenance**, not a build instruction.
 The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/` folder.
 
 | Source                                                                                                                                                            | What was taken from it                                                                  |
 |-------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| `README.md` §§ Versions, Model description, Categories, How to run, Data preparation, Paradata logging                                                            | purpose, the category criteria, the step order, the converters                          |
+| `README.md` §§ Inputs and outputs, Quick start, How it works, Where it fits in ATRIUM, Limits and maturity                                                        | purpose, the category criteria, the step order, the converters                          |
 | `run.py`, `page_inputs.py`, `model_registry.py`, `utils.py`, `setup/config.txt`                                                                                   | the classification steps, file naming, the ensemble, truncated scans                    |
 | `service/api.py`, `service/pdf_render.py`, `service/inference.py`, `service/requirements.txt`                                                                     | the PDF route, its rendering library and limits; a truncated upload; a reduced ensemble |
 | `service/README.md` (at `v1.12.0-beta`) §§ API Usage, Limits, Errors                                                                                              | the `pages` field, the limits and their settings, the call's `paradata`                 |
 | `classifier.py` (`load_from_hub`), `atrium_paradata.py`, `atrium_rocrate.py` (`create_action`)                                                                    | Hub-loaded models on the device; the paradata log and its service form                  |
 | `setup/para_config.txt`, `para_licenses.py`                                                                                                                       | the licence components and how they rank                                                |
-| `data_scripts/pdf_rasteriser_comparison.md`, `data_scripts/unix/pdf2png.sh`, `data_scripts/windows/pdf2png.bat`                                                   | the renderers and how far apart they are; the AMČR label run                            |
+| `data_scripts/pdf_rasteriser_comparison.md`; on `research`: `data_scripts/unix/pdf2png.sh`, `data_scripts/windows/pdf2png.bat`                                    | the renderers and how far apart they are; the AMČR label run                            |
 | `Dockerfile`, `entrypoint.py`, `.dockerignore`                                                                                                                    | the two images and their entry points; no model weights inside                          |
 | `small_data_samples/`                                                                                                                                             | test data and its licence                                                               |
 | `CITATION.cff`                                                                                                                                                    | credit; the release date                                                                |

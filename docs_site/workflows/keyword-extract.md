@@ -32,8 +32,8 @@ tool also reads nlp-enrich's CoNLL-U and TEITOK files, line tables and plain tex
 |------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **In**                 | the ATRIUM document record that nlp-enrich leaves: the text of its lines and, for the legacy method, each line's lemma and part of speech; or plain text. The statistical kind also reads files, on the command line (`keywords.py`) and as `POST /extract_keywords`'s `file` alike: nlp-enrich's CoNLL-U or TEITOK, a line table (CSV) or a `.txt`. The controlled kind's batch clients read line tables (CSV), TEITOK or records |
 | **Out**                | statistical keywords with their method, score and rank, per document and per page; controlled keywords per line (JSON); the run's paradata (JSON). With a record sent: the record with its `keywords` block (statistical kind) and its `enrichment` block (controlled kind), side by side. The batch command line writes CSV tables per document and, on request, per page                                                         |
-| **Runs as**            | an HTTP service image, `atrium-keyword-extract-api` (`POST /extract_keywords`, `/extract_keywords_text`), the production image; a command-line tool for the statistical kind (`keywords.py`) and its image; batch clients for the controlled kind; a research run on GPUs (`llm_run.py`) and its image; an [Agent Skill](../agent-skills.md)                                                                                       |
-| **Compute**            | CPU for YAKE and the legacy method; KeyBERT uses a GPU when there is one; the service's controlled kind calls a language-model service and carries no weights; the research run loads a model's weights onto GPUs                                                                                                                                                                                                                  |
+| **Runs as**            | an HTTP service image, `atrium-keyword-extract-api` (`POST /extract_keywords`, `/extract_keywords_text`), the production image; a command-line tool for the statistical kind (`keywords.py`) and its image; batch clients for the controlled kind; an [Agent Skill](../agent-skills.md)                                                                                                                                            |
+| **Compute**            | CPU for YAKE and the legacy method; KeyBERT uses a GPU when there is one; the controlled kind calls a language-model service and carries no weights                                                                                                                                                                                                                                                                                |
 | **Network**            | the Hugging Face Hub for the KeyBERT model, which the service fetches when it starts; for the controlled kind, the language-model service (OpenRouter, or a local Ollama). Only the vocabulary build reaches the AMČR and TEATER sources                                                                                                                                                                                           |
 | **Code licence**       | MIT                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Component licences** | KeyBERT (MIT) with its sentence-transformers model (Apache-2.0), YAKE (AGPL-3.0) when chosen, the AMČR and TEATER vocabularies (CC0), and for the controlled kind the language model's own terms; each run lists the ones it used. No licence of an output is computed: [Licences and paradata](../ecosystem/licences.md)                                                                                                          |
@@ -58,9 +58,8 @@ into one term list and reviewed, and each release carries the result as a CC0 as
 its own workflow on Pipelines —
 [W7, keyword-extract's half](../pipelines.md#w7--vocabulary-harvesting--review-keyword-extracts-half).
 
-**The research run.** `llm_run.py` compares language models for the controlled kind on their local weights, on
-GPUs, from its own image (`-llm`), which compose builds locally; releases do not publish it. It is outside the
-pipeline.
+The run that compares language models for the controlled kind on their local weights, on GPUs (`llm_run.py`), is
+on the tool's `research` branch (below).
 
 ## What you get
 
@@ -122,7 +121,7 @@ the method:
 | KeyBERT (`keybert`)                                                                  | MIT        | `method=keybert`, the default                                                  |
 | sentence-transformers (`sentence_transformers`)                                      | Apache-2.0 | `method=keybert`                                                               |
 | `paraphrase-multilingual-MiniLM-L12-v2`, KeyBERT's embedding model (`keybert_model`) | Apache-2.0 | `method=keybert`                                                               |
-| AMČR keyword lists, the *heslář* (`amcr_vocab`)                                      | CC0        | the controlled kind contributed (service) or ran (batch clients, `llm_run.py`) |
+| AMČR keyword lists, the *heslář* (`amcr_vocab`)                                      | CC0        | the controlled kind contributed (service) or ran (batch clients)               |
 | TEATER thesaurus (`teater_data`)                                                     | CC0        | the same                                                                       |
 
 The language model has no row: its own licence or its provider's terms apply to the controlled kind, and every
@@ -155,7 +154,26 @@ replaces each block whole. The record carries no run data.
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the scanned end-to-end lane: the statistical kind,
   and the controlled kind when the lane has a model service's key).
 
-**The `research` branch.** From 2.1.0-beta (on `test`), the GPU run on local weights (`llm_run.py`) with its sample runs, the vocabulary review tools and sheets, the comparison of vocabularies of #2, the prompt's alternative guardrail wordings and layouts, and the decision models are on the tool's [`research` branch](https://github.com/ufal/atrium-keyword-extract/tree/research), not in its releases. The prompt sent is unchanged: the guardrail's `preference` wording and the facet-and-sub-group layout are fixed.
+!!! note "On the `research` branch from 2.1.0-beta"
+    These parts left keyword-extract's releases and are on its
+    [`research` branch](https://github.com/ufal/atrium-keyword-extract/tree/research), which has no CI, images or
+    releases. The prompt sent is unchanged: the guardrail's `preference` wording and the facet-and-sub-group layout
+    are fixed, and a configuration that asks for another is refused.
+
+    - **The GPU run on local weights:** [`llm_run.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/llm_run.py), [`llm_utils.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/llm_utils.py),
+      `requirements_llm.txt`, the Dockerfile's `llm` target with `llm-image.yml` and `gpu-inference.yml`, compose
+      `kw-llm`, and the 22 model runs `data_samples/KW_PER_DOC_LLM_*` (for example
+      [`KW_PER_DOC_LLM_R3_qwen_38_27b_it`](https://github.com/ufal/atrium-keyword-extract/tree/research/data_samples/KW_PER_DOC_LLM_R3_qwen_38_27b_it)).
+    - **The vocabulary review:** [`vocab_review.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/vocab_review.py), [`corpus_review.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/corpus_review.py),
+      the review and corpus sheets and both decision packages in [`data_samples/vocab/`](https://github.com/ufal/atrium-keyword-extract/tree/research/data_samples/vocab), and
+      §2–3 of its [runbook](https://github.com/ufal/atrium-keyword-extract/blob/research/data_samples/vocab/RUNBOOK.md). The harvest, the build and the released vocabulary stay.
+    - **The comparison of vocabularies** of atrium-keyword-extract#2: [`score_categories.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/score_categories.py), `llm_run.py --vocab`,
+      `vocab_review.py --dedup` and `dedup_candidates.csv`.
+    - **The prompt alternatives:** the `strict` and `off` guardrail wordings, the `facet` and `flat` layouts,
+      [`prompts/prompt_guardrail_diff.txt`](https://github.com/ufal/atrium-keyword-extract/blob/research/prompts/prompt_guardrail_diff.txt).
+    - **The decision models** (parked, atrium-project#83): [`dm_run.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/dm_run.py), `decision_client.py`,
+      [`decisions/`](https://github.com/ufal/atrium-keyword-extract/tree/research/decisions), [`docs/reference/parked.md`](https://github.com/ufal/atrium-keyword-extract/blob/research/docs/reference/parked.md).
+    - **KER's IDF tables,** [`ker_data/`](https://github.com/ufal/atrium-keyword-extract/tree/research/ker_data), which no shipped code reads.
 
 ## On other platforms
 
@@ -170,7 +188,7 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 | **Workflow inputs**           | a collection of CoNLL-U — `tabular`; TEITOK — `tei` or `xml`; document records — `json`; line tables — `csv`; text — `txt`; optionally the document records to add to — `json`                                                                                                                                                                                                                                                                               |
 | **Parameters**                | the method (the wrapper's default is `yake`, the tool's is `keybert`; `keybert`, its model downloaded or staged; `legacy`); how many keywords (20); the longest keyword (3 words); the language of YAKE's stop words; per page too (off)                                                                                                                                                                                                                     |
 | **Workflow outputs**          | the keyword table — `csv` (`document_id, kw-1, score-1, …`); keywords per document and per page — lists of `csv`; document records — a list of `json`; paradata — `json`                                                                                                                                                                                                                                                                                     |
-| **Container**                 | `ghcr.io/ufal/atrium-keyword-extract:<version>` — the batch image (`keywords.py`); it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). The `llm` image (the controlled kind, on a GPU) and the service image `-api` are not used                                                                                                                                                                                           |
+| **Container**                 | `ghcr.io/ufal/atrium-keyword-extract:<version>` — the batch image (`keywords.py`); it runs the job script Galaxy hands it (the hub-canonical `container_entrypoint.py`). The service image `-api` is not used                                                                                                                                                                                                                                                |
 | **Galaxy tool**               | `atrium_keyword_extract` `2.0.1-beta+galaxy0`, the statistical kind only, with the data manager *ATRIUM Hugging Face models* for KeyBERT's model, in the hub's [`galaxy/`](https://github.com/ufal/atrium-project/tree/test/galaxy) folder with the workflows *ATRIUM OCR to keywords* and *ATRIUM born-digital documents to keywords*; a job fails when any of its documents fails. For DARIAH's test Galaxy (<https://galaxy.acdh-dev.oeaw.ac.at/galaxy/>) |
 | **Compute**                   | CPU; KeyBERT uses a GPU when the destination has one                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Network or reference data** | `yake` and `legacy` need none; `keybert` downloads `paraphrase-multilingual-MiniLM-L12-v2` from the Hugging Face Hub, so a server stages it once                                                                                                                                                                                                                                                                                                             |
@@ -181,9 +199,10 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-keyword-extract` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the
-`v2-beta-d13` pull request). Earlier readings were at `v2.0.0-beta` (`e93cc67`, 2026-11-29), of `test` before that
+Read from `ufal/atrium-keyword-extract`'s `test` of 6 December 2026, after pull requests #20 (several terms a line)
+and #21 (the research split), which become release 2.1.0-beta; the parts on `research` were read from that branch the
+same day. Before, it was read at release `v2.0.1-beta` (2026-12-02) with what is marked "from 2.0.2-beta" from its
+`test` of 3 December. Earlier readings were at `v2.0.0-beta` (`e93cc67`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.6.0-beta` (2026-10-29), `v1.5.1-beta` (2026-10-27) and `v1.4.0-beta` (2026-10-19).
 The statistical methods of `atrium-nlp-enrich` and the controlled kind and vocabulary build of `atrium-llm-enrich`
 moved into it on 1 October 2026. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the hub's `galaxy/`
@@ -194,7 +213,7 @@ folder. This table records **provenance**, not a build instruction.
 | `README.md`, `docs/usage.md`, `docs/how-it-works.md`                                                                                    | the two kinds, the record nlp-enrich leaves as the input, the lemma per line, the step's place on the route |
 | `service/README.md` §§ The methods, The controlled kind, JSON response, Errors, Limits, Partial results, Known limits; `service/api.py` | the service, the kinds and their failures, the record's blocks, the paradata, the limits                    |
 | `keywords.py`, `kw_inputs.py`, `kw_config.txt`                                                                                          | the three statistical methods, their defaults and scores, the batch command line's inputs and outputs       |
-| `llm_client_shared.py`, `openrouter_client.py`, `ollama_client.py`, `llm_run.py`, `llm_config.txt`                                      | the controlled kind, its context and schema, its paradata, the research run                                 |
+| `llm_client_shared.py`, `openrouter_client.py`, `ollama_client.py`, `llm_config.txt`                                                    | the controlled kind, its context and schema, its paradata                                                   |
 | `vocab_build.py`, `vocab_manager.py`, `data_samples/vocab/RUNBOOK.md`, `.github/workflows/release.yml`                                  | the vocabulary build, the entity links, the release asset                                                   |
 | `para_config.txt`, `docs/reference/licences.md`                                                                                         | the licence components and when each is listed; YAKE's licence as its `LICENSE` file states it              |
 | `atrium_document.py`                                                                                                                    | the blocks the tool may write                                                                               |

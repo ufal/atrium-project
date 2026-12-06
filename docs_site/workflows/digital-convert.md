@@ -35,10 +35,10 @@ pages.
 | **In**                 | PDF, office documents (DOCX, DOC, ODT, RTF) read as their own text on the pages of a LibreOffice rendering, and, without pages to render, spreadsheets (ODS, XLSX, XLS) and text files (TXT, CSV, TSV, JSON), recognised by their content, not their extension; images go to the ATR instead; optionally AMČR's seed of the record (the document's identifier and the checksum of its original)           |
 | **Out**                | the docproc (JSON), with a verdict on every page's text layer, the route of every page and a `figure` block for every picture, chart or drawing; an office document's rendered PDF when the ATR or page-classification reads it, not stored (the paradata name it by its SHA-512); on request, the document as annotated Markdown; the run's paradata (JSON)                                              |
 | **Runs as**            | an HTTP service, `api-digital` (image `-api`: `POST /reformat`), a command-line tool (`api_util/digital_to_json.py`, image `-digital`) and an [Agent Skill](../agent-skills.md)                                                                                                                                                                                                                           |
-| **Compute**            | CPU, no GPU; memory follows the text a document holds, not its file size; the optional layout-model engine for complex PDFs is a local, opt-in build                                                                                                                                                                                                                                                      |
-| **Network**            | none; the optional layout-model engine fetches its models at build time                                                                                                                                                                                                                                                                                                                                   |
+| **Compute**            | CPU, no GPU; memory follows the text a document holds, not its file size                                                                                                                                                                                                                                                                                                                                  |
+| **Network**            | none                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Code licence**       | MIT                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **Component licences** | the default engine uses permissively licensed libraries; the optional layout-model engine adds model weights under Apache-2.0 and CDLA-Permissive-2.0; LibreOffice, which converts DOC and XLS and renders office documents, is listed. Each run lists the components it used, each with its own licence or terms. No licence of an output is computed: [Licences and paradata](../ecosystem/licences.md) |
+| **Component licences** | permissively licensed libraries; LibreOffice, which converts DOC and XLS and renders office documents, is listed. Each run lists the components it used, each with its own licence or terms. No licence of an output is computed: [Licences and paradata](../ecosystem/licences.md)                                                                                                                       |
 | **Record**             | SSH Open Marketplace tool [`jGxgQI`](https://marketplace.sshopencloud.eu/tool-or-service/jGxgQI)                                                                                                                                                                                                                                                                                                          |
 
 ## Steps
@@ -93,7 +93,6 @@ the service on a cluster is in the hub's
   header, footer or note is read cell by cell.
 * An XLSX is displayed as a Czech sheet would be (decimal comma, `15.3.2021`), and the paradata name that locale.
   Tracked changes are accepted before rendering in DOCX, DOC and ODT, but not in RTF.
-* The optional layout-model engine (Docling) reads PDF only.
 * Whether a PDF page's text is an earlier OCR run is decided by pypdfium2. From 2.0.2-beta (on `test`), without it
   a PDF fails with `dependency_missing`, a PDF it cannot open fails the job, and a page it cannot check goes to the
   ATR with that reason rather than passing as born-digital text.
@@ -103,21 +102,18 @@ the service on a cluster is in the hub's
 Every `/reformat` call returns the run's paradata: an RO-Crate `CreateAction` that names the file it read as
 `original`, the seed when one was sent, and the docproc it wrote, each by SHA-512; when a page needs the ATR the
 docproc is marked as not stored. On the command line, `--paradata-dir` writes a paradata file. The paradata list the
-components that ran, each with its licence, as declared in the tool's `para_config.txt`: with the default engine,
-permissively licensed libraries only, and the layout-model engine adds only permissive ones:
+components that ran, each with its licence, as declared in the tool's `para_config.txt`: permissively licensed
+libraries only:
 
 | Component                            | Licence             | Used when                                                |
 |--------------------------------------|---------------------|----------------------------------------------------------|
-| pdfplumber, pdfminer.six             | MIT                 | a PDF, with the default engine                           |
+| pdfplumber, pdfminer.six             | MIT                 | a PDF                                                    |
 | pypdfium2                            | Apache-2.0          | a PDF: page labels, the OCR-layer census, page counts    |
 | python-docx                          | MIT                 | a DOCX                                                   |
 | lxml                                 | BSD-3-Clause        | a DOCX, ODT, ODS or XLSX                                 |
 | text_formats (the shared reader)     | MIT                 | an ODT, ODS, XLSX or RTF, and the text inputs            |
 | jsonschema                           | MIT                 | every run: the docproc is validated before it is written |
 | LibreOffice                          | MPL 2.0             | a DOC or XLS converted, an office document rendered      |
-| Docling, docling-parse               | MIT                 | the layout-model engine                                  |
-| docling-layout-heron (model weights) | Apache-2.0          | the layout-model engine                                  |
-| TableFormer (model weights)          | CDLA-Permissive-2.0 | the layout-model engine                                  |
 
 LibreOffice, which
 converts DOC and XLS and renders office documents for their pages, is listed with its version whenever a run uses
@@ -147,7 +143,27 @@ records name the converter `digital-convert`, the program id its paradata still 
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the end-to-end test: the hub's `e2e-digital-smoke`
   lane runs it).
 
-**The `research` branch.** From 2.1.0-beta (on `test`), the born-digital stage converts with the light engine only. The Docling engine, the direct Markdown converters with their Tesseract fallback, the document-type and decision-model tools, the benchmark tools and the Phase 0 probes are on the tool's [`research` branch](https://github.com/ufal/atrium-digital-convert/tree/research), not in its releases. `POST /describe` and `--describe` are deprecated, to be removed at the next major version.
+!!! note "On the `research` branch from 2.1.0-beta"
+    These parts left digital-convert's releases and are on its
+    [`research` branch](https://github.com/ufal/atrium-digital-convert/tree/research), which has no CI, images or
+    releases:
+
+    - **The Docling engine** (`--engine docling`): [`api_util/digital_docling.py`](https://github.com/ufal/atrium-digital-convert/blob/research/api_util/digital_docling.py),
+      [`requirements_digital_docling.txt`](https://github.com/ufal/atrium-digital-convert/blob/research/requirements_digital_docling.txt), the `digital-docling` image target
+      and compose profile, its licence components and [sample docprocs](https://github.com/ufal/atrium-digital-convert/tree/research/data_samples/docproc/docling).
+    - **The direct Markdown converters** with their Tesseract fallback: [`api_util/pdf_to_md.py`](https://github.com/ufal/atrium-digital-convert/blob/research/api_util/pdf_to_md.py),
+      [`api_util/docx_to_md.py`](https://github.com/ufal/atrium-digital-convert/blob/research/api_util/docx_to_md.py), [`requirements_docmd.txt`](https://github.com/ufal/atrium-digital-convert/blob/research/requirements_docmd.txt)
+      and `doc_to_visual_md.py --legacy` / `--ocr`.
+    - **The document-type and decision-model tools** (parked, atrium-project#83):
+      [`tools/decide_documents.py`](https://github.com/ufal/atrium-digital-convert/blob/research/tools/decide_documents.py),
+      [`tools/build_document_types.py`](https://github.com/ufal/atrium-digital-convert/blob/research/tools/build_document_types.py), `decision_client.py`,
+      [`decisions/`](https://github.com/ufal/atrium-digital-convert/tree/research/decisions).
+    - **The benchmark tools:** `bench_compare.py`, `eval_metrics.py`, `sample_stratify.py` and the
+      [benchmark page](https://github.com/ufal/atrium-digital-convert/blob/research/docs/evaluation/benchmark.md); [`tools/samples_report.py`](https://github.com/ufal/atrium-digital-convert/blob/research/tools/samples_report.py) and
+      the Phase 0 probes ([`digital_born/`](https://github.com/ufal/atrium-digital-convert/tree/research/digital_born)).
+
+    `POST /describe` and `--describe`, the per-page assessment, stay in 2.1.0-beta, deprecated (the OpenAPI operation
+    says `deprecated: true`), and go at the next major version; `research` keeps them.
 
 ## On other platforms
 
@@ -173,9 +189,10 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-digital-convert` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the
-`v2-beta-d13` pull request). Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at
+Read from `ufal/atrium-digital-convert`'s `test` of 6 December 2026, after the research split (pull requests #28 and
+#29), which becomes release 2.1.0-beta; the parts on `research` were read from that branch the same day. Before, it
+was read at release `v2.0.1-beta` (2026-12-02) with what is marked "from 2.0.2-beta" from its `test` of 3 December.
+Earlier readings were of `test` carrying release 2.0.0-beta (2026-11-21), at
 `v1.4.0-beta` (2026-10-29), `v1.3.0-beta` (2026-10-26), `v1.2.1-beta` (2026-10-19) and, before the move,
 `ufal/atrium-llm-enrich` at `v0.8.0`. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0` and the tool's
 wrapper in the hub's `galaxy/` folder. This table records **provenance**, not a build instruction.

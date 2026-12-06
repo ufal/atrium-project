@@ -59,15 +59,15 @@ so the service it starts is the same one the default branch publishes.
 
 | Skill (`name:`)              | Branch                                                                                     | Does                                                                                            | The client calls                                            | Client                          | Server URL      | Service on the branch |
 |------------------------------|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------|---------------------------------|-----------------|-----------------------|
-| `atrium-digital-convert`     | [digital-convert](https://github.com/ufal/atrium-digital-convert/tree/agent-skill)         | born-digital documents read into the docproc layout, with a route for every page                | `POST /reformat`; `/describe`, parked during the AMČR pilot | `scripts/atrium_convert.py`     | `ATRIUM_DC_URL` | `2.0.1-beta`          |
-| `atrium-page-classification` | [page-classification](https://github.com/ufal/atrium-page-classification/tree/agent-skill) | sorts page images and PDFs into the eleven page types; beside the ATR, routing nothing          | `POST /predict_image` · `/predict_document`                 | `scripts/atrium_classify.py`    | `ATRIUM_PC_URL` | `2.0.1-beta`          |
-| `atrium-ocr-postprocess`     | [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/tree/agent-skill)         | builds the record from the docproc and scores every line; ALTO and text files for research      | `POST /build_record` · `/process`                           | `scripts/atrium_postprocess.py` | `ATRIUM_AP_URL` | `2.0.1-beta`          |
-| `atrium-nlp-enrich`          | [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/tree/agent-skill)                   | lemmas, tags and named entities of the record's lines, as TEITOK                                | `POST /enrich` · `/enrich_text` · `/jobs`                   | `scripts/atrium_enrich.py`      | `ATRIUM_NE_URL` | `2.0.1-beta`          |
-| `atrium-keyword-extract`     | [keyword-extract](https://github.com/ufal/atrium-keyword-extract/tree/agent-skill)         | statistical and vocabulary-controlled keywords of a record or a text                            | `POST /extract_keywords` · `/extract_keywords_text`         | `scripts/atrium_keywords.py`    | `ATRIUM_KW_URL` | `2.0.1-beta`          |
-| `atrium-translator`          | [translator](https://github.com/ufal/atrium-translator/tree/agent-skill)                   | the fields of AMČR metadata records the job names, translated in place; ALTO pages for research | `POST /translate`                                           | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `2.0.1-beta`          |
+| `atrium-digital-convert`     | [digital-convert](https://github.com/ufal/atrium-digital-convert/tree/agent-skill)         | born-digital documents read into the docproc layout, with a route for every page                | `POST /reformat`; `/describe`, deprecated                   | `scripts/atrium_convert.py`     | `ATRIUM_DC_URL` | `2.1.0-beta`          |
+| `atrium-page-classification` | [page-classification](https://github.com/ufal/atrium-page-classification/tree/agent-skill) | sorts page images and PDFs into the eleven page types; beside the ATR, routing nothing          | `POST /predict_image` · `/predict_document`                 | `scripts/atrium_classify.py`    | `ATRIUM_PC_URL` | `2.1.0-beta`          |
+| `atrium-ocr-postprocess`     | [ocr-postprocess](https://github.com/ufal/atrium-ocr-postprocess/tree/agent-skill)         | builds the record from the docproc and scores every line; ALTO and text files for research      | `POST /build_record` · `/process`                           | `scripts/atrium_postprocess.py` | `ATRIUM_AP_URL` | `2.1.0-beta`          |
+| `atrium-nlp-enrich`          | [nlp-enrich](https://github.com/ufal/atrium-nlp-enrich/tree/agent-skill)                   | lemmas, tags and named entities of the record's lines, as TEITOK                                | `POST /enrich` · `/enrich_text` · `/jobs`                   | `scripts/atrium_enrich.py`      | `ATRIUM_NE_URL` | `2.1.0-beta`          |
+| `atrium-keyword-extract`     | [keyword-extract](https://github.com/ufal/atrium-keyword-extract/tree/agent-skill)         | statistical and vocabulary-controlled keywords of a record or a text                            | `POST /extract_keywords` · `/extract_keywords_text`         | `scripts/atrium_keywords.py`    | `ATRIUM_KW_URL` | `2.1.0-beta`          |
+| `atrium-translator`          | [translator](https://github.com/ufal/atrium-translator/tree/agent-skill)                   | the fields of AMČR metadata records the job names, translated in place                          | `POST /translate`                                           | `scripts/atrium_translate.py`   | `ATRIUM_TR_URL` | `2.1.0-beta`          |
 
-Each branch carries the 2.0.1-beta service (record schema 2.0, paradata 3.0) with the fail-fast fixes merged
-after it for 2.0.2-beta (atrium-project#84, December 2026). Each client follows its service: the translator's
+Each branch carries the 2.1.0-beta service (record schema 2.0, paradata 3.0), derived from the tool's release; the
+experiments on the tools' `research` branches are not in it. Each client follows its service: the translator's
 sends the job's field list with a metadata record, and ocr-postprocess's calls `/build_record`, the pipeline's
 record builder, as well as `/process`, the line scoring of research batches; keyword-extract's asks for the
 statistical keywords unless told otherwise.
@@ -119,8 +119,8 @@ and serves its OpenAPI document at `GET /openapi.json`.
 
     **`name: atrium-translator`**
 
-    > Translates the fields of AMČR metadata records that the job's XPath list names (and, for
-    > research, ALTO OCR pages) between languages (Czech-centric, default target English) via the
+    > Translates the fields of AMČR metadata records that the job's XPath list names between
+    > languages (Czech-centric, default target English) via the
     > LINDAT/CUBBITT NMT service, preserving the XML structure and returning the translated
     > document as a file. Use this skill to give archival records their English metadata
     > (metadata-en), keeping every tag and namespace intact.
@@ -131,17 +131,16 @@ and serves its OpenAPI document at `GET /openapi.json`.
     | Client                | `scripts/atrium_translate.py` — `.xml` inputs only                                                                                                                                                |
     | Server URL            | `--base-url`, or `ATRIUM_TR_URL`, default `http://localhost:8000`                                                                                                                                 |
     | Limits                | 50 MB per file, one XML document per request — pre-checked by the client                                                                                                                          |
-    | Output                | the translated document as a file: `record.xml` → `record_en.xml`, `page.alto.xml` → `page_en.alto.xml`; with a record, `multipart/mixed` carrying the XML, the record unchanged and the paradata |
+    | Output                | the translated document as a file: `record.xml` → `record_en.xml`; with a record, `multipart/mixed` carrying the XML, the record unchanged and the paradata                                       |
     | Needs at request time | outbound network — the default backend is LINDAT's translation API                                                                                                                                |
 
     | Client flag                     | Default                                            |                                                                                          |
     |---------------------------------|----------------------------------------------------|------------------------------------------------------------------------------------------|
-    | `files…`                        | —                                                  | AMČR records, or ALTO pages for research                                                 |
+    | `files…`                        | —                                                  | AMČR metadata records                                                                    |
     | `--base-url`                    | `$ATRIUM_TR_URL` or `http://localhost:8000`        |                                                                                          |
-    | `--source-lang`                 | `auto`                                             | detection per field of a record, per `TextBlock` of an ALTO page                         |
+    | `--source-lang`                 | `auto`                                             | detection per field                                                                      |
     | `--target-lang`                 | `en`                                               |                                                                                          |
-    | `--metadata` / `--alto`         | the root element decides                           | name the mode only when the user does                                                    |
-    | `--xpaths FILE`                 | —                                                  | the job's field list, one XPath per line; required for a metadata record (AMČR sends it) |
+    | `--xpaths FILE`                 | —                                                  | the job's field list, one XPath per line; required (AMČR sends it)                       |
     | `-o`, `--output FILE`           | the server-proposed name, in the current directory | `-` for stdout; one input file only                                                      |
     | `--info`                        |                                                    | print the service's capabilities and limits, then exit                                   |
     | `--document-json PATH`          |                                                    | a record, handed back with nothing added (record schema 2.0) — one input file only       |

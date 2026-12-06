@@ -35,8 +35,9 @@ The stable branch is the repository's default branch — `master` in the transla
 page-classification, whose branch names follow its model families.
 
 Each tool keeps its experiments on `research`: `test` plus the experimental parts, with no CI, no images and no
-releases. Fixes from `test` are taken file by file; `test` is never merged or rebased into `research`, which would
-delete the experimental files. The commands are in the hub's [research branches](https://github.com/ufal/atrium-project/blob/main/docs/release_trust.md#research-branches).
+releases. At each tag release it takes the files `test` updated from the tag, by name. It never tracks `test`: `test`
+is never merged or rebased into `research`, which would delete the experimental files, and its upstream is
+`origin/research`. The commands are in the hub's [research branches](https://github.com/ufal/atrium-project/blob/main/docs/release_trust.md#research-branches).
 
 ### The working agreement
 

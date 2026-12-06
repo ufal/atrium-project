@@ -195,13 +195,17 @@ release gate reads only the first item.
 Each tool repository has a `research` branch beside `test` and the default branch (motyc on atrium-keyword-extract#2,
 4 December). `test` carries the production tool; `research` is `test` plus the experimental tools, data and
 documentation that left it in the 2.1.0-beta research split. The tool's CONTRIBUTING says what its `research` holds.
+The hub has no `research` branch: the Galaxy parts its split removed (the translator wrapper's ALTO mode and
+`ATRIUM_classify_ocr_translate`) are kept at commit
+[`0ba471d`](https://github.com/ufal/atrium-project/tree/0ba471dfb305c6fc035687923c138d2b57433bd5/galaxy).
 
 - **No ruleset, no CI, no tags, no images, no releases.** `scripts/release_trust.py` covers the default branch and
   `test` only (`BRANCHES`), and no workflow runs on `research` ([CI policy](ci_policy.md)).
 - **Never merged into `test` or the default branch.** A result that becomes a durable decision is ported by its own
   pull request, from a branch cut from `test`.
-- **Never merge or rebase `test` into `research`.** Either one replays the commit that split the tool, and that
-  commit deletes the experimental files (found on 2026-12-06). Fixes from `test` are taken file by file, as below.
+- **`research` never tracks `test`.** Never merge or rebase `test` into it: either one replays the commit that split
+  the tool, and that commit deletes the experimental files (found on 2026-12-06). Its upstream is `origin/research`,
+  never `origin/test`. It takes the files `test` updated by name, once per tag release, from the tag.
 
 Every command below runs in a checkout with no uncommitted changes. Each block is chained with `&&`, so a step that
 fails stops the rest.
@@ -212,12 +216,31 @@ fails stops the rest.
 git fetch origin && git push origin origin/test:refs/heads/research
 ```
 
-**The first sync after the split merges.** Take by name the files the split changed that `research` shares: the
-workflows whose only change is the hub pin, the re-vendored shared files, `CONTRIBUTING.md` and `agent_dev_logs`. A
-workflow with other edits gets the new pin only. The split's pull request lists the files:
+After the split merged, its first sync took by name only the files the split changed that `research` shares (the hub
+pin, the re-vendored shared files, `CONTRIBUTING.md` and `agent_dev_logs`), as the split's pull request listed them.
+All six tools had theirs in December 2026; each commit is named `research: sync from test <sha>`.
+
+**At each tag release**, once the tag's Release Bundle run is green, `research` takes every file `test` added or
+changed between the last sync and the tag whose `research` copy still equals the one at the last sync. The script
+lists the other files, to merge by hand, and the files `test` removed, which `research` keeps. Set `NEW` to the tag:
 
 ```bash
-git fetch origin && git switch -C research origin/research && git checkout origin/test -- <files> && git commit -am "research: sync from test $(git rev-parse --short origin/test)"
+git fetch origin --tags && git switch -C research --track origin/research
+```
+
+```bash
+LAST=$(git log -1 --format=%s --grep='^research: sync from ' | awk '{print $NF}')
+NEW=vX.Y.Z
+git diff --no-renames --name-only -z --diff-filter=AM "$LAST" "$NEW" | while IFS= read -r -d '' f; do
+  if git diff --quiet "$LAST" HEAD -- "$f"; then git checkout "$NEW" -- "$f"; else echo "merge by hand: $f"; fi
+done
+git diff --no-renames --name-only --diff-filter=D "$LAST" "$NEW" | sed 's/^/removed on test, kept here: /'
+```
+
+Merge the listed files by hand, then commit:
+
+```bash
+git commit -am "research: sync from $NEW"
 ```
 
 This must print nothing, because no file of `research` may be deleted:
@@ -229,26 +252,6 @@ git diff --name-only --diff-filter=D origin/research research
 ```bash
 git push origin research
 ```
-
-**Later syncs.** The script below takes every file `test` added or changed since the last
-`research: sync from test <sha>` commit whose `research` copy still equals `test`'s at that commit. It lists the
-others, to merge by hand, and the files `test` removed, which `research` keeps:
-
-```bash
-git fetch origin && git switch -C research origin/research
-```
-
-```bash
-LAST=$(git log -1 --format=%s --grep='^research: sync from test ' | awk '{print $NF}')
-NEW=$(git rev-parse --short origin/test)
-git diff --no-renames --name-only -z --diff-filter=AM "$LAST" "$NEW" | while IFS= read -r -d '' f; do
-  if git diff --quiet "$LAST" HEAD -- "$f"; then git checkout "$NEW" -- "$f"; else echo "merge by hand: $f"; fi
-done
-git diff --no-renames --name-only --diff-filter=D "$LAST" "$NEW" | sed 's/^/removed on test, kept here: /'
-```
-
-Merge the listed files by hand, then commit with `git commit -am "research: sync from test $NEW"`, run the check
-above, and push.
 
 ## Order
 

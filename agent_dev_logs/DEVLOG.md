@@ -1,6 +1,6 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals. Hub workflows pinned to `ff0a8ea` (`v1`, 11-28, the merge of #95), which all six tools call by commit; `main` = `ff0a8ea`, `test` = `becdaeb` (the chain sample from the cluster). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-03 (#4 / #17: the SSHOMP records at v2.0.0-beta, not pushed), at the end of the file (this file is not in date order)._
-> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_2811.md` (prior: `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-06 (before 2.1.0-beta: the research sync at each tag, the site at 2.1.0-beta, not pushed), at the end of the file (this file is not in date order)._
+> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_0612.md` (prior: `project_state_0412.md`, `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
 - **#4 SSH Open Marketplace records** — Opened by stranak: create SSHOMP records for every tool in our workflows (UDPipe ✅,
@@ -4506,4 +4506,36 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Tests:** `test_pin_hub_reusables.py` counts keyword-extract's `llm-image.yml` caller only where a checkout still
   has it. The suite passes with the tools at their split heads; `test_galaxy_wrappers.py` also against the
   `v2.0.1-beta` heads the wrappers pin, and the caller test against keyword-extract's pre-split `test`.
+* **Not pushed.**
+
+## 2026-12-06 — before 2.1.0-beta: the research sync at each tag, the site at 2.1.0-beta
+
+* **Asked (the user, 12-06):** fetch every head; review the default and `research` branches of the tools; close the
+  gaps before tagging 2.1.0-beta. `research` never tracks `test`: it takes the updated files by name at each tag
+  release. Agent-skill branches aligned this round; comments at the end of the round, on every affected issue.
+* **Found:** hub #105 merged (`main` = `test` = `012021d`; Hub Self-Check green once the `git rm` of the old Galaxy
+  files landed, `2a4c8a6`). ocr-postprocess #29 and keyword-extract #21 merged: all six split. `research` synced
+  file by file in five tools, with no merge commit and no file lost. keyword-extract's `research` (`19b7799`) lacked
+  #20 and #21, so its `llm_run.py` failed 10 of 23 tests; the user syncs it by file from `6ee6576` and `e1467ed`
+  (rehearsed: 1170 passed). digital-convert's `test` = `main` = `ed89a87` merges an older, unrelated history, which
+  brought back a test that #10 removed and that now fails; its prep PR removes it. nlp-enrich's `master` and
+  page-classification's `vit` lack their `test`'s last docs commit (the release PR closes that).
+* **The branch model:** `docs/release_trust.md` § Research branches: the sync at each tag release, from the tag;
+  upstream `origin/research` (`--track`), never `origin/test`; the script keyed on `research: sync from <sha|tag>`
+  (rehearsed on digital-convert: the resurrected test comes out "merge by hand"). The hub keeps no `research`: the
+  Galaxy parts its split removed are at `0ba471d` (the user's decision). The template CONTRIBUTING and the site's
+  contributing standards say the same.
+* **Site at 2.1.0-beta:** the six workflow pages describe 2.1.0-beta, each with an "On the `research` branch" box that
+  names what moved, with links; pipelines W7 and W8, external tools, operations (no `ct2` settings), licences (the
+  YOLO, GLM-4v and NLLB rows out), status (current release 2.1.0-beta), agent skills (the aligned skills; the
+  translator's metadata-only), schemas, for archives. Dead links into moved files point to `research`: the
+  decision-model note, the DU-benchmark note; `docs/ci_policy.md` loses keyword-extract's GPU workflows. Every hub
+  link into a tool's `test` or `research` resolves, anchors included (a scratch checker over the 67 Markdown files of
+  `docs_site/`, `docs/`, `galaxy/` and the README).
+* **Skills:** the acceptance runbook's translator call is a metadata record with its field list;
+  `agent_skill_strategy.md`'s flag list has no `--alto`.
+* **Cards:** `_generators/repos.py` `RELEASE = "v2.1.0-beta"`, the translator's tagline and role without ALTO, an
+  "experiments" chip linking each tool's `research`; pushed to the six `gh-pages` by hand after the tags.
+* **Logs:** `digests/project_state_0612.md`; Status lines in plans and digests 4, 6, 16, 22, 40, 66, 77, 79, 83 and
+  84; a refresh note in 15.
 * **Not pushed.**

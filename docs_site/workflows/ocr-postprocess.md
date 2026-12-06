@@ -54,7 +54,7 @@ batch pipeline over OCR output, ALTO first, and over text-bearing files such as 
 |-----|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|---------------------|
 | 1   | Split into pages         | ALTO and OCR JSON documents are split into one file per page, named after the document and the page number. Any other file is recognised by its content and read into pages of lines, with a report of what was read and what was refused.                                                                                                                            | ALTO, JSON, other formats → ALTO, JSON, TXT | Segmenting          |
 | 2   | Build page statistics    | For every page: its text lines, illustrations, graphics and words, in one table per collection.                                                                                                                                                                                                                                                                       | ALTO, JSON, TXT → CSV                       | —                   |
-| 3   | Extract the text         | The text of each page is extracted by one of five methods: in reading order by a layout-aware model (LayoutReader, the default for ALTO), in ALTO's own order (alto-tools; the service's `reading_order=alto`), from the page image by a vision-language model (GLM), from the text keys of OCR JSON (json-keys), or line by line from any other format (text-lines). | ALTO, JSON, TXT → TXT                       | Extracting          |
+| 3   | Extract the text         | The text of each page is extracted by one of four methods: in reading order by a layout-aware model (LayoutReader, the default for ALTO), in ALTO's own order (alto-tools; the service's `reading_order=alto`), from the text keys of OCR JSON (json-keys), or line by line from any other format (text-lines).                                                       | ALTO, JSON, TXT → TXT                       | Extracting          |
 | 4   | Classify every text line | As step 3 above, with the same function, then the same passes over each document.                                                                                                                                                                                                                                                                                     | TXT → CSV                                   | Text Categorization |
 | 5   | Aggregate                | The line categories are counted per page, with each category's share and the page averages, in one table for the collection and one per document, so a collection can be judged at a glance.                                                                                                                                                                          | CSV → CSV                                   | Aggregating         |
 
@@ -160,7 +160,6 @@ into one run summary (`<run_id>-<8 hex>_ocr-postprocess_pipeline-run.json`).
 | Qwen2.5-0.5B (`qwen2.5_0.5b`)                  | Apache-2.0      | the default perplexity model scored lines                                                         |
 | distilgpt2 (`distilgpt2`)                      | Apache-2.0      | the English-only perplexity model scored lines instead                                            |
 | LayoutLMv3 through LayoutReader (`layoutlmv3`) | CC BY-NC-SA 4.0 | LayoutReader ordered ALTO lines: the batch's default method, and `POST /process` on ALTO          |
-| GLM-4v-9b (`glm4v_9b`)                         | GLM-4 licence   | the batch's GLM method read text from page images                                                 |
 | pypdfium2 (`pypdfium2`)                        | Apache-2.0      | a PDF text layer was read (the text-lines method, `POST /process`)                                |
 | charset-normalizer (`charset_normalizer`)      | MIT             | plain text that is not UTF-8 was read                                                             |
 
@@ -188,10 +187,35 @@ or threshold, and nothing in the pipeline routes on it. The record carries no ru
 * Also used in [W4](../pipelines.md#w4--containerised-service--api-workflow) (as a service),
   [W5](../pipelines.md#w5--agent-skill-workflow) (from a coding agent),
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (both end-to-end lanes),
-  [W9](../pipelines.md#w9--parameter-optimisation-and-rule-coverage-ocr-postprocess) (the rule sweep) and
+  [W9](../pipelines.md#w9--parameter-optimisation-and-rule-coverage-ocr-postprocess) (the offline re-scorer; the
+  rule sweep is on the `research` branch) and
   [W11](../pipelines.md#w11--format-adaptation-ocr-postprocess-and-nlp-enrich) (format adaptation).
 
-**The `research` branch.** From 2.1.0-beta (on `test`), the GLM-4v extraction method, the quality model (#4), the parameter optimisation, the dataset and annotation tools with the gold sets, the decision-model line tool and the scorer's issue #30 switches (all of them off) are on the tool's [`research` branch](https://github.com/ufal/atrium-ocr-postprocess/tree/research), not in its releases. The categories are unchanged; the per-line table loses its always-blank `perplex_blend` column.
+!!! note "On the `research` branch from 2.1.0-beta"
+    These parts left ocr-postprocess's releases and are on its
+    [`research` branch](https://github.com/ufal/atrium-ocr-postprocess/tree/research), which has no CI, images or
+    releases. The categories are unchanged; the per-line table loses its always-blank `perplex_blend` column.
+
+    - **The GLM-4v method:** [`extract_LLM_ALTO_2_TXT.py`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/extract_LLM_ALTO_2_TXT.py), `run_pipeline.py --method
+      glm` (refused from 2.1.0-beta), the `LLM_*` settings and the [sample texts](https://github.com/ufal/atrium-ocr-postprocess/tree/research/data_samples/PAGE_TXT_LLM).
+    - **The quality model** (atrium-ocr-postprocess#4, paused): [`tools/quality_model/`](https://github.com/ufal/atrium-ocr-postprocess/tree/research/tools/quality_model),
+      `setup/config_quality_model.txt`, `setup/requirements-finetune.txt`, `KOREKTOR_URL`.
+    - **The parameter optimisation:** `tools/const_importance_sweep.py`, `run_optim_pipeline.sh`,
+      `importance_consensus.py`, `greedy_backward_elimination.py`, `run_ablation_study.py`, `ab_constant_eval.py`,
+      [`SWEEP_NOTES.md`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/tools/SWEEP_NOTES.md), [`RULE_COVERAGE.md`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/tools/RULE_COVERAGE.md),
+      `setup/requirements-sweep.txt`. The offline re-scorer (`recategorize_from_csv.py`, `corpus_change.py`,
+      `rule_coverage_report.py`) stays.
+    - **The dataset and annotation tools** with the gold sets: [`tools/gold/`](https://github.com/ufal/atrium-ocr-postprocess/tree/research/tools/gold),
+      `build_annotation_sample.py`, `build_annotation_pack.py`, `project_annotation.py`, `build_token_lexicon.py`,
+      `ocr_neighbours.py`.
+    - **The switches and reports of atrium-alto-postprocess#30:** the shape witness, the token lexicon, `QUALITY_VOCABULARY_ENABLE`,
+      `STRIP_SYMBOL_GLYPHS` and the page-relative perplexity blend, all shipped off (in [`text_util.py`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/text_util.py)
+      and [`setup/config.txt`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/setup/config.txt)); [`docs/issue30/`](https://github.com/ufal/atrium-ocr-postprocess/tree/research/docs/issue30),
+      `short_garbage_witness_report.py`, `issue30_perplex_report.py`.
+    - **The decision-model line tool** (parked, atrium-project#83): [`tools/decide_lines.py`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/tools/decide_lines.py),
+      `decision_client.py`, [`decisions/`](https://github.com/ufal/atrium-ocr-postprocess/tree/research/decisions).
+    - **Research outputs:** the distilgpt2 samples (`data_samples/DOC_LINE_CATEG_gpt/`, `DOC_LINE_STATS_gpt/`), the
+      short page-stat tables and their check (`tools/page_stats_check.py`, `page_stats_rerun.sh`).
 
 ## On other platforms
 
@@ -215,9 +239,10 @@ AMČR pilot. The sheet describes the wrapper as the hub's `galaxy/` folder holds
 
 ## Sources
 
-Read from `ufal/atrium-ocr-postprocess` at release `v2.0.1-beta` (tagged 2 December 2026), from its last pull
-request, on 2026-12-02; what is marked "from 2.0.2-beta" was read from its `test` of 3 December 2026 (the
-`v2-beta-d13` pull request). Earlier readings were at `v2.0.0-beta` (`6008e0c`, 2026-11-29), of `test` before that
+Read from `ufal/atrium-ocr-postprocess`'s `test` of 6 December 2026, after the research split (pull request #29),
+which becomes release 2.1.0-beta; the parts on `research` were read from that branch the same day. Before, it was read
+at release `v2.0.1-beta` (2026-12-02) with what is marked "from 2.0.2-beta" from its `test` of 3 December. Earlier
+readings were at `v2.0.0-beta` (`6008e0c`, 2026-11-29), of `test` before that
 release (2026-11-21), and at `v1.15.0-beta` (2026-10-29), `v1.13.1-beta` (2026-10-27) and `v1.12.0-beta`
 (2026-10-16). The tool was named alto-postprocess until 1 October 2026; the repository continues
 `ufal/atrium-alto-postprocess`, archived on 2026-10-19. The Galaxy sheet (2026-12-02) follows `2.0.1-beta+galaxy0`
@@ -232,7 +257,7 @@ and the hub's `galaxy/` folder. This table records **provenance**, not a build i
 | `docs/text_inputs.md`; `docs/categorization_logic.md`; `docs/reference/categorization_rules.md` § Foreign-language lines | the research input formats; the pre-filter, the language tiers, the known limits                                |
 | `docs/evaluation/categorization.md`, `docs/decisions/2026-10-categorization.md`                                          | what was measured; the frozen rules                                                                             |
 | `text_util.py` (`calculate_perplexity_batch`), `tool_limits.py`, `atrium_limits.py`, `setup/config.txt`                  | perplexity in batches, the limits, the default method and batch size                                            |
-| `page_split.py`, `text_split.py`, `extract_LLM_ALTO_2_TXT.py`, `classify_TEXT.py`, `aggregate_STAT.py`                   | the inputs and outputs of the batch steps                                                                       |
+| `page_split.py`, `text_split.py`, `classify_TEXT.py`, `aggregate_STAT.py`                                                | the inputs and outputs of the batch steps                                                                       |
 | `atrium_document.py` (`BLOCK_OWNERS`, `BLOCK_FIELD_OWNERS`)                                                              | the record fields the tool writes                                                                               |
 | `setup/para_config.txt`, `para_licenses.py`                                                                              | the licence components and when each is listed                                                                  |
 | `Dockerfile`, `docker-compose.gpu.yml`                                                                                   | the images, their CPU build, the model inside them                                                              |
