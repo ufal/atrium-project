@@ -1,6 +1,6 @@
 {
     "a_galaxy_workflow": "true",
-    "annotation": "Sorts scanned pages into eleven categories, sends only the text pages (TEXT_P, TEXT_T, TEXT) to Tesseract OCR (Czech, ALTO output), and translates the ALTO pages into English, keeping the Czech text beside the translation. Name the elements <document>-<page>, for example report-0007.",
+    "annotation": "Sorts scanned pages into eleven categories, sends only the text pages (TEXT_P, TEXT_T, TEXT) to Tesseract OCR (Czech, ALTO output). Name the elements <document>-<page>, for example report-0007.",
     "comments": [],
     "creator": [
         {
@@ -16,8 +16,8 @@
     ],
     "format-version": "0.1",
     "license": "MIT",
-    "name": "ATRIUM scanned pages: classify, OCR, translate",
-    "release": "0.5.0",
+    "name": "ATRIUM scanned pages: classify, OCR",
+    "release": "0.6.0",
     "report": {
         "markdown": "\n# Workflow Execution Report\n\n## Workflow Inputs\n```galaxy\ninvocation_inputs()\n```\n\n## Workflow Outputs\n```galaxy\ninvocation_outputs()\n```\n\n## Workflow\n```galaxy\nworkflow_display()\n```\n"
     },
@@ -213,69 +213,12 @@
                 "owner": "iuc",
                 "tool_shed": "toolshed.g2.bx.psu.edu"
             }
-        },
-        "4": {
-            "annotation": "ALTO mode; source language detected per line (Czech when detection cannot be trusted); English kept beside the Czech.",
-            "content_id": "atrium_translator",
-            "errors": null,
-            "id": 4,
-            "input_connections": {
-                "document": {
-                    "id": 3,
-                    "output_name": "output_alto"
-                }
-            },
-            "inputs": [],
-            "label": "Translate the ALTO pages",
-            "name": "ATRIUM XML translator",
-            "outputs": [
-                {
-                    "name": "translated",
-                    "type": "xml"
-                },
-                {
-                    "name": "log",
-                    "type": "csv"
-                },
-                {
-                    "name": "paradata",
-                    "type": "json"
-                },
-                {
-                    "name": "record",
-                    "type": "json"
-                }
-            ],
-            "position": {
-                "left": 1240,
-                "top": 120
-            },
-            "tool_id": "atrium_translator",
-            "tool_state": "{\"document\": {\"__class__\": \"ConnectedValue\"}, \"mode\": {\"kind\": \"alto\", \"__current_case__\": 1, \"fast_align\": false}, \"source\": {\"source_lang\": \"auto\", \"__current_case__\": 0, \"default_source_lang\": \"cs\"}, \"target_lang\": \"en\", \"output_mode\": \"append\", \"vocabulary\": {\"source\": \"bundled\", \"__current_case__\": 0}, \"baseline\": null, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
-            "tool_version": "2.0.1-beta+galaxy0",
-            "type": "tool",
-            "uuid": "df6f9021-51f4-58ef-a9dd-51f97324c322",
-            "when": null,
-            "workflow_outputs": [
-                {
-                    "label": "Translated ALTO pages",
-                    "output_name": "translated",
-                    "uuid": "8c1a3676-eaee-51ad-a39e-c216b47b2350"
-                },
-                {
-                    "label": "Translation logs",
-                    "output_name": "log",
-                    "uuid": "3d899e2d-e4d1-57cd-926b-8a5280b40320"
-                }
-            ],
-            "post_job_actions": {}
         }
     },
     "tags": [
         "ATRIUM",
         "page-classification",
         "ocr",
-        "translation",
         "digital-humanities"
     ],
     "uuid": "c96d95bb-d86a-5cc6-8e49-52b49e5fe96c",

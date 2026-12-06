@@ -175,8 +175,8 @@ named entities, and keywords of both kinds. How each was made is in the paradata
 
 !!! note "Outside the pipeline"
     The tools still read ALTO and the other OCR formats for batch and research use: ocr-postprocess's
-    batch pipeline, nlp-enrich's ALTO layout, the translator's ALTO mode. None of these is part of the
-    route above.
+    batch pipeline, nlp-enrich's ALTO layout, the translator's ALTO mode (on its `research` branch from
+    2.1.0-beta). None of these is part of the route above.
 
 ### W4 — Containerised service / API workflow
 
@@ -344,7 +344,8 @@ rights holder stated. The taxonomy that arranges them into facets is kept in the
 (`taxonomy_config.json`, `taxonomy_overrides.json`).
 
 **Stages.** `vocab_build.py` does 1–2, the reviewers 3–4 and the release job 5. Each is in the tool's
-`data_samples/vocab/RUNBOOK.md`.
+`data_samples/vocab/RUNBOOK.md`. From 2.1.0-beta (on `test`) the review tools of stage 3 and their sheets are on
+keyword-extract's [`research` branch](https://github.com/ufal/atrium-keyword-extract/tree/research); a ruling still reaches the release as an edit to the taxonomy files.
 
 | #   | Stage              | What actually happens                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 |-----|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -368,6 +369,10 @@ SKOS view keeps each concept under the identifier its source already publishes; 
 
 **Purpose.** Fine-tune, cross-validate and score a page classifier: the only workflow in the ecosystem
 that produces a model rather than consuming one.
+
+!!! note "On the `research` branch from 2.1.0-beta"
+    Training, evaluation and weight averaging leave page-classification's releases in 2.1.0-beta: `run.py` on
+    `test` classifies only. This workflow runs from the tool's [`research` branch](https://github.com/ufal/atrium-page-classification/tree/research).
 
 **Inputs.** A directory tree of page images, one folder per category — training reads the label list
 from the sorted sub-directory names. Optionally an explicit folds CSV.
@@ -403,6 +408,11 @@ Full flag reference: [page-classification → Reference](https://github.com/ufal
 **Purpose.** Find out which rules of ocr-postprocess's line categorisation actually fire, and which of its constants
 decide the categories, before any of them is changed. The rules are frozen for the AMČR pilot: this workflow
 measures, and changes nothing by itself.
+
+!!! note "On the `research` branch from 2.1.0-beta"
+    The sweep, the ablation, the A/B tool, the dataset tools and the gold sets leave ocr-postprocess's releases in
+    2.1.0-beta and are on its [`research` branch](https://github.com/ufal/atrium-ocr-postprocess/tree/research). The offline re-scorer, the corpus
+    diff and the rule-coverage report stay on `test`.
 
 **Inputs.** The per-line tables of a batch run (`DOC_LINE_CATEG/*.csv`), which keep each line's text with its
 perplexity and language confidence, so no GPU is needed. The configuration (`setup/config.txt`). For a fair
@@ -481,6 +491,10 @@ does.
 
 **Purpose.** Turn a pile of PDFs into a labelled training set, and feed what a reviewer finds back into
 it. Every page-classification model was trained on a set built this way.
+
+!!! note "On the `research` branch from 2.1.0-beta"
+    The data-preparation scripts and the training run leave page-classification's releases in 2.1.0-beta and are
+    on its [`research` branch](https://github.com/ufal/atrium-page-classification/tree/research).
 
 **Inputs.** PDFs, and a person with a spreadsheet. No annotation tool is named or shipped — labels are
 typed into a CSV.

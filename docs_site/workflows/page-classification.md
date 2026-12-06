@@ -147,6 +147,8 @@ rows ocr-postprocess builds.
   [W8](../pipelines.md#w8--training-and-evaluation-page-classification) and
   [W12](../pipelines.md#w12--annotation-round-trip-page-classifications-half).
 
+**The `research` branch.** From 2.1.0-beta (on `test`), `run.py` classifies only: training, evaluation and weight averaging, the YOLO backend, the decision-model experiment and the data-preparation and analysis scripts are on the tool's [`research` branch](https://github.com/ufal/atrium-page-classification/tree/research), not in its releases. Inference, the ensemble, the models and the service are unchanged.
+
 ## On other platforms
 
 **SSH Open Marketplace.** Tool record [`RER7Fw`](https://marketplace.sshopencloud.eu/tool-or-service/RER7Fw).

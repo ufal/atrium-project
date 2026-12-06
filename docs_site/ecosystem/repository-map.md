@@ -31,7 +31,7 @@ its workflow page tells what it does step by step, and its landing page links to
 
 Of the two documented tools, both are MIT-licensed code. **page-classification** runs its
 models locally — on CPU, or faster on a CUDA GPU; **the translator** calls remote LINDAT
-services by default and needs no GPU unless a self-hosted CTranslate2 model is chosen.
+services by default and needs no GPU unless a self-hosted model is chosen.
 
 !!! note "The order of the route"
     In the AMČR pilot, digital-convert or the ATR writes the layout as docproc, ocr-postprocess builds

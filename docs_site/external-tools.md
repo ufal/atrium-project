@@ -302,7 +302,9 @@ computes the evaluation reports.
 | `ultralytics`           | `>=8.4.155`            | the `--yolo` path, off by default (`[YOLO] use_yolo = False`)                                                                             |
 | `timm`                  | `>=1.0.29`             | never imported directly — the `timm/…` checkpoints load through `transformers`                                                            |
 
-**Worth knowing.** Ultralytics distributes its package and base weights under AGPL-3.0.
+**Worth knowing.** From 2.1.0-beta the training stack (scikit-learn, `evaluate`, TensorBoard) and the YOLO
+backend are on page-classification's `research` branch; `test` installs neither. Ultralytics distributes its
+package and base weights under AGPL-3.0.
 `para_config.txt` declares it as the conditional component `ultralytics`, and `run.py` logs it on
 every `--yolo` run, so a `--yolo` run lists it with AGPL-3.0. The `transformers<5` pin lives in
 `setup/requirements.txt` only — `service/requirements.txt` deliberately leaves the model stack out,
@@ -325,7 +327,8 @@ different model.
 | `openai_compatible` — any OpenAI-style chat-completions API; the code's examples are OpenRouter, Gemini, Mistral, Groq and a local Ollama | registered; plain REST over `requests`, no SDK                                               | `llm_api` = "LLM provider ToS", unrecognised on purpose                                               |
 | `ct2` — CTranslate2 running EuroLLM, MADLAD-400, NLLB or OPUS-MT                                                                          | registered; `ctranslate2` and `sentencepiece` load on first use, from `requirements-ct2.txt` | `ctranslate2` MIT; `eurollm`, `madlad400` Apache-2.0; `opus_mt` CC BY 4.0; `nllb200` **CC BY-NC 4.0** |
 
-**Worth knowing.** CT2's default compute type is `int8`, which runs on every device; a compute
+**Worth knowing.** From 2.1.0-beta the `ct2` back-end is on the translator's `research` branch. CT2's default
+compute type is `int8`, which runs on every device; a compute
 type the device cannot run is refused before the model loads, with the list of valid ones. The model
 licence listed follows `CT2_MODEL_FAMILY`; NLLB's is non-commercial. An LLM run lists the
 provider's terms of use, which are not a licence; see [SPDX and Creative

@@ -1,4 +1,4 @@
-- doc: Three pages; the text pages are OCRed and translated. Which pages count as text is the model's answer.
+- doc: Three pages; the text pages are OCRed. Which pages count as text is the model's answer.
   job:
     Page images:
       class: Collection

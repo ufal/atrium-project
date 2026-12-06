@@ -3,7 +3,8 @@
 > **Status:** parked during the AMČR pilot ([#83](https://github.com/ufal/atrium-project/issues/83); work
 > resumes once the pilot is accepted, [#77](https://github.com/ufal/atrium-project/issues/77)). Nothing has been
 > run on a model, and nothing reaches the pipeline, a service or an image. Written 2026-11-30 from the four
-> tools' `decisions/` folders and command lines on `test`.
+> tools' `decisions/` folders and command lines on `test`. Since 2.1.0-beta they, with `decision_client.py`, are on
+> each tool's `research` branch ([research branches](../release_trust.md#research-branches)).
 > **Scope:** what the decision-model track is, how its formats line up with record 2.0 and paradata 3.0, what each
 > tool asks, how the answers would be scored, and what waits for the meeting after the pilot. The formats in brief
 > are on the [Schemas page](../../docs_site/contracts/schemas.md#decision-model-formats).
@@ -80,7 +81,7 @@ the main functionality:
 | Fail, never truncate                    | a subject whose requests do not all succeed gets no answers, and the run exits with an error; the client repairs nothing (an answer off the options is `invalid`)                                                                                                                                                                                  |
 | Nothing reaches the record or a default | no record field, no docproc change, no default; adopting a result goes through the consolidated schema issue and ARÚP's decision                                                                                                                                                                                                                   |
 | Out of the images                       | each tool's `.dockerignore` leaves out its decision files and command line (2026-11-30); the skill branch trims `decisions/` and `tools/`                                                                                                                                                                                                          |
-| One client                              | `decision_client.py` lives in page-classification; the three other copies are pinned by SHA-256 (`tests/test_vendored_decision_parity.py`)                                                                                                                                                                                                         |
+| One client                              | `decision_client.py` lives in page-classification; the three other copies are pinned by SHA-256 (`tests/test_vendored_decision_parity.py`), all on `research`                                                                                                                                                                                      |
 
 Checked on 2026-11-30: the DM tests pass in all four tools (page-classification 128, digital-convert 57,
 ocr-postprocess and keyword-extract all), and the `$ref`s resolve against the vendored record schema 2.0. A change

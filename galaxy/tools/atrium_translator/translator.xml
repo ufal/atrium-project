@@ -1,11 +1,12 @@
 <tool id="atrium_translator" name="ATRIUM XML translator" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="24.0">
-    <description>translates the fields of AMČR metadata records an XPath list names, keeping their structure; ALTO pages for research</description>
+    <description>translates the fields of AMČR metadata records an XPath list names, keeping their structure</description>
     <macros>
         <!-- The release of ufal/atrium-translator whose batch image this wrapper runs: v2.0.1-beta. Since
              v2.0.0-beta it writes nothing into a record and returns one only when one is sent
-             (atrium-project#84); since v2.0.1-beta it refuses an XPath it cannot evaluate. -->
+             (atrium-project#84); since v2.0.1-beta it refuses an XPath it cannot evaluate. +galaxy1 offers metadata
+             records only: ALTO translation left the translator's main line in 2.1.0-beta (its research branch). -->
         <token name="@TOOL_VERSION@">2.0.1-beta</token>
-        <token name="@VERSION_SUFFIX@">0</token>
+        <token name="@VERSION_SUFFIX@">1</token>
         <xml name="languages">
             <option value="cs">Czech (cs)</option>
             <option value="en">English (en)</option>
@@ -28,21 +29,16 @@
     <command detect_errors="exit_code"><![CDATA[
 #import re
 ## The document keeps its collection name: the translated file, the log and the record are named
-## after it. Known extensions are dropped (a page from OCR keeps the image's name).
-#set $stem = re.sub(r'(\.alto)?\.xml$|\.(png|jpe?g|tiff?)$', '', str($document.element_identifier), flags=re.IGNORECASE)
+## after it. A trailing .xml is dropped.
+#set $stem = re.sub(r'\.xml$', '', str($document.element_identifier), flags=re.IGNORECASE)
 #set $stem = re.sub(r'[^\w.\-]', '_', $stem) or 'document'
-#if $mode.kind == 'alto':
-    #set $suffix = '.alto.xml'
-#else:
-    #set $suffix = '.xml'
-#end if
 export HF_HOME="\${_GALAXY_JOB_TMP_DIR:-\$PWD/tmp}/hf" &&
 mkdir -p input out &&
-ln -s '$document' 'input/${stem}${suffix}' &&
+ln -s '$document' 'input/${stem}.xml' &&
 
 ## Every setting is on the command line. The image's config.txt names paths relative to /app,
 ## which is not the job's working directory, so the run reads an empty one instead.
-python3 /app/main.py 'input/${stem}${suffix}'
+python3 /app/main.py 'input/${stem}.xml'
     --config '$empty_config'
     -o out
     --backend lindat
@@ -52,16 +48,11 @@ python3 /app/main.py 'input/${stem}${suffix}'
     #end if
     --target_lang '$target_lang'
     --output-mode '$output_mode'
-    #if $mode.kind == 'alto':
-        --alto --formats alto.xml
-        $mode.fast_align
-    #else:
-        --formats xml
-        --xpaths '$mode.xpaths'
-        #if $mode.xsd:
-            --xsd '$mode.xsd'
-            $mode.xsd_strict
-        #end if
+    --formats xml
+    --xpaths '$xpaths'
+    #if $xsd:
+        --xsd '$xsd'
+        $xsd_strict
     #end if
     #if $vocabulary.source == 'bundled':
         --vocabulary /app/data_samples/vocabulary.csv
@@ -75,7 +66,7 @@ python3 /app/main.py 'input/${stem}${suffix}'
 &&
 ## One document per job, so each pattern matches one file. The log is named after the document's
 ## canonical id, which can be shorter than the file name.
-mv out/*_${target_lang}${suffix} '$translated' &&
+mv out/*_${target_lang}.xml '$translated' &&
 mv out/*_log.csv '$log' &&
 mv out/paradata/*_translator.json '$paradata'
 #if $baseline:
@@ -88,27 +79,15 @@ mv out/paradata/*_translator.json '$paradata'
     </configfiles>
     <inputs>
         <param name="document" type="data" format="xml" label="Document"
-            help="An ALTO page or an XML metadata record, such as an AMČR OAI-PMH record. For a collection, the tool runs once per document."/>
-        <conditional name="mode">
-            <param name="kind" type="select" label="Kind of document">
-                <option value="metadata" selected="true">Metadata record: translate the fields an XPath list names</option>
-                <option value="alto">ALTO page: translate every text line</option>
-            </param>
-            <when value="metadata">
-                <param name="xpaths" type="data" format="txt" label="Fields to translate (XPath list)"
-                    help="The job's own list: one XPath per line, with the record's namespace prefixes; lines starting with # are ignored. There is no default list. AMČR's list comes from AMČR; the translator repository's amcr-fields.example.txt is a template of one, not that list."/>
-                <param name="xsd" type="data" format="xml" optional="true" label="XML schema to validate the result against"/>
-                <param name="xsd_strict" type="boolean" truevalue="--xsd-strict" falsevalue="" checked="false"
-                    label="Fail when the result does not validate" help="Otherwise a warning only; the translation is still written."/>
-            </when>
-            <when value="alto">
-                <param name="fast_align" type="boolean" truevalue="--fast-align" falsevalue="" checked="false"
-                    label="Fast alignment" help="Fewer calls to the translation service: words are spread over a block's lines by source word count."/>
-            </when>
-        </conditional>
+            help="An XML metadata record, such as an AMČR OAI-PMH record. For a collection, the tool runs once per document."/>
+        <param name="xpaths" type="data" format="txt" label="Fields to translate (XPath list)"
+            help="The job's own list: one XPath per line, with the record's namespace prefixes; lines starting with # are ignored. There is no default list. AMČR's list comes from AMČR; the translator repository's amcr-fields.example.txt is a template of one, not that list."/>
+        <param name="xsd" type="data" format="xml" optional="true" label="XML schema to validate the result against"/>
+        <param name="xsd_strict" type="boolean" truevalue="--xsd-strict" falsevalue="" checked="false"
+            label="Fail when the result does not validate" help="Otherwise a warning only; the translation is still written."/>
         <conditional name="source">
             <param name="source_lang" type="select" label="Source language">
-                <option value="auto" selected="true">Detect per line or field (fastText)</option>
+                <option value="auto" selected="true">Detect per field (fastText)</option>
                 <expand macro="languages"/>
             </param>
             <when value="auto">
@@ -168,10 +147,7 @@ mv out/paradata/*_translator.json '$paradata'
         <!-- An AMČR metadata record, Czech to English, with the template field list and the bundled vocabulary. -->
         <test expect_num_outputs="3">
             <param name="document" value="sample_amcr.xml" ftype="xml"/>
-            <conditional name="mode">
-                <param name="kind" value="metadata"/>
-                <param name="xpaths" value="amcr-fields.example.txt" ftype="txt"/>
-            </conditional>
+            <param name="xpaths" value="amcr-fields.example.txt" ftype="txt"/>
             <conditional name="source">
                 <param name="source_lang" value="cs"/>
             </conditional>
@@ -197,35 +173,10 @@ mv out/paradata/*_translator.json '$paradata'
                 </assert_contents>
             </output>
         </test>
-        <!-- An ALTO page, language detected, the translation added beside the source text. -->
-        <test expect_num_outputs="3">
-            <param name="document" value="sample.alto.xml" ftype="xml"/>
-            <conditional name="mode">
-                <param name="kind" value="alto"/>
-            </conditional>
-            <param name="output_mode" value="append"/>
-            <conditional name="vocabulary">
-                <param name="source" value="none"/>
-            </conditional>
-            <output name="translated" ftype="xml">
-                <assert_contents>
-                    <has_text text="CONTENT=&quot;Dobrý&quot;"/>
-                    <has_text text="translation:en"/>
-                </assert_contents>
-            </output>
-            <output name="log" ftype="csv">
-                <assert_contents>
-                    <has_text text="text_en"/>
-                </assert_contents>
-            </output>
-        </test>
         <!-- A pair the service has no model for is refused before anything is translated: exit 1. -->
         <test expect_exit_code="1" expect_failure="true">
             <param name="document" value="sample_amcr.xml" ftype="xml"/>
-            <conditional name="mode">
-                <param name="kind" value="metadata"/>
-                <param name="xpaths" value="amcr-fields.example.txt" ftype="txt"/>
-            </conditional>
+            <param name="xpaths" value="amcr-fields.example.txt" ftype="txt"/>
             <conditional name="source">
                 <param name="source_lang" value="de"/>
             </conditional>
@@ -238,21 +189,19 @@ mv out/paradata/*_translator.json '$paradata'
     <help><![CDATA[
 **What it does**
 
-Translates the text inside XML documents and writes it back without changing their structure: the
-tags, attributes and coordinates stay. It runs the ATRIUM translator (`ufal/atrium-translator`_),
+Translates the fields of XML metadata records and writes them back without changing the record's
+structure: the tags and attributes stay. It runs the ATRIUM translator (`ufal/atrium-translator`_),
 release @TOOL_VERSION@, with the LINDAT translation service (CUBBITT) of ÚFAL, Charles University.
 
 **Input**
 
-- *A metadata record*, such as an AMČR OAI-PMH record: the fields an XPath list names are translated.
-  The list comes with the job; there is no default. AMČR's list comes from AMČR; the translator
-  repository's ``amcr-fields.example.txt`` is a template of one, not that list.
-- *An ALTO page*, for research use (ALTO translation is not part of the AMČR pilot): every text line is
-  translated, and the translated words are spread back over the lines of each block.
+A metadata record, such as an AMČR OAI-PMH record: the fields an XPath list names are translated. The
+list comes with the job; there is no default. AMČR's list comes from AMČR; the translator repository's
+``amcr-fields.example.txt`` is a template of one, not that list.
 
 **Languages**
 
-With *Detect*, each line or field is identified by fastText and translated from its own language. The
+With *Detect*, each field is identified by fastText and translated from its own language. The
 LINDAT service decides which pairs exist (Czech to and from English, and several languages to
 English); a pair it lacks stops the job before anything is translated.
 
@@ -263,12 +212,10 @@ written as the vocabulary translates them. The bundled one holds the AMČR and T
 
 **Outputs**
 
-- *Translated document* (XML): named ``<document>_<target>.xml`` or ``.alto.xml`` in the history.
-  With *Keep the source text*, a metadata field gets an ``xml:lang``-marked sibling and an ALTO line an
-  ``<ALTERNATIVE PURPOSE="translation:<target>">``.
-- *Translation log* (CSV): one row per ALTO line or metadata field, with the source text, the
-  translation and a status (``ok``, ``rerun``, ``approx_alignment``, ``untranslated``,
-  ``unsupported_lang``). Review the rows that are not ``ok``.
+- *Translated document* (XML): named ``<document>_<target>.xml`` in the history. With *Keep the source
+  text*, a field gets an ``xml:lang``-marked sibling.
+- *Translation log* (CSV): one row per field, with the source text, the translation and a status
+  (``ok``, ``rerun``, ``untranslated``, ``unsupported_lang``). Review the rows that are not ``ok``.
 - *Paradata* (JSON): the run's provenance, with the components and their licences.
 - *Document record* (JSON), only when one was sent: handed back unchanged. Since record schema 2.0 the
   translator writes nothing into a record; its paradata name the record-level job's ``metadata`` in and
@@ -284,7 +231,7 @@ fastText language-identification model is CC BY-NC 4.0; the paradata lists each 
     <citations>
         <citation type="bibtex">@software{atrium_translator,
   author = {Lutsai, Kateryna and Novák, David and Straňák, Pavel},
-  title = {{ATRIUM's XML translator: in-place translation of AMČR metadata records' fields, and of ALTO pages for research}},
+  title = {{ATRIUM's XML translator: in-place translation of AMČR metadata records' fields}},
   version = {@TOOL_VERSION@},
   year = {2026},
   url = {https://github.com/ufal/atrium-translator}

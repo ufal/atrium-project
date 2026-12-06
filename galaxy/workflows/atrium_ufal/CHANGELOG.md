@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] - 2026-12-06
+
+`ATRIUM_classify_ocr_translate` is now `ATRIUM_classify_ocr`: classification, the text pages, Tesseract. Its
+translation step is gone, because ALTO translation left the translator's main line in 2.1.0-beta (its `research`
+branch; motyc on atrium-keyword-extract#2). The translator steps run `2.0.1-beta+galaxy1`, which translates metadata
+records only: its inputs *XPath list*, *XML schema* and *Fail when the result does not validate* are no longer inside
+a *Kind of document* choice. The other workflows are unchanged but for their release.
+
 ## [0.5.0] - 2026-12-02
 
 Every step runs its tool at `2.0.1-beta+galaxy0`, after the first `planemo test` with the images (Galaxy 26.1.1,

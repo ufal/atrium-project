@@ -238,8 +238,9 @@ def test_an_annotated_tag_object_is_refused_and_its_commit_accepted(tmp_path):
 #: Hub-reusable callers per tool repo: seven each, plus the `image` job by which each `release.yml` calls the
 #: Docker reusable for the images it certifies (#81, digital-convert first, the other five since 2026-10-25).
 _CALLERS = dict.fromkeys(pin.REPOS, 8)
-# keyword-extract's on-demand LLM image check (llm-image.yml, atrium-project#67 R7) is a ninth caller.
-_CALLERS["atrium-keyword-extract"] = 9
+# keyword-extract's on-demand LLM image check (llm-image.yml, atrium-project#67 R7) was a ninth caller. It left
+# with the GPU path for the `research` branch in 2.1.0-beta, so it counts only where a checkout still has it.
+_EXTRA_CALLERS = ("llm-image.yml",)
 
 
 @pytest.mark.parametrize("tool", pin.REPOS)
@@ -254,6 +255,7 @@ def test_the_real_callers_of_a_sibling_tool_repo(tmp_path, tool):
         if (source.parent / extra).is_file():
             shutil.copy(source.parent / extra, target / extra)
     rc, out = _run("--sha", SHA, "--root", str(tmp_path), "--repo", tool)
-    assert rc == 0 and f"{_CALLERS.get(tool, 7)} hub-reusable callers" in out, out
+    expected = _CALLERS.get(tool, 7) + sum((source / name).is_file() for name in _EXTRA_CALLERS)
+    assert rc == 0 and f"{expected} hub-reusable callers" in out, out
     rc, out = _lint(tmp_path / tool, "--require-sha-pins")
     assert rc == 0, out

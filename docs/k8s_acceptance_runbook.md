@@ -197,9 +197,10 @@ FORM=(-F "file=@<multi-page.pdf>"); KEYS=(type pages limits_applied)
 ENDPOINT=/process; UPLOAD_FIELD=file
 FORM=(-F "file=@<large.alto.xml>"); KEYS=(type cleaned_lines limits_applied paradata)
 
-# translator: one retried LINDAT call per 4,000-character chunk (needs egress to LINDAT)
+# translator: a metadata record, one LINDAT call per field (needs egress to LINDAT); from 2.1.0-beta it
+# refuses an ALTO file (422 alto_not_translated), so the record and its field list are the request
 ENDPOINT=/translate; UPLOAD_FIELD=file
-FORM=(-F "file=@<large.alto.xml>" -F response_format=json); KEYS=(type content limits_applied paradata)
+FORM=(-F "file=@<large AMČR record.xml>" -F "xpaths=<one XPath per line>" -F response_format=json); KEYS=(type content limits_applied paradata)
 
 # nlp-enrich: UDPipe and NameTag at LINDAT, synchronous (needs egress to LINDAT)
 ENDPOINT=/enrich; UPLOAD_FIELD=file
@@ -239,9 +240,9 @@ supported", not as a failure.
 
 ### translator: the metadata run on real AMČR records
 
-The smoke request above translates ALTO, which the pilot does not use. What the pilot uses is the English
-metadata file, `metadata-en` ([translator#46](https://github.com/ufal/atrium-translator/issues/46)), so it
-is accepted on its own, with real AMČR records:
+The smoke request above translates one metadata record. What the pilot uses is the English metadata file,
+`metadata-en` ([translator#46](https://github.com/ufal/atrium-translator/issues/46)), so it is accepted on its
+own, with real AMČR records:
 
 - the free-text fields of AMČR's own field list for the job, mounted as `data/fields.txt` (from release
   2.0.0-beta the translator has no default list, and its `amcr-fields.example.txt` is only a template), in
@@ -260,7 +261,7 @@ docker run --rm --user "$(id -u):0" -v "$PWD/data:/data" ghcr.io/ufal/atrium-tra
 Record in the second table below: the image and its digest; the number of records and how many validated
 (the run's last `XSD: N/M record(s) valid` line); the `_log.csv` `status` counts (`ok`, `rerun`, and in
 releases before 2.0.0-beta `untranslated`; from 2.0.0-beta a field left in Czech fails the run;
-`approx_alignment` is ALTO's, with `--fast-align` only from 2.0.2-beta); `lindat_degenerate_replies` from the paradata; and a reviewer's verdict on
+`approx_alignment` is ALTO's, which leaves the translator in 2.1.0-beta); `lindat_degenerate_replies` from the paradata; and a reviewer's verdict on
 a sample of the translations (say ten records), with any field that stayed in Czech. LINDAT's reliability
 over time is watched separately ([#78](https://github.com/ufal/atrium-project/issues/78)).
 

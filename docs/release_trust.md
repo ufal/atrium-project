@@ -1,7 +1,8 @@
 # Release trust — immutable releases, protected refs, pinned workflows
 
 > **Status:** Active document (added 2026-09-30, issues [#72](https://github.com/ufal/atrium-project/issues/72)
-> and [#40](https://github.com/ufal/atrium-project/issues/40); branch rules refined 2026-11-30).
+> and [#40](https://github.com/ufal/atrium-project/issues/40); branch rules refined 2026-11-30; research branches
+> added 2026-12-06).
 > **Scope:** the hub and the six tool repositories.
 
 AMČR builds its production images from ÚFAL release tags, after its own checks: contract tests,
@@ -188,6 +189,66 @@ release gate reads only the first item.
   translator's `main` (only the initial commit of 02-18), page-classification's `master` and `clip` (still listed in
   its workflows' `branches:`), digital-convert's `rollback-82` and `v2-beta-post`. `delete_branch_on_merge` (step 5)
   removes pull-request branches from then on.
+
+## Research branches
+
+Each tool repository has a `research` branch beside `test` and the default branch (motyc on atrium-keyword-extract#2,
+4 December). `test` carries the production tool; `research` is `test` plus the experimental tools, data and
+documentation that left it in the 2.1.0-beta research split. The tool's CONTRIBUTING says what its `research` holds.
+
+- **No ruleset, no CI, no tags, no images, no releases.** `scripts/release_trust.py` covers the default branch and
+  `test` only (`BRANCHES`), and no workflow runs on `research` ([CI policy](ci_policy.md)).
+- **Never merged into `test` or the default branch.** A result that becomes a durable decision is ported by its own
+  pull request, from a branch cut from `test`.
+- **Never merge or rebase `test` into `research`.** Either one replays the commit that split the tool, and that
+  commit deletes the experimental files (found on 2026-12-06). Fixes from `test` are taken file by file, as below.
+
+Every command below runs in a checkout with no uncommitted changes. Each block is chained with `&&`, so a step that
+fails stops the rest.
+
+**Creating `research`** before a split pull request merges, when the repository has none:
+
+```bash
+git fetch origin && git push origin origin/test:refs/heads/research
+```
+
+**The first sync after the split merges.** Take by name the files the split changed that `research` shares: the
+workflows whose only change is the hub pin, the re-vendored shared files, `CONTRIBUTING.md` and `agent_dev_logs`. A
+workflow with other edits gets the new pin only. The split's pull request lists the files:
+
+```bash
+git fetch origin && git switch -C research origin/research && git checkout origin/test -- <files> && git commit -am "research: sync from test $(git rev-parse --short origin/test)"
+```
+
+This must print nothing, because no file of `research` may be deleted:
+
+```bash
+git diff --name-only --diff-filter=D origin/research research
+```
+
+```bash
+git push origin research
+```
+
+**Later syncs.** The script below takes every file `test` added or changed since the last
+`research: sync from test <sha>` commit whose `research` copy still equals `test`'s at that commit. It lists the
+others, to merge by hand, and the files `test` removed, which `research` keeps:
+
+```bash
+git fetch origin && git switch -C research origin/research
+```
+
+```bash
+LAST=$(git log -1 --format=%s --grep='^research: sync from test ' | awk '{print $NF}')
+NEW=$(git rev-parse --short origin/test)
+git diff --no-renames --name-only -z --diff-filter=AM "$LAST" "$NEW" | while IFS= read -r -d '' f; do
+  if git diff --quiet "$LAST" HEAD -- "$f"; then git checkout "$NEW" -- "$f"; else echo "merge by hand: $f"; fi
+done
+git diff --no-renames --name-only --diff-filter=D "$LAST" "$NEW" | sed 's/^/removed on test, kept here: /'
+```
+
+Merge the listed files by hand, then commit with `git commit -am "research: sync from test $NEW"`, run the check
+above, and push.
 
 ## Order
 

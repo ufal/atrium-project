@@ -13,7 +13,7 @@ is the sandbox for external users; the production chain stays Temporal-based.
 ```text
 galaxy/
 ├── tools/atrium_page_classification/        page images or a PDF → page categories (CPU)
-├── tools/atrium_translator/                 XML records (+ ALTO pages, research) → translated XML (CPU, LINDAT)
+├── tools/atrium_translator/                 XML records → translated XML (CPU, LINDAT)
 ├── tools/atrium_ocr_postprocess/            OCR output → line table, page texts (CPU); line quality (GPU)
 ├── tools/atrium_nlp_enrich/                 line table (+ ALTO) → CoNLL-U, entities, TEITOK (CPU, LINDAT)
 ├── tools/atrium_keyword_extract/            CoNLL-U, TEITOK, records, text → keywords (CPU)
@@ -30,15 +30,15 @@ absolute path, so it runs under Docker (`docker run IMAGE /bin/sh tool_script.sh
 that script as given) and where the destination replaces the image's command (Kubernetes). No job writes into the
 image: every path is in the job directory, so any user id works.
 
-| Tool id                      | Image                                                    | Inputs → outputs                                                                                                             | Network                         | Compute |
-|------------------------------|----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|---------------------------------|---------|
-| `atrium_page_classification` | `ghcr.io/ufal/atrium-page-classification:2.0.1-beta`     | page images or a PDF → Top-N table, votes, paradata, record(s), pages to route                                               | Hugging Face Hub, unless staged | CPU     |
-| `atrium_translator`          | `ghcr.io/ufal/atrium-translator:2.0.1-beta`              | an XML record + its XPath list (or an ALTO page, research) → translated XML, log, paradata; the record only when one is sent | LINDAT translation and UDPipe   | CPU     |
-| `atrium_ocr_postprocess`     | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`         | ALTO, OCR JSON or a text-bearing file → line table, page texts, ALTO pages, stats, record                                    | none                            | CPU     |
-| `atrium_ocr_line_quality`    | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`         | the same → lines with Clear/Noisy/Trash/Non-text/Empty, categories per page                                                  | Hugging Face Hub, unless staged | **GPU** |
-| `atrium_nlp_enrich`          | `ghcr.io/ufal/atrium-nlp-enrich:2.0.1-beta`              | a line table (+ ALTO) → CoNLL-U, tokens, entities, TEITOK, record                                                            | LINDAT UDPipe and NameTag       | CPU     |
-| `atrium_keyword_extract`     | `ghcr.io/ufal/atrium-keyword-extract:2.0.1-beta`         | many documents per job → keyword table, per document and page, records                                                       | KeyBERT only, unless staged     | CPU     |
-| `atrium_digital_convert`     | `ghcr.io/ufal/atrium-digital-convert-digital:2.0.1-beta` | a PDF, DOCX or XLSX → docproc (a route for every page), Markdown                                                             | none                            | CPU     |
+| Tool id                      | Image                                                    | Inputs → outputs                                                                                 | Network                         | Compute |
+|------------------------------|----------------------------------------------------------|--------------------------------------------------------------------------------------------------|---------------------------------|---------|
+| `atrium_page_classification` | `ghcr.io/ufal/atrium-page-classification:2.0.1-beta`     | page images or a PDF → Top-N table, votes, paradata, record(s), pages to route                   | Hugging Face Hub, unless staged | CPU     |
+| `atrium_translator`          | `ghcr.io/ufal/atrium-translator:2.0.1-beta`              | an XML record + its XPath list → translated XML, log, paradata; the record only when one is sent | LINDAT translation and UDPipe   | CPU     |
+| `atrium_ocr_postprocess`     | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`         | ALTO, OCR JSON or a text-bearing file → line table, page texts, ALTO pages, stats, record        | none                            | CPU     |
+| `atrium_ocr_line_quality`    | `ghcr.io/ufal/atrium-ocr-postprocess:2.0.1-beta`         | the same → lines with Clear/Noisy/Trash/Non-text/Empty, categories per page                      | Hugging Face Hub, unless staged | **GPU** |
+| `atrium_nlp_enrich`          | `ghcr.io/ufal/atrium-nlp-enrich:2.0.1-beta`              | a line table (+ ALTO) → CoNLL-U, tokens, entities, TEITOK, record                                | LINDAT UDPipe and NameTag       | CPU     |
+| `atrium_keyword_extract`     | `ghcr.io/ufal/atrium-keyword-extract:2.0.1-beta`         | many documents per job → keyword table, per document and page, records                           | KeyBERT only, unless staged     | CPU     |
+| `atrium_digital_convert`     | `ghcr.io/ufal/atrium-digital-convert-digital:2.0.1-beta` | a PDF, DOCX or XLSX → docproc (a route for every page), Markdown                                 | none                            | CPU     |
 
 | Data manager                      | Image                                                | Stages                                                                                                                | Table                |
 |-----------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|----------------------|

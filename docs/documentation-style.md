@@ -64,7 +64,9 @@ site. A tool's documentation links to them and does not restate them.
 10. **Parked features stay out of the user path.** A feature parked during the AMČR pilot is not
     introduced in a README, a usage page or a how-it-works page. Its reference section stays, and opens
     with the [parked notice](#standard-sentences); an endpoint that still exists stays in the runbook's
-    endpoint table, marked parked.
+    endpoint table, marked parked. Experimental tools, research outputs and their documentation live on the
+    tool's `research` branch ([release trust](release_trust.md#research-branches)): the pages on `test`
+    describe only what `test` ships, and point to `research` in one sentence where a reader would look.
 
 ### Plain language
 

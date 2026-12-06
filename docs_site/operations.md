@@ -77,8 +77,8 @@ docker run --rm --user "$(id -u):0" -v "$PWD/data:/data" ghcr.io/ufal/atrium-tra
 ```
 
 Arguments after the image name replace the defaults listed below — any `run.py` or
-`main.py` flag works. The translator's defaults translate ALTO pages, a research use; a metadata run
-names its field list, as above. Add `-v hf-cache:/cache/huggingface` to keep downloaded models between
+`main.py` flag works. Up to 2.0.2-beta the translator's defaults translate ALTO pages, a research use; from
+2.1.0-beta it translates metadata records only. A metadata run names its field list, as above. Add `-v hf-cache:/cache/huggingface` to keep downloaded models between
 runs.
 
 ### What is inside each image

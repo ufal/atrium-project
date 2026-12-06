@@ -169,6 +169,8 @@ each page with a surface at its `<surface>` (`pages[].teitok_surface`). The reco
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the scanned end-to-end lane) and
   [W11](../pipelines.md#w11--format-adaptation-ocr-postprocess-and-nlp-enrich) (format adaptation into TEITOK).
 
+**The `research` branch.** From 2.1.0-beta (on `test`), the kit for annotating archaeological named entities for a domain NER model (`annotation/`: the Label Studio and Doccano set-up, the label scheme and guidelines, the converters) is on the tool's [`research` branch](https://github.com/ufal/atrium-nlp-enrich/tree/research), not in its releases.
+
 ## On other platforms
 
 **SSH Open Marketplace.** Tool record [`EMhu3X`](https://marketplace.sshopencloud.eu/tool-or-service/EMhu3X).

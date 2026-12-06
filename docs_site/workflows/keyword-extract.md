@@ -155,6 +155,8 @@ replaces each block whole. The record carries no run data.
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the scanned end-to-end lane: the statistical kind,
   and the controlled kind when the lane has a model service's key).
 
+**The `research` branch.** From 2.1.0-beta (on `test`), the GPU run on local weights (`llm_run.py`) with its sample runs, the vocabulary review tools and sheets, the comparison of vocabularies of #2, the prompt's alternative guardrail wordings and layouts, and the decision models are on the tool's [`research` branch](https://github.com/ufal/atrium-keyword-extract/tree/research), not in its releases. The prompt sent is unchanged: the guardrail's `preference` wording and the facet-and-sub-group layout are fixed.
+
 ## On other platforms
 
 **SSH Open Marketplace.** Tool record [`j9fqxo`](https://marketplace.sshopencloud.eu/tool-or-service/j9fqxo),
