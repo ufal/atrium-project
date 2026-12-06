@@ -25,7 +25,7 @@ needed on the destination.
 - **The `CATEGORY` column.** At one category per page the table has `FILE,PAGE,CLASS-1,SCORE-1,CATEGORY`;
   `CATEGORY` repeats `CLASS-1`, and the test checks that header (Mark A. Greenwood's fix of 2026-11-03).
 - **Pages to route** lists the identifiers whose `CLASS-1` is one of the chosen categories (default `TEXT_P`,
-  `TEXT_T`, `TEXT`). The workflow `ATRIUM_classify_ocr_translate.ga` uses it to send only text pages to OCR.
+  `TEXT_T`, `TEXT`). The workflow `ATRIUM_classify_ocr.ga` uses it to send only text pages to OCR.
 
 ## Model weights
 

@@ -40,10 +40,11 @@ run is the release; on a branch, it is the dry run. Once the release run is gree
 
 ## Branches & Environments
 
-| Branch   | Environment          | Rule                                                                                      |
-|----------|----------------------|-------------------------------------------------------------------------------------------|
-| `test`   | Staging              | Base for all development. Always branch from `test`; changes arrive by pull request only. |
-| `master` | Stable / Integration | Merged exclusively by a human reviewer. Do not open PRs directly into `master`.           |
+| Branch     | Environment          | Rule                                                                                               |
+|------------|----------------------|----------------------------------------------------------------------------------------------------|
+| `test`     | Staging              | Base for all development. Always branch from `test`; changes arrive by pull request only.          |
+| `master`   | Stable / Integration | Merged exclusively by a human reviewer. Do not open PRs directly into `master`.                    |
+| `research` | Experiments          | Experimental tools, data and docs; never merged into `test` or the default branch, never released. |
 
 **Working agreement.** One pull request per issue, with a description, reviewed, and squash-merged. Nobody
 pushes directly to `test` or `master`. Releases are deliberate: work is batched until it changes something
@@ -51,10 +52,21 @@ for users, and each release has curated notes. CI runs on pull requests and rele
 ([`ci_policy.md`](https://github.com/ufal/atrium-project/blob/main/docs/ci_policy.md)).
 
 ```text
-test    ←  feature-<name>
-test    ←  bugfix-<name>
-master  ←  (humans only, after test stabilises)
+test     ←  feature-<name>
+test     ←  bugfix-<name>
+master   ←  (humans only, after test stabilises)
+research ←  experiments; fixes from test are taken file by file, never merged
 ```
+
+### The `research` branch
+
+`research` holds this tool's experimental work: <the experimental tools, data and docs, named>. It is `test` plus
+those parts, with no CI, no images and no releases. Work there directly or by pull requests into `research`.
+Production fixes are taken from `test` file by file; never merge or rebase `test` into `research`: that replays the
+commit that split the tool and deletes the experimental files. Nothing on `research` is merged into `test` or the
+default branch: a result that becomes a durable decision is ported by its own pull request from a branch cut from
+`test`. The documentation on `test` describes only what `test` ships. The rules, and the commands for taking fixes
+from `test`, are the hub's [research branches](https://github.com/ufal/atrium-project/blob/main/docs/release_trust.md#research-branches).
 
 ### Branch Naming
 

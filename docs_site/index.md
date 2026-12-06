@@ -87,7 +87,7 @@ Or by question:
 
     Translates the free-text fields of AMČR metadata records **in place**, apart from the document
     pipeline: a job run when a record is archived. Every tag and namespace stays; only the text
-    changes. ALTO pages can be translated too, for research.
+    changes. ALTO pages can be translated too, for research, on its `research` branch from 2.1.0-beta.
 
     [Workflow](workflows/translator.md) · [Documentation](https://github.com/ufal/atrium-translator/blob/test/README.md#documentation) · [Landing page](https://ufal.github.io/atrium-translator/) · [Source](https://github.com/ufal/atrium-translator)
 

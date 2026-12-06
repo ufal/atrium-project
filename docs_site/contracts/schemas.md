@@ -90,7 +90,8 @@ It is vendored into every tool and byte-checked by `para-drift`. See
 
 ## Decision-model formats
 
-Parked during the AMČR pilot: not part of the pipeline or the service.
+Parked during the AMČR pilot: not part of the pipeline or the service. From 2.1.0-beta the decision-model tools and
+their formats are on each tool's `research` branch.
 
 A decision model is a language model that chooses among fixed answers instead of writing text. It returns a
 probability for every answer it was offered. Four tools keep offline command lines that ask one about pages,
@@ -99,12 +100,12 @@ is asked, `answers.schema.json` for what comes back, and examples. Both are JSON
 tests check its question sets and examples against them. The four follow one layout by convention; no hub file
 defines it.
 
-| Tool                | Question sets                                                              | Answers are keyed by                                                                                  | Reference                                                                                                                                                   |
-|---------------------|----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| page-classification | `page_category.v1`, `page_processors.v1`, `page_condition.v1`              | an image by its dataset, file name and SHA-512, or a document's page by `page_index`                  | [`decide_pages.py`](https://github.com/ufal/atrium-page-classification/blob/test/docs/reference/cli.md#decision-models-on-page-images-decide_pagespy)       |
-| digital-convert     | `document_type.v4`, with a `page`, a `figure` and a `document` view        | the document, its pages by `page_index` and its figures by docproc block id                           | [`tools/decide_documents.py`](https://github.com/ufal/atrium-digital-convert/blob/test/docs/reference/parked.md#document-types-for-decision-models-offline) |
-| ocr-postprocess     | `line_quality.v2`, `line_category.v1`                                      | the document, and its lines by `page` and `line`                                                      | [`tools/decide_lines.py`](https://github.com/ufal/atrium-ocr-postprocess/blob/test/docs/usage.md#ask-a-decision-model-about-lines-toolsdecide_linespy)      |
-| keyword-extract     | `vocabulary_descent.v1`, written by `dm_run.py --dump-tree`, not committed | the document, and its lines by `page` and `line`; the line mode that will write them is still to come | [`dm_run.py`](https://github.com/ufal/atrium-keyword-extract/blob/test/docs/reference/parked.md#decision-models-offline)                                    |
+| Tool                | Question sets                                                              | Answers are keyed by                                                                                  | Reference                                                                                                                                                       |
+|---------------------|----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| page-classification | `page_category.v1`, `page_processors.v1`, `page_condition.v1`              | an image by its dataset, file name and SHA-512, or a document's page by `page_index`                  | [`decide_pages.py`](https://github.com/ufal/atrium-page-classification/blob/research/docs/reference/cli.md#decision-models-on-page-images-decide_pagespy)       |
+| digital-convert     | `document_type.v4`, with a `page`, a `figure` and a `document` view        | the document, its pages by `page_index` and its figures by docproc block id                           | [`tools/decide_documents.py`](https://github.com/ufal/atrium-digital-convert/blob/research/docs/reference/parked.md#document-types-for-decision-models-offline) |
+| ocr-postprocess     | `line_quality.v2`, `line_category.v1`                                      | the document, and its lines by `page` and `line`                                                      | [`tools/decide_lines.py`](https://github.com/ufal/atrium-ocr-postprocess/blob/research/docs/usage.md#ask-a-decision-model-about-lines-toolsdecide_linespy)      |
+| keyword-extract     | `vocabulary_descent.v1`, written by `dm_run.py --dump-tree`, not committed | the document, and its lines by `page` and `line`; the line mode that will write them is still to come | [`dm_run.py`](https://github.com/ufal/atrium-keyword-extract/blob/research/docs/reference/parked.md#decision-models-offline)                                    |
 
 What the layout fixes:
 
@@ -161,4 +162,4 @@ This table records **provenance**: what this page was written from, not a build 
 | `atrium-project/docs/templates/shared/atrium_document.py`, `atrium_paradata.py`, `atrium_vocab.py`, `atrium_rocrate.py` | version constants, the load and migrate behaviour, `concept_uri` |
 | `atrium-digital-convert/schemas/docproc/`, `atrium-nlp-enrich/schemas/teitok/` (`test`)                                 | the docproc and TEITOK schemas                                   |
 | ARÚP's output contract of 12 November 2026, section 4                                                                   | the home of the docproc schema                                   |
-| the `decisions/` folders of page-classification, digital-convert, ocr-postprocess and keyword-extract (`test`)          | the decision-model formats, their question sets and keys         |
+| the `decisions/` folders of page-classification, digital-convert, ocr-postprocess and keyword-extract (`research`)      | the decision-model formats, their question sets and keys         |

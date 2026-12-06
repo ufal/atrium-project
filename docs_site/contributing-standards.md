@@ -25,13 +25,18 @@ releases — read once, and then each repository's own conventions.
 
 ### Branches
 
-| Branch  | Environment          | Rule                                                                                         |
-|---------|----------------------|----------------------------------------------------------------------------------------------|
-| `test`  | Staging              | The base for all development. Always branch from `test`; changes arrive by pull request only |
-| default | Stable / integration | Merged only by a human reviewer. No pull requests directly into it                           |
+| Branch     | Environment          | Rule                                                                                                       |
+|------------|----------------------|------------------------------------------------------------------------------------------------------------|
+| `test`     | Staging              | The base for all development. Always branch from `test`; changes arrive by pull request only               |
+| default    | Stable / integration | Merged only by a human reviewer. No pull requests directly into it                                         |
+| `research` | Experiments          | A tool's experimental tools, data and docs; never merged into `test` or the default branch, never released |
 
 The stable branch is the repository's default branch — `master` in the translator, `vit` in
 page-classification, whose branch names follow its model families.
+
+Each tool keeps its experiments on `research`: `test` plus the experimental parts, with no CI, no images and no
+releases. Fixes from `test` are taken file by file; `test` is never merged or rebased into `research`, which would
+delete the experimental files. The commands are in the hub's [research branches](https://github.com/ufal/atrium-project/blob/main/docs/release_trust.md#research-branches).
 
 ### The working agreement
 
@@ -155,7 +160,7 @@ Every pull request against `test` runs the repository's caller workflows — the
 and a container smoke test (`docker.yml`), the service contract (`api-contract.yml`), byte
 parity of the shared files (`para-drift.yml`), `pre-commit`, workflow lint, CodeQL and the
 version check. [Architecture → The CI federation](ecosystem/architecture.md#the-ci-federation)
-lists them. A pull request is ready for review when all of them are green. What each check proves,
+lists them. A pull request is ready for review when all of them are green. Nothing runs on a `research` branch. What each check proves,
 which are blocking, and how a skip must be reported are in the hub's
 [`ci_policy.md`](https://github.com/ufal/atrium-project/blob/main/docs/ci_policy.md); a pull
 request that adds or changes a check answers its six questions.

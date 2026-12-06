@@ -27,12 +27,12 @@ workflows:
     authors:
       - name: Kateryna Lutsai
         orcid: 0009-0002-4773-2797
-  - name: ATRIUM_classify_ocr_translate
+  - name: ATRIUM_classify_ocr
     subclass: Galaxy
     publish: true
-    primaryDescriptorPath: /ATRIUM_classify_ocr_translate.ga
+    primaryDescriptorPath: /ATRIUM_classify_ocr.ga
     testParameterFiles:
-      - /ATRIUM_classify_ocr_translate-tests.yml
+      - /ATRIUM_classify_ocr-tests.yml
     authors:
       - name: Kateryna Lutsai
         orcid: 0009-0002-4773-2797

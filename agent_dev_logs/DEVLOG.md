@@ -4480,3 +4480,30 @@ candidates are six `.3` releases carrying #6's step 1.
   re-vendor at their next pull request (pinned by SHA, nothing breaks). Whether AMČR stores the further terms is
   ARÚP's decision, for #84.
 * **Not pushed.**
+
+## 2026-12-06 — the research split: research branches, the Galaxy translator, the pages that named moved parts
+
+* **Asked (the user, 12-04):** every tool's `test` carries the production tool only; experiments, research tools,
+  data and docs go to a `research` branch (motyc on atrium-keyword-extract#2, `7411504181`). Four tools are split
+  (nlp-enrich, page-classification, translator, digital-convert merged; ocr-postprocess and keyword-extract
+  prepared); this is the hub's part.
+* **The branch model:** `docs/release_trust.md` § Research branches: no ruleset, CI, tags, images or releases
+  (`release_trust.py` `BRANCHES` stays the default and `test`); never merged into `test`; never merge or rebase
+  `test` into `research`, because either replays the split commit and deletes the experimental files (found 12-06);
+  creating `research`, the first sync by file name with its `--diff-filter=D` check, and the later-sync script.
+  Also `docs/templates/CONTRIBUTING.md` (the `research` row, diagram and section), the site's contributing
+  standards, `docs/ci_policy.md` (nothing runs on `research`), `docs/documentation-style.md` rule 10 and
+  `docs/shared_components.md` (`decision_client.py` on the research branches).
+* **Galaxy:** `atrium_translator` `2.0.1-beta+galaxy1` translates metadata records only (the image is unchanged;
+  the `mode` choice and `test-data/sample.alto.xml` go). Its flag check had failed against the translator's split
+  `test` (`--alto`, `--fast-align`). `ATRIUM_classify_ocr_translate` becomes `ATRIUM_classify_ocr` without its
+  translation step; every workflow moves to release 0.6.0 (CHANGELOG, `.dockstore.yml`, the READMEs).
+* **Pages:** the six workflow pages say what is on each tool's `research` branch from 2.1.0-beta; the translator's
+  Galaxy sheet follows `+galaxy1`. Pipelines W7–W9 and W12, status, schemas (decision-model links to `research`),
+  licences, glossary, index, operations, external tools, the repository map; `docker_gha.md`,
+  `k8s_deployment.md`, the acceptance runbook (the translator's smoke request is a metadata record), the
+  decision-model note.
+* **Tests:** `test_pin_hub_reusables.py` counts keyword-extract's `llm-image.yml` caller only where a checkout still
+  has it. The suite passes with the tools at their split heads; `test_galaxy_wrappers.py` also against the
+  `v2.0.1-beta` heads the wrappers pin, and the caller test against keyword-extract's pre-split `test`.
+* **Not pushed.**

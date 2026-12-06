@@ -191,6 +191,8 @@ or threshold, and nothing in the pipeline routes on it. The record carries no ru
   [W9](../pipelines.md#w9--parameter-optimisation-and-rule-coverage-ocr-postprocess) (the rule sweep) and
   [W11](../pipelines.md#w11--format-adaptation-ocr-postprocess-and-nlp-enrich) (format adaptation).
 
+**The `research` branch.** From 2.1.0-beta (on `test`), the GLM-4v extraction method, the quality model (#4), the parameter optimisation, the dataset and annotation tools with the gold sets, the decision-model line tool and the scorer's issue #30 switches (all of them off) are on the tool's [`research` branch](https://github.com/ufal/atrium-ocr-postprocess/tree/research), not in its releases. The categories are unchanged; the per-line table loses its always-blank `perplex_blend` column.
+
 ## On other platforms
 
 **SSH Open Marketplace.** Tool record [`YParYU`](https://marketplace.sshopencloud.eu/tool-or-service/YParYU).

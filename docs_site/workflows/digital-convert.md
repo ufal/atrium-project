@@ -147,6 +147,8 @@ records name the converter `digital-convert`, the program id its paradata still 
   [W6](../pipelines.md#w6--e2e-smoke-the-integration-contract) (the end-to-end test: the hub's `e2e-digital-smoke`
   lane runs it).
 
+**The `research` branch.** From 2.1.0-beta (on `test`), the born-digital stage converts with the light engine only. The Docling engine, the direct Markdown converters with their Tesseract fallback, the document-type and decision-model tools, the benchmark tools and the Phase 0 probes are on the tool's [`research` branch](https://github.com/ufal/atrium-digital-convert/tree/research), not in its releases. `POST /describe` and `--describe` are deprecated, to be removed at the next major version.
+
 ## On other platforms
 
 **SSH Open Marketplace.** Tool record [`jGxgQI`](https://marketplace.sshopencloud.eu/tool-or-service/jGxgQI), "Born-digital document converter: PDF and
