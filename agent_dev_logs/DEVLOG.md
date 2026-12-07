@@ -4605,3 +4605,20 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Left:** the six tools' own `CONTRIBUTING.md` still say that nobody pushes directly to `test`.
 * **Logs:** 40.plan.md, "Where it stands — 2026-12-07".
 * **Not pushed.**
+
+## 2026-12-07 — #84 and digital-convert#5 posted; the #40 comment refined
+
+* **Posted (the user, 12-07):** the questions for Dana on digital-convert#5 (19:36) and the list for motyc on #84
+  (19:44), with the user's edits: the #6 question left out of the list; on its item 3 (Q25) the user assumes (c),
+  waiting for Ronald's fix.
+* **Decided (the user, 12-07):** #40's bypass stays on the Maintain and Admin roles; question 2 of 11-06 is closed
+  in the comment.
+* **Checked:** `release_trust.py checks` on all seven: every required check ran and passed on the last merged pull
+  request. Dependabot alerts are off in nlp-enrich and translator; secret scanning cannot be read from here.
+* **Pushed (the user, 12-07):** the #40 change with the logs, directly to `test` (hub `6688498`, 20:33;
+  digital-convert `01b4651`, 20:31).
+* **Refined (not posted):** the #40 comment for @stranak: three asks, four commands; ready to post, as the change
+  is on `test`.
+* **Logs:** "Where it stands — 2026-12-07" in 40; the Status line, Q25 and "Status — 12-07" in 84;
+  digital-convert's log for #5.
+* **Not pushed.**
