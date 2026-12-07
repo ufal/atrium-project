@@ -15,10 +15,11 @@ can be read back as evidence:
     tag-rules     two tag rulesets: release tags can never be moved or deleted, by anyone (tool
                   repos `v*`; hub `doc-schema-v*`); and only maintainers create, move or delete
                   them (tool repos `v*`; hub `v1` and `doc-schema-v*`)
-    branch-rules  four branch rulesets: nobody deletes or force-pushes the default branch or `test`;
-                  the required checks pass on both, for everyone; a change to `test` is a reviewed,
-                  squash-merged pull request; a change to the default branch is the release pull
-                  request (`scripts/release_pr.py`), squash-merged too
+    branch-rules  five branch rulesets: nobody deletes or force-pushes the default branch or `test`;
+                  the required checks pass on the default branch, for everyone, and on `test`, for
+                  everyone but the maintainers; a change to `test` is a reviewed, squash-merged pull
+                  request or a maintainer's direct push; a change to the default branch is the
+                  release pull request (`scripts/release_pr.py`), squash-merged too
     settings      the merge buttons that match the rulesets: squash on, merge commits and rebase off,
                   the pull request's title and description as the commit message, merged branches deleted
     about         the repository's description, homepage and topics (the "About" box)
@@ -30,17 +31,19 @@ Re-running is safe: a ruleset is found by its name and updated in place.
 
 "Maintainers" are the repository roles Maintain and Admin. A ruleset's bypass list can name roles,
 teams, apps or deploy keys, but no single user, and the maintainer who pushes and tags the releases
-holds Maintain, not Admin, in four of the seven repositories. On the two pull-request rulesets they
-bypass in `pull_request` mode only (decided 2026-11-30): a maintainer may merge their own pull
-request without a second approval, GitHub logs that as a bypass, and nobody, admins included, can
-push to the default branch or `test` directly. The history and required-checks rulesets have no
-bypass at all: an admin who has to break one disables the ruleset first, which the organisation's
-audit log records. Tag rulesets cannot use the `pull_request` mode, so the maintainers' tag bypass
-stays `always`. The hub's `v1` moves with every hub change, so it is in the maintainers-only ruleset,
-not the fixed one; the tool repositories call the reusables by commit (`pin_hub_reusables.py`), so a
-move does not reach them. An immutable release cannot be changed by anyone; softprops/action-gh-release
-v3 in the six `release.yml` already attaches the assets while the release is a draft, which is what an
-immutable release requires (`tools/ci/workflow_lint.py` keeps it that way).
+holds Maintain, not Admin, in four of the seven repositories. On `test` they bypass `always` (decided
+2026-12-07): a maintainer pushes to it directly, or merges a pull request without the approval or the
+checks, and GitHub logs each as a bypass. On the default branch they bypass the release pull request's
+approval in `pull_request` mode only (decided 2026-11-30) and its required checks not at all: nobody,
+admins included, pushes to a default branch directly or merges into it on red checks. The history
+ruleset has no bypass either: an admin who has to break a rule without a bypass disables its ruleset
+first, which the organisation's audit log records. Tag rulesets cannot use the `pull_request` mode, so
+the maintainers' tag bypass stays `always`. The hub's `v1` moves with every hub change, so it is in the
+maintainers-only ruleset, not the fixed one; the tool repositories call the reusables by commit
+(`pin_hub_reusables.py`), so a move does not reach them. An immutable release cannot be changed by
+anyone; softprops/action-gh-release v3 in the six `release.yml` already attaches the assets while the
+release is a draft, which is what an immutable release requires (`tools/ci/workflow_lint.py` keeps it
+that way).
 
 The order, what to verify, and how to roll back are in docs/release_trust.md.
 
@@ -89,9 +92,11 @@ def maintainers(mode: str) -> List[Dict[str, Any]]:
 
 
 #: Tags: a maintainer may create, move or delete them (tag rulesets have no `pull_request` mode).
+#: `test`: a maintainer may push directly, or merge a pull request without the approval or the
+#: checks, each logged as a bypass (decided 2026-12-07, atrium-project#40).
 MAINTAINER_BYPASS = maintainers("always")
-#: Branches: a maintainer may merge their own pull request without the approval, logged as a bypass,
-#: but cannot push directly (decided 2026-11-30, atrium-project#40).
+#: The default branch: a maintainer may merge the release pull request without the approval, logged
+#: as a bypass, but cannot push directly (decided 2026-11-30, atrium-project#40).
 MAINTAINER_PR_BYPASS = maintainers("pull_request")
 #: The bypass list of a rule nobody may break, as in the tag rulesets created by hand in 2026-10.
 NO_BYPASS: List[Dict[str, Any]] = []
@@ -114,7 +119,11 @@ TAG_RULESET = "ATRIUM release tags (atrium-project#72)"
 TAG_RULESET_ALIASES = ("Protect v* Tags",)
 TAGGER_RULESET = "ATRIUM tags only maintainers push (atrium-project#40)"
 HISTORY_RULESET = "ATRIUM branch history (atrium-project#40)"
-CHECKS_RULESET = "ATRIUM required checks (atrium-project#40)"
+RELEASE_CHECKS_RULESET = "ATRIUM required checks on the default branch (atrium-project#40)"
+# The one checks ruleset of both branches before 2026-12-07 (never applied): updated in place, as the
+# default branch's, should a repository carry it.
+RELEASE_CHECKS_RULESET_ALIASES = ("ATRIUM required checks (atrium-project#40)",)
+ISSUE_CHECKS_RULESET = "ATRIUM required checks on test (atrium-project#40)"
 TEST_PR_RULESET = "ATRIUM changes to test by pull request (atrium-project#40)"
 # The single pull-request ruleset of the 2026-11-06 proposal (never applied): updated in place, as the
 # ruleset of `test`, should a repository carry it.
@@ -335,25 +344,37 @@ def history_ruleset() -> Dict[str, Any]:
     return ruleset(HISTORY_RULESET, "branch", BRANCHES, [{"type": "deletion"}, {"type": "non_fast_forward"}], NO_BYPASS)
 
 
-def checks_ruleset(checks: Sequence[str]) -> Dict[str, Any]:
-    """The required checks pass before anything reaches the default branch or `test`, for everyone.
+def required_checks_rule(checks: Sequence[str]) -> Dict[str, Any]:
+    """The rule that `checks` pass, each reported by GitHub Actions."""
+    return {
+        "type": "required_status_checks",
+        "parameters": {
+            "strict_required_status_checks_policy": False,
+            "do_not_enforce_on_create": False,
+            "required_status_checks": [
+                {"context": context, "integration_id": GITHUB_ACTIONS_APP_ID} for context in checks
+            ],
+        },
+    }
 
-    Kept apart from the pull-request rulesets, whose `pull_request` bypass would otherwise let a
-    maintainer merge on red checks too. Each check must come from GitHub Actions.
+
+def release_checks_ruleset(checks: Sequence[str]) -> Dict[str, Any]:
+    """The required checks pass before anything reaches the default branch, for everyone.
+
+    Kept apart from the release pull-request ruleset, whose `pull_request` bypass would otherwise
+    let a maintainer merge on red checks too.
     """
-    rules = [
-        {
-            "type": "required_status_checks",
-            "parameters": {
-                "strict_required_status_checks_policy": False,
-                "do_not_enforce_on_create": False,
-                "required_status_checks": [
-                    {"context": context, "integration_id": GITHUB_ACTIONS_APP_ID} for context in checks
-                ],
-            },
-        }
-    ]
-    return ruleset(CHECKS_RULESET, "branch", BRANCHES, rules, NO_BYPASS)
+    return ruleset(RELEASE_CHECKS_RULESET, "branch", [DEFAULT_BRANCH], [required_checks_rule(checks)], NO_BYPASS)
+
+
+def issue_checks_ruleset(checks: Sequence[str]) -> Dict[str, Any]:
+    """The same checks before anything reaches `test`; the maintainers may bypass them.
+
+    The workflows run on pull requests (atrium-project#40, CI triggers), so a maintainer's direct
+    push to `test` has no check to wait for and would be refused without the bypass (decided
+    2026-12-07). Everyone else's pull request into `test` still needs them green.
+    """
+    return ruleset(ISSUE_CHECKS_RULESET, "branch", [TEST_BRANCH], [required_checks_rule(checks)], MAINTAINER_BYPASS)
 
 
 def pull_request_rule(merge_methods: List[str]) -> Dict[str, Any]:
@@ -372,10 +393,8 @@ def pull_request_rule(merge_methods: List[str]) -> Dict[str, Any]:
 
 
 def issue_pr_ruleset() -> Dict[str, Any]:
-    """`test` changes by an issue's pull request, squash-merged; maintainers may bypass the approval."""
-    return ruleset(
-        TEST_PR_RULESET, "branch", [TEST_BRANCH], [pull_request_rule(TEST_MERGE_METHODS)], MAINTAINER_PR_BYPASS
-    )
+    """`test` changes by an issue's pull request, squash-merged, or by a maintainer's direct push."""
+    return ruleset(TEST_PR_RULESET, "branch", [TEST_BRANCH], [pull_request_rule(TEST_MERGE_METHODS)], MAINTAINER_BYPASS)
 
 
 def release_pr_ruleset() -> Dict[str, Any]:
@@ -430,8 +449,8 @@ def describe_bypass(detail: Dict[str, Any]) -> str:
 
     GitHub returns `bypass_actors` only to someone who may edit the ruleset (an admin), so a
     maintainer reads "not shown" but still learns from `current_user_can_bypass` whether the
-    bypass reaches them: `pull_request` on the two pull-request rulesets and `always` on the
-    maintainers' tag ruleset is what a maintainer must read.
+    bypass reaches them: `always` on `test`'s two rulesets and on the maintainers' tag ruleset,
+    and `pull_request` on the release pull-request ruleset, is what a maintainer must read.
     """
     actors = detail.get("bypass_actors")
     if actors is None:
@@ -594,7 +613,8 @@ def main(argv: Optional[List[str]] = None, gh: Gh = run_gh, out=sys.stdout) -> i
                 required = override if override is not None else list(REQUIRED_CHECKS[repo])
                 upsert_ruleset(client, repo, history_ruleset())
                 if required:
-                    upsert_ruleset(client, repo, checks_ruleset(required))
+                    upsert_ruleset(client, repo, release_checks_ruleset(required), RELEASE_CHECKS_RULESET_ALIASES)
+                    upsert_ruleset(client, repo, issue_checks_ruleset(required))
                 upsert_ruleset(client, repo, issue_pr_ruleset(), TEST_PR_RULESET_ALIASES)
                 upsert_ruleset(client, repo, release_pr_ruleset())
         elif args.command == "settings":

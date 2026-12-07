@@ -57,8 +57,9 @@ A new check, or a changed one, states in its workflow header or in the map below
   or a `needs:` of a publishing job; advisory and optional checks say so in their job name or summary. The
   required checks of each repository are `REQUIRED_CHECKS` in `scripts/release_trust.py`, set by an admin
   with `branch-rules` (#40, [`release_trust.md`](release_trust.md) step 5) together with the rest of the
-  working agreement: one reviewed, squash-merged pull request per issue into `test`, the default branch
-  only by the release pull request (`scripts/release_pr.py`, squash-merged too), and no direct push to either. Until an admin has run
+  working agreement: one reviewed, squash-merged pull request per issue into `test` (a maintainer may also push to
+  it directly, which runs no workflow), the default branch only by the release pull request
+  (`scripts/release_pr.py`, squash-merged too), and no direct push to it. Until an admin has run
   it in a repository (`release_trust.py status` shows it), the agreement holds there by convention only,
   and only the `needs:` of a publishing job blocks anything.
 
