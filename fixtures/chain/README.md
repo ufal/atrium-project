@@ -1,7 +1,8 @@
 # A chain sample — `CTX000000003` through four tools
 
-One document through the AMČR pilot's route, run with the four tools' `v2.0.0-beta` code: the record built from
-docproc and each tool's step on it, with the paradata 3.0 of every step. It is what the
+One document through the AMČR pilot's route, run with each tool's code at the version and commit its paradata name
+(`tool_version`, `runner_ref`): the record built from docproc and each tool's step on it, with the paradata 3.0 of
+every step. It is what the
 [E2E pipeline lane](../../.github/workflows/e2e-pipeline-smoke.yml) checks on every run, kept as files: the lane
 uploads its own only when it fails.
 
