@@ -4605,3 +4605,22 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Left:** the six tools' own `CONTRIBUTING.md` still say that nobody pushes directly to `test`.
 * **Logs:** 40.plan.md, "Where it stands — 2026-12-07".
 * **Not pushed.**
+
+## 2026-12-07 — #84, digital-convert#5 and #40 posted; the day's merges
+
+* **Posted (the user, 12-07, UTC):** the questions for Dana on digital-convert#5 (19:36) and the list for motyc on
+  #84 (19:44), with the user's edits: the #6 question left out of the list; on its item 3 (Q25) the user assumes
+  (c), waiting for Ronald's fix. The requests for @stranak on #40 (20:07): three asks, four commands, no options
+  on the last two.
+* **Decided (the user, 12-07):** #40's bypass stays on the Maintain and Admin roles; the comment says so, which
+  closes question 2 of 11-06.
+* **Checked:** `release_trust.py checks` on all seven: every required check ran and passed on the last merged pull
+  request. Dependabot alerts are off in nlp-enrich and translator; secret scanning cannot be read from here.
+* **Pushed (the user, 12-07):** the #40 change with the logs, directly to `test` (hub `6688498`, digital-convert
+  `01b4651`).
+* **Merged (the user, 12-07, UTC):** into the hub's `main`, #108 (12:26) and #109 (19:44): the regenerated chain
+  fixtures, three `docs_site` pages, the #40 change and the logs. Into digital-convert's `main`, #32 (14:31): the
+  re-vendored TEITOK sample and the paradata samples.
+* **Logs:** "Where it stands — 2026-12-07" in 40; the Status line, Q25 and "Status — 12-07" in 84;
+  digital-convert's log for #5.
+* **Not pushed.**
