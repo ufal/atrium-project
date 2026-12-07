@@ -1,6 +1,6 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
 > _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-06 (before 2.1.0-beta: the research sync at each tag, the site at 2.1.0-beta, not pushed), at the end of the file (this file is not in date order)._
-> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_0612.md` (prior: `project_state_0412.md`, `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
+> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_0612.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
 - **#4 SSH Open Marketplace records** — Opened by stranak: create SSHOMP records for every tool in our workflows (UDPipe ✅,
@@ -4451,7 +4451,7 @@ candidates are six `.3` releases carrying #6's step 1.
     `images.json`; example tags `2.0.1-beta`.
   * #84, #79: the workflow pages mark the 3 December behaviour "from 2.0.2-beta"; the ocr-postprocess page states
     `lang` as ISO 639-1 in the record.
-  * Logs: digests #6, #16, #40, #66, #67, #77, #79, #84; the #84 export (comment of 12-03); `project_state_0412.md`.
+  * Logs: digests #6, #16, #40, #66, #67, #77, #79, #84; the #84 export (comment of 12-03).
 * **Changed (tools; their DEVLOGs):** ocr-postprocess (ISO 639-1 `lang`, two fail-fast gaps, #14's example and
   fixture), translator (detection without its model fails), keyword-extract (#2's setup), digital-convert,
   nlp-enrich and page-classification (docs and one test); the six copies of `atrium_limits.py`.
@@ -4538,4 +4538,24 @@ candidates are six `.3` releases carrying #6's step 1.
   "experiments" chip linking each tool's `research`; pushed to the six `gh-pages` by hand after the tags.
 * **Logs:** `digests/project_state_0612.md`; Status lines in plans and digests 4, 6, 16, 22, 40, 66, 77, 79, 83 and
   84; a refresh note in 15.
+* **Not pushed.**
+
+## 2026-12-07 — every head checked before the comments; the deleted snapshot's references
+
+* **Merged:**
+  * the hub: #106 (`73c35d9`; `main` = `test`).
+  * the tools' prep PRs: translator #77, digital-convert #30, nlp-enrich #60, page-classification #90,
+    ocr-postprocess #30 and keyword-extract #22. Each default branch equals its `test`.
+  * the agent-skill PRs: translator #78, digital-convert #31, nlp-enrich #61, page-classification #91,
+    ocr-postprocess #31 and keyword-extract #23.
+  * keyword-extract's `research` catch-up (`71919e0`, `research: sync from test e1467ed`), with nothing deleted and no
+    merge commit.
+* **Checked against what was prepared:** every tree equals the local commit checked on 12-06, except one.
+  keyword-extract's #2 export is still that of 12-04; the user takes it again with their exporter. The other five
+  `research` branches sync at the tag.
+* **Changed here:** #106 deleted the cross-repo snapshot of 12-04 (intended). Its four mentions are gone:
+  * the header's list of prior snapshots;
+  * the 12-04 entry;
+  * `digests/67.digest.md`;
+  * `project_state_0612.md`, whose previous snapshot is now `project_state_2811.md`.
 * **Not pushed.**
