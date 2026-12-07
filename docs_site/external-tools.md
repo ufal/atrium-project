@@ -818,7 +818,8 @@ for, and they are the partners the services are handed to.
 
 **Where ATRIUM uses it.** In the data: the AMČR sample records name
 `Archeologický ústav AV ČR, Praha, v.v.i.` as the responsible organisation. In page-classification's
-results: `result/ARUP_averaged_SHORT.csv` and `result/ARUB_averaged_SHORT.csv` are ensemble
+results, on its [`research` branch](https://github.com/ufal/atrium-page-classification/tree/research/result) since
+2.1.0-beta: `result/ARUP_averaged_SHORT.csv` and `result/ARUB_averaged_SHORT.csv` are ensemble
 classifications of each institute's pages. And at the deployment boundary: the handoff is a Docker
 image that the partners run on their own Kubernetes ([Operations](operations.md)).
 

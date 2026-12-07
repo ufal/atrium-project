@@ -106,7 +106,7 @@ runs.
     | Python requirements | `requirements.txt`, `service/requirements.txt`                                                                                                 | —                                                               |
     | User                | `atrium`, uid **10001**, owning `/cache` and `/data` only — `/app` stays root-owned on purpose, so the source is immutable at run time         | same                                                            |
     | Entry point         | `python /app/container_entrypoint.py /app/main.py`: arguments go to `main.py`; a first argument that names a shell or Python runs that program | `python -m service.api`                                         |
-    | Default arguments   | `/data/input --alto --formats alto.xml --target_lang en -o /data/output`                                                                       | —                                                               |
+    | Default arguments   | `--help` — prints the usage; a run passes its own arguments (`main.py`)                                                                        | —                                                               |
     | Port, signal, drain | —                                                                                                                                              | `EXPOSE 8000` · `STOPSIGNAL SIGTERM` · `GRACEFUL_SHUTDOWN_S=20` |
     | Healthcheck         | —                                                                                                                                              | the same `healthcheck.py`, same timings                         |
 
