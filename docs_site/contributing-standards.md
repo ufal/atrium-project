@@ -42,7 +42,8 @@ is never merged or rebased into `research`, which would delete the experimental 
 ### The working agreement
 
 * **One pull request per issue**, with a description, reviewed, and **squash-merged**.
-* **Nobody pushes directly** to `test` or the default branch.
+* **Nobody pushes directly** to the default branch. Only maintainers push directly to `test`, and GitHub logs
+  each such push as a bypass.
 * **Releases are deliberate.** Work is batched until it changes something for users, roughly one
   release per tool every one or two weeks, and each release has curated notes.
 * **CI runs on pull requests and releases only**, with the weekly security scans as the one schedule

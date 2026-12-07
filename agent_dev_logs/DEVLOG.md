@@ -4574,10 +4574,34 @@ candidates are six `.3` releases carrying #6's step 1.
   * **The pilot's digests (#77):** the 2.1.0-beta `-api` digests; AMČR's approval is asked once the tags exist.
   * **The open ATR's list (#84 Q24, ocr-postprocess#14):** wait for it; motyc is not asked to chase it.
   * **#17:** the `0xSpVP` edit is not chased for now.
-  * **Office documents and file limits:** in digital-convert's log (#5, #9).
+  * **The `doc-schema-v2` tag (#84):** not asked again; it waits for the cluster run, and motyc is told that no
+    answer is needed.
+  * **Q23, paradata per distribution (#84):** ours to decide. Decided: each tool writes only its own run, and one
+    merge step, the job's last, writes each `paradata/<distribution>` (84.plan.md, "Status — 12-07"); to build
+    in one PR here.
+  * **Q8, the PCSS converter (#84):** skipped for now.
+  * **Office documents, file limits and Dana's questions:** in digital-convert's log (#5, #9).
 * **The drafts (not posted):** the questions asked before, as one list of links; the AMČR-side technical questions
   apart from the decisions; two born-digital questions put to motyc (plans drawn as vectors, also to Dana; PDFs
-  OCR'd before upload). Held back for the user's review: the `doc-schema-v2` tag (comment 8, 11-28), Q23 (paradata
-  per distribution) and Q8 (the PCSS converter).
-* **Logs:** Status lines in plans 13, 17, 40, 77 and 84; "Where it stands — 2026-12-07" in 40.
+  OCR'd before upload).
+* **Logs:** Status lines in plans 13, 17, 40, 77 and 84; "Where it stands — 2026-12-07" in 40; "Status — 12-07"
+  in 84.
 * **Not posted, not pushed.**
+
+## 2026-12-07 — #40: maintainers push to `test` directly (prepared)
+
+* **Asked (the user, 12-07):** the #40 change for the decision above, before @stranak applies the rules.
+* **Prepared for one hub PR, on `test` `1126c4c`:**
+  * `scripts/release_trust.py`: `test`'s pull-request ruleset and a checks ruleset of its own let the maintainers
+    bypass `always`; the default branch keeps its checks with no bypass and its release pull request with the
+    `pull_request` bypass. Five branch rulesets instead of four; the single checks ruleset of 11-30, never
+    applied, is updated in place.
+  * `tests/test_release_trust.py`: 43 pass; 9 of them fail on the old script.
+  * The docs that follow: `docs/release_trust.md`, `docs/ci_policy.md`, `docs/templates/CONTRIBUTING.md`,
+    `docs_site/contributing-standards.md` and `docs_site/operations.md`.
+* **Found:** no workflow in the seven runs on a push to `test` (the one branch-push trigger is the hub's Pages, on
+  `main`), so a direct push runs no check and builds no `:test` image. The docs say so, and the release pull
+  request stays a pull request: the tagged commit must be one whose checks passed.
+* **Left:** the six tools' own `CONTRIBUTING.md` still say that nobody pushes directly to `test`.
+* **Logs:** 40.plan.md, "Where it stands — 2026-12-07".
+* **Not pushed.**
