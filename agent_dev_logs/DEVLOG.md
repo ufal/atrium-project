@@ -4624,3 +4624,36 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Logs:** "Where it stands — 2026-12-07" in 40; the Status line, Q25 and "Status — 12-07" in 84;
   digital-convert's log for #5.
 * **Not pushed.**
+
+## 2026-12-07 — #40: stranak's reply; admins push to a default branch directly (prepared)
+
+* **stranak, 20:22 UTC:** the rules overprotect; *"the bother of not being able to even correct a readme with a
+  quick edit on the web is very real"*. K4TEL (20:24): the guard will be lowered for the first ask; the other two
+  stand.
+* **Decided (the user, 12-07, evening):** the Admin role bypasses `always` on the default branch, so an admin's
+  quick fix (a README web edit) is a direct push, logged as a bypass. Unchanged: Maintain (direct pushes to `test`;
+  the default branch by the release pull request, green checks, no approval), Write (a pull request, 1 approval,
+  green checks), the bypass on roles (no team), the history and tag rulesets. A change made on the default branch
+  only must not be undone by the next release: the scripts refuse until `test` holds it. The six tools'
+  `CONTRIBUTING.md` follow only after stranak applies the rules.
+* **Prepared (not pushed):**
+  * `scripts/release_trust.py`: the default branch's checks ruleset bypassed by Admin `always`; its release
+    pull-request ruleset by Maintain `pull_request` and Admin `always`. `tests/test_release_trust.py`: 43 pass, 3 of
+    them fail on the old script.
+  * `scripts/release_pr.py`: `default_only_changes()` refuses a release that undoes a file whose version on the
+    default branch never was in the release's history; `--allow-revert` releases without it and lists it in the pull
+    request; a shallow clone is refused. `scripts/tag_release.py` makes the same check before the tag. New tests: 4
+    in `tests/test_release_pr.py`, 2 in `tests/test_tag_release.py`; 85 pass in the three files.
+  * The docs: `docs/release_trust.md` (the tables, the roles, the two scripts, §Order step 5 with nlp-enrich and
+    digital-convert first), `docs/ci_policy.md`, `docs/templates/CONTRIBUTING.md`,
+    `docs_site/contributing-standards.md`, `docs_site/operations.md`.
+* **Checked:** the guard against `origin/test` in all seven full clones flags nothing; against `v2.0.2-beta` it
+  flags the content each default branch has gained since that tag, as it should.
+* **stranak, 20:49 UTC:** the rules are left to us and David; secret scanning, push protection and Dependabot
+  security updates "sure" (he does not see why push protection matters); Zenodo is fine if a DOI is needed in a
+  hurry, but LINDAT is preparing a software-preservation policy and most software in the field is just on GitHub.
+* **Decided (the user):** Zenodo waits for the paper's PCI reviews and David's comments (#13).
+* **Drafted, not posted:** the reply to stranak: the lowered rule, the commands with nlp-enrich and digital-convert
+  first, one line on push protection, Zenodo on hold. To be posted once this change is on the hub's `test`.
+* **Logs:** "Where it stands — 2026-12-07 (evening)" in 40; the Status line of 13.
+* **Not pushed.**

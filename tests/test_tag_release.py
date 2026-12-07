@@ -363,3 +363,45 @@ def test_no_dispatch_only_prints_the_command(tool, tmp_path, monkeypatch, capsys
     assert tr.main(args) == 0
     assert "gh workflow run release.yml --ref v1.0.0-beta" in capsys.readouterr().out
     assert "workflow run" not in calls.read_text(encoding="utf-8")
+
+
+def _default_branch_with_a_web_edit(origin: Path, name: str, text: str) -> None:
+    """The remote's default branch `main`, cut from `test`, with a change made on it only (an admin's web edit)."""
+    _git(origin, "branch", "main", "test")
+    _git(origin, "symbolic-ref", "HEAD", "refs/heads/main")
+    web = origin.parent / "web"
+    _git(origin.parent, "clone", "-q", "-b", "main", str(origin), str(web))
+    (web / name).write_text(text, encoding="utf-8")
+    _git(web, "add", ".")
+    _git(web, "commit", "-q", "-m", f"Update {name}")
+    _git(web, "push", "-q", "origin", "main")
+
+
+def _bump(repo: Path, version: str) -> None:
+    _versions(repo, version)
+    _git(repo, "commit", "-q", "-am", f"v{version}")
+    _git(repo, "push", "-q", "origin", "test")
+
+
+def test_a_tag_without_a_change_made_on_the_default_branch_only_is_refused(tool, capsys):
+    # The release pull request would undo it: catch it before the tag, which cannot move (2026-12-07).
+    repo, origin = tool
+    _default_branch_with_a_web_edit(origin, "README.md", "fixed on main\n")
+    _bump(repo, "1.0.1-beta")
+    assert _run(repo, "v1.0.1-beta") == 1
+    err = capsys.readouterr().err
+    assert "changes made on main only" in err and "  README.md" in err
+    assert "refs/tags/v1.0.1-beta" not in _remote_refs(origin)
+    assert _run(repo, "v1.0.1-beta", "--allow-revert") == 0
+    assert "refs/tags/v1.0.1-beta" in _remote_refs(origin)
+
+
+def test_a_tag_that_holds_the_change_is_not_refused(tool):
+    repo, origin = tool
+    _default_branch_with_a_web_edit(origin, "README.md", "fixed on main\n")
+    (repo / "README.md").write_text("fixed on main\n", encoding="utf-8")
+    _git(repo, "add", "README.md")
+    _versions(repo, "1.0.1-beta")
+    _git(repo, "commit", "-q", "-am", "v1.0.1-beta with the README fix")
+    _git(repo, "push", "-q", "origin", "test")
+    assert _run(repo, "v1.0.1-beta") == 0

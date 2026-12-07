@@ -43,19 +43,19 @@ run is the release; on a branch, it is the dry run. Once the release run is gree
 | Branch     | Environment          | Rule                                                                                                                   |
 |------------|----------------------|------------------------------------------------------------------------------------------------------------------------|
 | `test`     | Staging              | Base for all development. Always branch from `test`; changes arrive by pull request, or by a maintainer's direct push. |
-| `master`   | Stable / Integration | Merged exclusively by a human reviewer. Do not open PRs directly into `master`.                                        |
+| `master`   | Stable / Integration | Holds the last release: changes by the release pull request (`release_pr.py`), or by an admin's quick fix.             |
 | `research` | Experiments          | Experimental tools, data and docs; never merged into `test` or the default branch, never released.                     |
 
-**Working agreement.** One pull request per issue, with a description, reviewed, and squash-merged. Nobody
-pushes directly to `master`; only maintainers push directly to `test`, and GitHub logs each such push as a
-bypass. Releases are deliberate: work is batched until it changes something for users, and each release has
+**Working agreement.** One pull request per issue, with a description, reviewed, and squash-merged. Only
+maintainers push directly to `test`, and only admins to `master`, for a quick fix such as a README typo that is
+then made on `test` too (the next release refuses to undo it otherwise); GitHub logs each such push as a bypass. Releases are deliberate: work is batched until it changes something for users, and each release has
 curated notes. CI runs on pull requests and releases only
 ([`ci_policy.md`](https://github.com/ufal/atrium-project/blob/main/docs/ci_policy.md)).
 
 ```text
 test     ←  feature-<name>
 test     ←  bugfix-<name>
-master   ←  (humans only, after test stabilises)
+master   ←  release/<tag> (the release pull request); an admin's quick fix
 research ←  experiments; at each tag, the files test updated are taken by name, never merged
 ```
 

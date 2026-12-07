@@ -63,10 +63,11 @@ MAINTAINERS = [
     {"actor_id": rt.MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
     {"actor_id": rt.ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
 ]
-MAINTAINERS_BY_PR = [
+MAINTAIN_BY_PR_ADMIN_ALWAYS = [
     {"actor_id": rt.MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"},
-    {"actor_id": rt.ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"},
+    {"actor_id": rt.ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
 ]
+ADMINS = [{"actor_id": rt.ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"}]
 
 
 def test_release_tags_are_fixed_for_everyone_and_pushed_only_by_maintainers():
@@ -99,7 +100,7 @@ def test_the_maintainers_are_the_maintain_and_admin_roles():
     # The releases are pushed by someone with Maintain in four of the seven repositories, and a
     # bypass list cannot name a single user, so an Admin-only bypass would block them there.
     assert {actor["actor_id"] for actor in rt.MAINTAINER_BYPASS} == {rt.MAINTAIN_ROLE_ID, rt.ADMIN_ROLE_ID}
-    assert {actor["actor_id"] for actor in rt.MAINTAINER_PR_BYPASS} == {rt.MAINTAIN_ROLE_ID, rt.ADMIN_ROLE_ID}
+    assert {actor["actor_id"] for actor in rt.RELEASE_PR_BYPASS} == {rt.MAINTAIN_ROLE_ID, rt.ADMIN_ROLE_ID}
     assert rt.MAINTAIN_ROLE_ID != rt.ADMIN_ROLE_ID
 
 
@@ -145,13 +146,14 @@ def test_branch_history_is_fixed_for_everyone():
     assert history["bypass_actors"] == []
 
 
-def test_the_default_branch_s_checks_hold_for_everyone_and_come_from_github_actions():
+def test_the_default_branch_s_checks_hold_for_everyone_but_admins_and_come_from_github_actions():
     gh = FakeGh()
     run(["branch-rules", "--repo", "atrium-translator"], gh)
     _, _, body = by_name(gh.writes())[rt.RELEASE_CHECKS_RULESET]
     assert body["conditions"]["ref_name"]["include"] == ["~DEFAULT_BRANCH"]
-    # Kept apart from the release pull request's ruleset: its `pull_request` bypass must not skip red checks.
-    assert body["bypass_actors"] == []
+    # Kept apart from the release pull request's ruleset: Maintain's `pull_request` bypass must not skip
+    # red checks. Only an admin's direct push, which has no checks to wait for, skips them (2026-12-07).
+    assert body["bypass_actors"] == ADMINS
     (rule,) = body["rules"]
     assert rule["type"] == "required_status_checks"
     checks = rule["parameters"]["required_status_checks"]
@@ -223,7 +225,8 @@ def test_the_default_branch_takes_the_release_pull_request_squashed():
     # `release/<tag>` (scripts/release_pr.py), which holds the tag's tree on top of the default branch,
     # so the squash never conflicts with an earlier release.
     assert rule["parameters"]["allowed_merge_methods"] == ["squash"]
-    assert body["bypass_actors"] == MAINTAINERS_BY_PR
+    # Maintain merges it without the approval; an admin may also push directly (decided 2026-12-07).
+    assert body["bypass_actors"] == MAINTAIN_BY_PR_ADMIN_ALWAYS
 
 
 def test_the_merge_buttons_offer_squash_only():
@@ -247,15 +250,23 @@ def branch_rulesets(*names):
     return [body for body in bodies if set(names) & set(body["conditions"]["ref_name"]["include"])]
 
 
-def test_nobody_pushes_to_a_default_branch_directly():
-    # Admins included: on the default branch no bypass works outside a pull request, and the
-    # required checks have none at all (decided 2026-12-07).
+def test_only_admins_push_to_a_default_branch_directly():
+    # An admin's quick fix (a web edit of the README) is a direct push, logged as a bypass; a maintainer
+    # with Maintain changes the default branch only by a pull request on green checks (decided 2026-12-07).
     on_default = branch_rulesets("~DEFAULT_BRANCH")
     assert {rule["type"] for body in on_default for rule in body["rules"]} >= {
         "pull_request",
         "required_status_checks",
     }
-    assert all(actor["bypass_mode"] != "always" for body in on_default for actor in body["bypass_actors"])
+    actors = [actor for body in on_default for actor in body["bypass_actors"]]
+    always = {actor["actor_id"] for actor in actors if actor["bypass_mode"] == "always"}
+    assert always == {rt.ADMIN_ROLE_ID}
+    for body in on_default:
+        maintain = [actor for actor in body["bypass_actors"] if actor["actor_id"] == rt.MAINTAIN_ROLE_ID]
+        if any(rule["type"] == "required_status_checks" for rule in body["rules"]):
+            assert maintain == [], body["name"]
+        else:
+            assert all(actor["bypass_mode"] == "pull_request" for actor in maintain), body["name"]
 
 
 def test_maintainers_push_to_test_directly_but_nobody_rewrites_or_deletes_it():

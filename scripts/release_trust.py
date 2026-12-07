@@ -16,10 +16,11 @@ can be read back as evidence:
                   repos `v*`; hub `doc-schema-v*`); and only maintainers create, move or delete
                   them (tool repos `v*`; hub `v1` and `doc-schema-v*`)
     branch-rules  five branch rulesets: nobody deletes or force-pushes the default branch or `test`;
-                  the required checks pass on the default branch, for everyone, and on `test`, for
-                  everyone but the maintainers; a change to `test` is a reviewed, squash-merged pull
-                  request or a maintainer's direct push; a change to the default branch is the
-                  release pull request (`scripts/release_pr.py`), squash-merged too
+                  the required checks pass on the default branch, for everyone but the admins, and
+                  on `test`, for everyone but the maintainers; a change to `test` is a reviewed,
+                  squash-merged pull request or a maintainer's direct push; a change to the default
+                  branch is the release pull request (`scripts/release_pr.py`), squash-merged too,
+                  or an admin's direct push
     settings      the merge buttons that match the rulesets: squash on, merge commits and rebase off,
                   the pull request's title and description as the commit message, merged branches deleted
     about         the repository's description, homepage and topics (the "About" box)
@@ -33,17 +34,20 @@ Re-running is safe: a ruleset is found by its name and updated in place.
 teams, apps or deploy keys, but no single user, and the maintainer who pushes and tags the releases
 holds Maintain, not Admin, in four of the seven repositories. On `test` they bypass `always` (decided
 2026-12-07): a maintainer pushes to it directly, or merges a pull request without the approval or the
-checks, and GitHub logs each as a bypass. On the default branch they bypass the release pull request's
-approval in `pull_request` mode only (decided 2026-11-30) and its required checks not at all: nobody,
-admins included, pushes to a default branch directly or merges into it on red checks. The history
-ruleset has no bypass either: an admin who has to break a rule without a bypass disables its ruleset
-first, which the organisation's audit log records. Tag rulesets cannot use the `pull_request` mode, so
-the maintainers' tag bypass stays `always`. The hub's `v1` moves with every hub change, so it is in the
-maintainers-only ruleset, not the fixed one; the tool repositories call the reusables by commit
-(`pin_hub_reusables.py`), so a move does not reach them. An immutable release cannot be changed by
-anyone; softprops/action-gh-release v3 in the six `release.yml` already attaches the assets while the
-release is a draft, which is what an immutable release requires (`tools/ci/workflow_lint.py` keeps it
-that way).
+checks, and GitHub logs each as a bypass. On the default branch the two roles part (decided 2026-12-07,
+after stranak's reply on #40): an admin bypasses `always`, so a quick fix such as a web edit of the README
+is a direct push, logged as a bypass; a maintainer with Maintain bypasses the release pull request's
+approval in `pull_request` mode only (decided 2026-11-30) and its required checks not at all, so never
+pushes to it directly nor merges into it on red checks. A fix pushed to the default branch alone would be
+undone by the next release pull request, whose tree is the tag's: `release_pr.py` and `tag_release.py`
+refuse until the fix is on `test` too. The history ruleset has no bypass: an admin who has to break a
+rule without a bypass disables its ruleset first, which the organisation's audit log records. Tag
+rulesets cannot use the `pull_request` mode, so the maintainers' tag bypass stays `always`. The hub's
+`v1` moves with every hub change, so it is in the maintainers-only ruleset, not the fixed one; the tool
+repositories call the reusables by commit (`pin_hub_reusables.py`), so a move does not reach them. An
+immutable release cannot be changed by anyone; softprops/action-gh-release v3 in the six `release.yml`
+already attaches the assets while the release is a draft, which is what an immutable release requires
+(`tools/ci/workflow_lint.py` keeps it that way).
 
 The order, what to verify, and how to roll back are in docs/release_trust.md.
 
@@ -83,21 +87,27 @@ MAINTAIN_ROLE_ID = 2
 ADMIN_ROLE_ID = 5
 
 
+def role(role_id: int, mode: str) -> Dict[str, Any]:
+    """One repository role as a bypass actor in `mode` (`always` or `pull_request`)."""
+    return {"actor_id": role_id, "actor_type": "RepositoryRole", "bypass_mode": mode}
+
+
 def maintainers(mode: str) -> List[Dict[str, Any]]:
     """The Maintain and Admin roles as bypass actors in `mode` (`always` or `pull_request`)."""
-    return [
-        {"actor_id": MAINTAIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": mode},
-        {"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": mode},
-    ]
+    return [role(MAINTAIN_ROLE_ID, mode), role(ADMIN_ROLE_ID, mode)]
 
 
 #: Tags: a maintainer may create, move or delete them (tag rulesets have no `pull_request` mode).
 #: `test`: a maintainer may push directly, or merge a pull request without the approval or the
 #: checks, each logged as a bypass (decided 2026-12-07, atrium-project#40).
 MAINTAINER_BYPASS = maintainers("always")
-#: The default branch: a maintainer may merge the release pull request without the approval, logged
-#: as a bypass, but cannot push directly (decided 2026-11-30, atrium-project#40).
-MAINTAINER_PR_BYPASS = maintainers("pull_request")
+#: The default branch's pull-request rule: a maintainer with Maintain may merge the release pull request
+#: without the approval but cannot push directly (decided 2026-11-30); an admin may also push directly, a
+#: quick fix such as a web edit of the README (decided 2026-12-07). GitHub logs each as a bypass.
+RELEASE_PR_BYPASS = [role(MAINTAIN_ROLE_ID, "pull_request"), role(ADMIN_ROLE_ID, "always")]
+#: The default branch's required checks: only an admin's direct push skips them (decided 2026-12-07); a
+#: pull request into the default branch, the release one included, merges on green checks only.
+ADMIN_BYPASS = [role(ADMIN_ROLE_ID, "always")]
 #: The bypass list of a rule nobody may break, as in the tag rulesets created by hand in 2026-10.
 NO_BYPASS: List[Dict[str, Any]] = []
 
@@ -359,12 +369,13 @@ def required_checks_rule(checks: Sequence[str]) -> Dict[str, Any]:
 
 
 def release_checks_ruleset(checks: Sequence[str]) -> Dict[str, Any]:
-    """The required checks pass before anything reaches the default branch, for everyone.
+    """The required checks pass before anything reaches the default branch, for everyone but the admins.
 
-    Kept apart from the release pull-request ruleset, whose `pull_request` bypass would otherwise
-    let a maintainer merge on red checks too.
+    An admin's direct push has no checks to wait for (no workflow runs on a branch push), so the admins
+    bypass them (decided 2026-12-07). Kept apart from the release pull-request ruleset, whose
+    `pull_request` bypass would otherwise let a maintainer with Maintain merge on red checks too.
     """
-    return ruleset(RELEASE_CHECKS_RULESET, "branch", [DEFAULT_BRANCH], [required_checks_rule(checks)], NO_BYPASS)
+    return ruleset(RELEASE_CHECKS_RULESET, "branch", [DEFAULT_BRANCH], [required_checks_rule(checks)], ADMIN_BYPASS)
 
 
 def issue_checks_ruleset(checks: Sequence[str]) -> Dict[str, Any]:
@@ -398,9 +409,10 @@ def issue_pr_ruleset() -> Dict[str, Any]:
 
 
 def release_pr_ruleset() -> Dict[str, Any]:
-    """The default branch changes by the release pull request (`scripts/release_pr.py`), squash-merged."""
+    """The default branch changes by the release pull request (`scripts/release_pr.py`), squash-merged,
+    or by an admin's direct push."""
     return ruleset(
-        RELEASE_PR_RULESET, "branch", [DEFAULT_BRANCH], [pull_request_rule(RELEASE_MERGE_METHODS)], MAINTAINER_PR_BYPASS
+        RELEASE_PR_RULESET, "branch", [DEFAULT_BRANCH], [pull_request_rule(RELEASE_MERGE_METHODS)], RELEASE_PR_BYPASS
     )
 
 
@@ -449,8 +461,9 @@ def describe_bypass(detail: Dict[str, Any]) -> str:
 
     GitHub returns `bypass_actors` only to someone who may edit the ruleset (an admin), so a
     maintainer reads "not shown" but still learns from `current_user_can_bypass` whether the
-    bypass reaches them: `always` on `test`'s two rulesets and on the maintainers' tag ruleset,
-    and `pull_request` on the release pull-request ruleset, is what a maintainer must read.
+    bypass reaches them: `always` on `test`'s two rulesets and on the maintainers' tag ruleset;
+    on the default branch, `pull_request` on the release pull-request ruleset and `never` on its
+    checks for Maintain, `always` on both for Admin.
     """
     actors = detail.get("bypass_actors")
     if actors is None:

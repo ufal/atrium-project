@@ -25,11 +25,11 @@ releases — read once, and then each repository's own conventions.
 
 ### Branches
 
-| Branch     | Environment          | Rule                                                                                                       |
-|------------|----------------------|------------------------------------------------------------------------------------------------------------|
-| `test`     | Staging              | The base for all development. Always branch from `test`; changes arrive by pull request only               |
-| default    | Stable / integration | Merged only by a human reviewer. No pull requests directly into it                                         |
-| `research` | Experiments          | A tool's experimental tools, data and docs; never merged into `test` or the default branch, never released |
+| Branch     | Environment          | Rule                                                                                                                      |
+|------------|----------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `test`     | Staging              | The base for all development. Always branch from `test`; changes arrive by pull request, or by a maintainer's direct push |
+| default    | Stable / integration | Holds the last release: changes by the release pull request, or by an admin's quick fix                                   |
+| `research` | Experiments          | A tool's experimental tools, data and docs; never merged into `test` or the default branch, never released                |
 
 The stable branch is the repository's default branch — `master` in the translator, `vit` in
 page-classification, whose branch names follow its model families.
@@ -42,8 +42,9 @@ is never merged or rebased into `research`, which would delete the experimental 
 ### The working agreement
 
 * **One pull request per issue**, with a description, reviewed, and **squash-merged**.
-* **Nobody pushes directly** to the default branch. Only maintainers push directly to `test`, and GitHub logs
-  each such push as a bypass.
+* **Direct pushes are logged bypasses.** Only maintainers push directly to `test`, and only admins to the default
+  branch, for a quick fix such as a README typo that is then made on `test` too: the next release refuses to undo
+  it otherwise.
 * **Releases are deliberate.** Work is batched until it changes something for users, roughly one
   release per tool every one or two weeks, and each release has curated notes.
 * **CI runs on pull requests and releases only**, with the weekly security scans as the one schedule
@@ -110,7 +111,8 @@ repository's release workflow, and `security.reusable.yml` checks it again. Cutt
    passes — publishes `<version>` and `latest`. See [Operations](operations.md#the-release-gate).
 4. The default branch catches up through the release pull request, which the hub's
    `scripts/release_pr.py` opens from `release/v<version>` (the tag's tree on top of the default
-   branch) and which is squash-merged like every other pull request.
+   branch) and which is squash-merged like every other pull request. It refuses to undo a change made on the
+   default branch only, until `test` holds it.
 
 ### Shared code
 

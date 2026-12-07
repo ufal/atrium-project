@@ -51,8 +51,8 @@ The `-api` suffix is part of the **image name**, not the tag: the hub's build wo
 
 **CI runs on pull requests and releases only.** A pull request builds and checks the images without
 publishing them; a pull request merged into `test`, a version tag, or a published GitHub release
-triggers the build-and-push job. Nobody pushes to the default branch directly; a maintainer's direct push to
-`test` builds nothing, so the `:test` images follow the next merged pull request.
+triggers the build-and-push job. A direct push builds nothing: a maintainer's to `test`, whose `:test` images
+follow the next merged pull request, or an admin's quick fix on the default branch.
 
 So a service image is always `atrium-<tool>-api:<version>`, and a batch image
 `atrium-<tool>:<version>`:
