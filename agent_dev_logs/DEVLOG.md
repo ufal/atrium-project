@@ -4559,3 +4559,25 @@ candidates are six `.3` releases carrying #6's step 1.
   * `digests/67.digest.md`;
   * `project_state_0612.md`, whose previous snapshot is now `project_state_2811.md`.
 * **Not pushed.**
+
+## 2026-12-07 — the user's answers on the comment drafts for motyc, Dana and @stranak
+
+* **Asked (the user, 12-07):** comment drafts with every open question: motyc's decisions on #84, the questions for
+  the meeting with Dana on born-digital documents (12-08, digital-convert#5) and the admin asks for @stranak on #40,
+  each with why it is asked and its options.
+* **Decided (the user, 12-07):**
+  * **Direct pushes (#40):** any maintainer (Maintain or Admin) pushes to `test` directly; nobody, admins included,
+    pushes to a default branch, which changes only through the release pull request. `release_trust.py`, its doc
+    and its tests follow before @stranak applies the rules (40.plan.md, "Where it stands — 2026-12-07").
+  * **Zenodo (#40, #13):** the tool repositories may be connected; asked of @stranak, with nothing said about a DOI
+    per version for now.
+  * **The pilot's digests (#77):** the 2.1.0-beta `-api` digests; AMČR's approval is asked once the tags exist.
+  * **The open ATR's list (#84 Q24, ocr-postprocess#14):** wait for it; motyc is not asked to chase it.
+  * **#17:** the `0xSpVP` edit is not chased for now.
+  * **Office documents and file limits:** in digital-convert's log (#5, #9).
+* **The drafts (not posted):** the questions asked before, as one list of links; the AMČR-side technical questions
+  apart from the decisions; two born-digital questions put to motyc (plans drawn as vectors, also to Dana; PDFs
+  OCR'd before upload). Held back for the user's review: the `doc-schema-v2` tag (comment 8, 11-28), Q23 (paradata
+  per distribution) and Q8 (the PCSS converter).
+* **Logs:** Status lines in plans 13, 17, 40, 77 and 84; "Where it stands — 2026-12-07" in 40.
+* **Not posted, not pushed.**
