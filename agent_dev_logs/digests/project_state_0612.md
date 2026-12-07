@@ -1,7 +1,7 @@
 # ATRIUM cross-repo state — 6 December 2026: the research split merged, the round before 2.1.0-beta
 
 > _Written 2026-12-06 (evening) against the heads fetched that evening (below) and the local changes of this round,
-> which are not pushed. Previous snapshot: [`project_state_0412.md`](project_state_0412.md)._
+> which are not pushed. Previous snapshot: [`project_state_2811.md`](project_state_2811.md)._
 
 ## §0 In short
 
