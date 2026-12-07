@@ -58,8 +58,9 @@ A new check, or a changed one, states in its workflow header or in the map below
   required checks of each repository are `REQUIRED_CHECKS` in `scripts/release_trust.py`, set by an admin
   with `branch-rules` (#40, [`release_trust.md`](release_trust.md) step 5) together with the rest of the
   working agreement: one reviewed, squash-merged pull request per issue into `test` (a maintainer may also push to
-  it directly, which runs no workflow), the default branch only by the release pull request
-  (`scripts/release_pr.py`, squash-merged too), and no direct push to it. Until an admin has run
+  it directly, which runs no workflow), the default branch by the release pull request
+  (`scripts/release_pr.py`, squash-merged too) or an admin's quick fix, a direct push logged as a bypass that
+  runs no workflow and is made on `test` too (decided 2026-12-07). Until an admin has run
   it in a repository (`release_trust.py status` shows it), the agreement holds there by convention only,
   and only the `needs:` of a publishing job blocks anything.
 
@@ -106,7 +107,8 @@ required build, probe or security gate means no release.
   Bundle on the tag ([release_trust.md](release_trust.md#tagging-a-release)).
 - **The default branch** follows with the release pull request once the tag's release run is green:
   `scripts/release_pr.py` cuts `release/<tag>` from the default branch with the tag's tree, and it is
-  squash-merged like every other pull request; it is the only way the default branch changes.
+  squash-merged like every other pull request. Besides it, only an admin's quick fix changes the default
+  branch, and the release refuses to undo one that `test` lacks.
 - **Before tagging,** dispatch the hub's two e2e lanes at `image-tag: test` and the tool's
   fresh-environment suite (`scheduled-smoke.yml`): with no schedule, nothing else runs them on code that
   no pull request touched. The manual lanes that call live services (the LINDAT checks, the live LLM

@@ -182,3 +182,62 @@ def test_the_working_tree_is_not_touched(tool):
     assert _run(repo, "v1.0.0-beta") == 0
     assert _git(repo, "rev-parse", "HEAD") == head
     assert (repo / "scratch.txt").read_text(encoding="utf-8") == "a file of my own\n"
+
+
+def _web_edit(origin: Path, name: str, text: str) -> None:
+    """A change made on the default branch only, as an admin's web edit makes one."""
+    web = origin.parent / f"web-{len(list(origin.parent.glob('web-*')))}"
+    _git(origin.parent, "clone", "-q", "-b", "main", str(origin), str(web))
+    (web / name).write_text(text, encoding="utf-8")
+    _git(web, "add", ".")
+    _git(web, "commit", "-q", "-m", f"Update {name}")
+    _git(web, "push", "-q", "origin", "main")
+
+
+def test_a_release_that_undoes_a_change_made_on_the_default_branch_only_is_refused(tool, capsys):
+    # An admin fixes the default branch directly (decided 2026-12-07); the release's tree would undo it.
+    repo, origin = tool
+    _release(repo, "v1.0.0-beta", "line one, first release\n")
+    assert _run(repo, "v1.0.0-beta") == 0
+    _squash(origin, "release/v1.0.0-beta")
+    _web_edit(origin, "notes.txt", "line one, fixed on main\n")
+    _web_edit(origin, "README.md", "added on main\n")
+    _release(repo, "v1.1.0-beta", "line one, second release\n")
+
+    assert _run(repo, "v1.1.0-beta", "--dry-run") == 1
+    assert _run(repo, "v1.1.0-beta") == 1
+    err = capsys.readouterr().err
+    assert "  README.md\n  notes.txt\n" in err and "--allow-revert" in err
+    assert _heads(origin) == ["refs/heads/main", "refs/heads/test"]
+
+
+def test_allow_revert_releases_without_the_change_and_lists_it(tool, capsys):
+    repo, origin = tool
+    _web_edit(origin, "README.md", "added on main\n")
+    _release(repo, "v1.0.0-beta", "line one\nline two\n")
+    assert _run(repo, "v1.0.0-beta", "--allow-revert") == 0
+    assert "--allow-revert: the release undoes" in capsys.readouterr().err
+    branch = "refs/heads/release/v1.0.0-beta"
+    assert _git(origin, "rev-parse", f"{branch}^{{tree}}") == _git(origin, "rev-parse", "v1.0.0-beta^{tree}")
+
+
+def test_a_change_made_on_test_too_is_released(tool):
+    # The same fix on `test`, even changed again there afterwards, is in the release's history.
+    repo, origin = tool
+    _web_edit(origin, "README.md", "fixed\n")
+    (repo / "README.md").write_text("fixed\n", encoding="utf-8")
+    _git(repo, "add", "README.md")
+    _git(repo, "commit", "-q", "-m", "the README fix of main")
+    (repo / "README.md").write_text("fixed, and more\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "more")
+    _release(repo, "v1.0.0-beta", "line one\nline two\n")
+    assert _run(repo, "v1.0.0-beta") == 0
+
+
+def test_a_shallow_clone_is_refused(tool, capsys):
+    repo, origin = tool
+    _release(repo, "v1.0.0-beta", "line one\nline two\n")
+    shallow = origin.parent / "shallow"
+    _git(origin.parent, "clone", "-q", "--depth", "1", "-b", "main", f"file://{origin}", str(shallow))
+    assert _run(shallow, "v1.0.0-beta") == 1
+    assert "shallow" in capsys.readouterr().err

@@ -27,6 +27,10 @@ pass and the commit's checks passed, and pushes exactly one ref:
   * the tag is `vX.Y.Z` or `vX.Y.Z-suffix` (no stray dot);
   * the working tree has no uncommitted change to tracked files;
   * HEAD is `<remote>/<branch>` after a fetch: the version bump is committed AND pushed;
+  * HEAD holds every change made on the default branch only, such as an admin's web edit of the
+    README (decided 2026-12-07): the release pull request gives the default branch the tag's tree,
+    so a tag without such a change would undo it there (`release_pr.default_only_changes`;
+    `--allow-revert` tags without it);
   * the repository's own vendored `check_version.py --tag … --require-tag` passes — the same
     check `release.yml`'s version-guard runs, so a refusal here is a failed run avoided;
   * with `gh`, every run of the pull request merged as HEAD, and every push or pull-request run of
@@ -58,6 +62,8 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
+import release_pr  # the sibling script: the default branch and its default-only changes
+
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")
 PARA_CONFIGS = ("para_config.txt", "setup/para_config.txt")
 RELEASE_WORKFLOW = "release.yml"
@@ -87,7 +93,37 @@ def para_config(repo: Path) -> Path:
     raise Refusal(f"no para_config.txt in {repo} (looked for {', '.join(PARA_CONFIGS)})")
 
 
-def preflight(repo: Path, tag: str, remote: str, branch: str) -> str:
+def default_only_check(repo: Path, remote: str, branch: str, default: Optional[str], allow_revert: bool) -> None:
+    """Refuse when HEAD lacks a change made on the default branch only, unless `allow_revert`."""
+    try:
+        base = default or release_pr.default_branch(repo, remote)
+        if base == branch:
+            return
+        git(repo, "fetch", "--quiet", remote, base)
+        reverted = release_pr.default_only_changes(repo, f"{remote}/{base}", "HEAD")
+    except release_pr.Refusal as exc:
+        raise Refusal(str(exc)) from exc
+    if not reverted:
+        return
+    listed = "\n".join(f"  {path}" for path in reverted)
+    if not allow_revert:
+        raise Refusal(
+            f"changes made on {base} only, which {branch} does not hold:\n{listed}\n"
+            f"make each on {branch} too (a pull request, or a maintainer's direct push), then tag; or pass "
+            f"--allow-revert to tag without them (the release pull request then undoes them on {base})"
+        )
+    print(f"tag_release: --allow-revert: the release undoes these changes made on {base} only:", file=sys.stderr)
+    print(listed, file=sys.stderr)
+
+
+def preflight(
+    repo: Path,
+    tag: str,
+    remote: str,
+    branch: str,
+    default: Optional[str] = None,
+    allow_revert: bool = False,
+) -> str:
     """Every check before tagging; returns the commit to tag."""
     if not TAG_RE.match(tag):
         raise Refusal(f"{tag!r} is not a release tag: vX.Y.Z or vX.Y.Z-suffix, e.g. v1.7.8-beta")
@@ -112,6 +148,7 @@ def preflight(repo: Path, tag: str, remote: str, branch: str) -> str:
             f"push the release commit to {branch} first (or pull), then tag; a tag on an unpushed or "
             f"older commit is how v1.7.6-beta missed its version bump"
         )
+    default_only_check(repo, remote, branch, default, allow_revert)
 
     gate = subprocess.run(
         [
@@ -288,12 +325,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="store_true",
         help="tag without checking the commit's CI runs (its pull request's and its own)",
     )
+    parser.add_argument("--default", help="the default branch (default: the remote's HEAD)")
+    parser.add_argument(
+        "--allow-revert",
+        action="store_true",
+        help="tag even when HEAD lacks changes made on the default branch only (the release then undoes them)",
+    )
     parser.add_argument("--gh", default=shutil.which("gh"), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
     repo = Path(git(args.repo, "rev-parse", "--show-toplevel", check=False) or args.repo)
     try:
-        head = preflight(repo, args.tag, args.remote, args.branch)
+        head = preflight(repo, args.tag, args.remote, args.branch, args.default, args.allow_revert)
     except Refusal as exc:
         print(f"tag_release: refused: {exc}", file=sys.stderr)
         return 1
