@@ -1,18 +1,18 @@
 {
   "schema_version": "3.0",
   "program": "nlp-enrich",
-  "tool_version": "v2.0.0-beta",
+  "tool_version": "v2.0.2-beta",
   "repository": "https://github.com/ufal/atrium-nlp-enrich",
-  "runner_ref": "328da74640e285cabb9698078dcb57cf6a258250",
+  "runner_ref": "198a340b938a356dcc42b3262a520c60bcc1b59e",
   "docker_image": "",
   "python_version": "3.11.4 (main, Jul 26 2023, 14:53:35) [GCC 11.3.0]",
-  "run_id": "261128-124206",
-  "run_uuid": "urn:uuid:c18475f5-f98e-426f-95b2-594ad5c19c88",
+  "run_id": "261207-112508",
+  "run_uuid": "urn:uuid:af933a14-d3b6-4a59-be8e-5ebcb74e6b95",
   "run_agent": "",
   "action_status": "completed",
-  "start_time": "2026-11-28T12:42:06.443126+00:00",
-  "end_time": "2026-11-28T12:42:07.136876+00:00",
-  "duration_seconds": 0.694,
+  "start_time": "2026-12-07T11:25:08.533299+00:00",
+  "end_time": "2026-12-07T11:25:09.386638+00:00",
+  "duration_seconds": 0.853,
   "config": {
     "script": "api_3_nt",
     "model_nametag": "nametag3-multilingual-onto-260521",
@@ -55,7 +55,7 @@
       "tsv": 1
     },
     "performance_per_minute": {
-      "tsv": 86.4865
+      "tsv": 70.312
     }
   },
   "skipped_files_detail": [],

@@ -101,6 +101,6 @@ the full description. Tools, models, standards and institutions have longer entr
 |------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
 | this site's [External tools & services](external-tools.md), its former "Terms used across this site" | the fifteen original terms, and the institutions and formats            |
 | the six tools' `README.md` and code on their `test` branches                                         | the categories, line categories, quality score, ensemble, docproc       |
-| atrium-page-classification `docs/evaluation/results.md`, `docs/evaluation/data.md`                   | fold, held-out, top-1 and top-3                                         |
+| atrium-page-classification `docs/evaluation/results.md`, `data.md` (on `research`)                   | fold, held-out, top-1 and top-3                                         |
 | atrium-nlp-enrich `docs/how-it-works.md`, `config_api.txt`                                           | CNEC 2.0, OntoNotes and NameTag                                         |
 | ARÚP's output contract of 12 November 2026                                                           | ATR, docproc, distribution, page verdict, forced pages, seed, the pilot |

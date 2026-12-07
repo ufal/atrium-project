@@ -1,20 +1,20 @@
 {
   "schema_version": "3.0",
   "program": "page-classification",
-  "tool_version": "v2.0.0-beta",
+  "tool_version": "v2.0.2-beta",
   "repository": "https://github.com/ufal/atrium-page-classification",
-  "runner_ref": "9d5f4b8a7abd2c06628b2a0882e8fb2aa48336ae",
+  "runner_ref": "008df65d2b7ea810642c4e7e40bd4367274a02f3",
   "docker_image": "",
   "python_version": "3.11.4 (main, Jul 26 2023, 14:53:35) [GCC 11.3.0]",
-  "run_id": "261128-124109",
-  "run_uuid": "urn:uuid:a549e795-6a1e-4671-93ac-2f11cd0e5a93",
+  "run_id": "261207-112323",
+  "run_uuid": "urn:uuid:1e16920d-c1fc-4174-8183-a5024ea01d47",
   "run_agent": "",
   "action_status": "completed",
-  "start_time": "2026-11-28T12:41:09.296536+00:00",
-  "end_time": "2026-11-28T12:41:56.352421+00:00",
-  "duration_seconds": 47.056,
+  "start_time": "2026-12-07T11:23:23.141984+00:00",
+  "end_time": "2026-12-07T11:24:51.007837+00:00",
+  "duration_seconds": 87.866,
   "config": {
-    "model_path": "model_v44",
+    "model_path": "models/model/model_v44",
     "revision": "v4.4",
     "base_model": "timm/regnety_160.swag_ft_in1k",
     "top_n": 3,
@@ -23,8 +23,7 @@
     "mode": "file",
     "raw_output": "False",
     "best_models": "False",
-    "parallel_best": "False",
-    "yolo": "False"
+    "parallel_best": "False"
   },
   "parameters": {
     "revisions": [
@@ -38,7 +37,7 @@
   "inputs": [
     {
       "name": "atrium/document-json",
-      "sha512": "4cbb7d0ba412b85ca12beba03b3f285a642e6eb926a14bad18b38a6ad35e40984fff5daeaebaa8455cb2cc6ee5fed8775efafc1f6494f95f4b0883ad115c6347",
+      "sha512": "88e9e03815a27d62a0f6bb6dc62067332dba7319fe0a5918b73ec517fd8aefa87aff02ef5d3130328f89b40e6c8ce68564fc62653c79587c36face5803dfd208",
       "media_type": "application/json",
       "stored": true
     },
@@ -51,7 +50,7 @@
   "outputs": [
     {
       "name": "atrium/document-json",
-      "sha512": "96aa6d35f8f3b8226d49f463059bac9d71247262bb60ad1e819ea7843e2c59b73bc3db1b48eebae65d67ca6190054335b133926adb42af0e6cb14e1ccc11e68e",
+      "sha512": "63a9e828964fadfd3decd66a099e2e38f9e320351fb66fcb34f493a53836b6cc47250834f450500640c7f3a7fe285049cc024aa4eb3742d3d56f71298a657815",
       "media_type": "application/json",
       "stored": true,
       "record_fields": {
@@ -66,7 +65,7 @@
       }
     },
     {
-      "name": "20261128-1341_model_v44_TOP-3.csv",
+      "name": "20261207-1223_model_v44_TOP-3.csv",
       "sha512": "beec319a36ccc50863e3dbb90931182b880af92695ddbfeb01b927ab3551a53d61afb566c7715ced62d94e5f4314dfdd8d5617cf1683f5bea6e6e4a58aae53ee",
       "stored": false
     }
@@ -83,12 +82,10 @@
     "successfully_processed": 1,
     "skipped_files": 0,
     "output_counts_by_type": {
-      "csv": 1,
-      "png": 0
+      "csv": 1
     },
     "performance_per_minute": {
-      "csv": 1.2751,
-      "png": 0.0
+      "csv": 0.6829
     }
   },
   "skipped_files_detail": [],
