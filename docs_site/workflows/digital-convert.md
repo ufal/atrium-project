@@ -103,7 +103,8 @@ Every `/reformat` call returns the run's paradata: an RO-Crate `CreateAction` th
 `original`, the seed when one was sent, and the docproc it wrote, each by SHA-512; when a page needs the ATR the
 docproc is marked as not stored. From 2.1.0-beta, `/reformat` also takes the document's job crate as `paradata_job` and
 returns it with its run added ([the job crate](../contracts/rocrate.md#one-documents-runs-the-job-crate-and-what-is-stored)).
-On the command line, `--paradata-dir` writes a paradata file, and `ATRIUM_PARADATA_JOB` adds the run to a job crate. The paradata list the
+On the command line, `--paradata-dir` writes a paradata file, and with it `ATRIUM_PARADATA_JOB` adds the run to a job crate;
+a command line and a service call on the same original are one step, so the later replaces the earlier. The paradata list the
 components that ran, each with its licence, as declared in the tool's `para_config.txt`: permissively licensed
 libraries only:
 

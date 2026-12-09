@@ -89,10 +89,15 @@ document, with one **block** per service:
 * **Derived frame.** Everything else (the root, the tools, the distribution versions) is derived from the
   blocks. A file that is not the rendering of its blocks was edited by hand, and the check says so. The
   check is not a signature: it catches mistakes, not a forger.
-* **Building it.** A command line adds its run when `ATRIUM_PARADATA_JOB` names the file. A service takes
-  the job crate as `paradata_job` and returns it with its run added. The pipeline can also merge everything
+* **Building it.** A command line that writes its paradata file adds its run when `ATRIUM_PARADATA_JOB`
+  names the job crate; set it for a run over one document. A service takes the job crate as `paradata_job`
+  and returns it with its run added; a call never reads the variable. The pipeline can also merge everything
   at the end from the run files and the returned actions. The routes can be mixed, and every route gives
   the same bytes.
+* **Re-runs.** Another run of the same service and record type on the same inputs is a re-run, whatever its
+  settings and whether a command line or a service call made it. `ATRIUM_PARADATA_JOB_ON_RERUN` decides:
+  `replace` (the default) keeps the later run, `keep` the earlier one, and `fail` refuses it (409 in a
+  service, which every operation taking `paradata_job` declares).
 * **The merge.** It turns the job crate into the paradata of each stored distribution,
   `paradata/<distribution>`: the steps of the distribution's chain, in data order, naming distributions
   only. An output that is not stored joins the paradata of the distribution that reads it.
