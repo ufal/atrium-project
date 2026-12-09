@@ -317,12 +317,14 @@ names the run's own inputs and outputs (`atrium_paradata.pipeline_io`). All six 
 
 Each of these operations also takes the document's **job crate** (§5.4) as `paradata_job`: a form part,
 or a member of a JSON body. It returns it as `paradata_job` with its run added to the service's own
-block. A zip answer carries it as the member `paradata-job.json`. An answer that is bare XML cannot
+block. A zip answer carries it as a member named `*paradata-job.json` (nlp-enrich:
+`paradata/<doc_id>.paradata-job.json`, beside the call's action). An answer that is bare XML cannot
 carry it, so the request is refused with 422 (`invalid_paradata_job`). A job crate that is not one is
 refused with 422 too. A re-run of the same step on the same inputs follows the deployment's
 `ATRIUM_PARADATA_JOB_ON_RERUN` (`replace`, `keep`, or `fail` with 409). `atrium_service.parse_job_part`
 and `job_with_action` do this for every service. The shared `tests/test_openapi_contract.py` fails an
-operation that answers with `paradata` but neither takes nor returns `paradata_job`.
+operation that answers with `paradata` but does not take and return `paradata_job`, or takes it and does not
+declare the 409. A job's result, fetched with GET, only returns it.
 
 ### 5.3 Fragments: entities for a crate someone else owns
 
@@ -369,9 +371,10 @@ runs:
 | **merged at the end** | `--merge` (or the hub's `scripts/merge_paradata.py --job-dir`) from the run files and the returned actions                                                                                                                                                     |
 | **a mix**             | `--merge` with `--job`: the job crate is one more source                                                                                                                                                                                                       |
 
-A re-run of the same step (its `config.script`, or the config's keys without one) on the same inputs
-follows the policy: `replace` keeps the later run (the default), `keep` the earlier one, and `fail`
-refuses it.
+A re-run of a step follows the policy: `replace` keeps the later run (the default), `keep` the earlier
+one, and `fail` refuses it. A re-run is another run of the same service and record type on the same
+inputs (by name and SHA-512), whatever its settings, and whether a command line or a service call made
+it: the two record different config keys (`command`, `endpoint`) for one step.
 
 **The merge** (`merge_job()`) turns the runs into what AMČR stores: `paradata/<distribution>`, one
 crate per stored distribution, whose root is `about` the stored version and `mentions` the steps of

@@ -131,7 +131,13 @@ record the same way, in place of its stages'.
 `ATRIUM_PARADATA_JOB_ON_RERUN` decides a re-run of the same step on the same inputs: `replace` (the
 default) keeps the later run, `keep` the earlier one, and `fail` refuses it. A run that cannot join
 raises `RuntimeError`, so the step fails rather than leave the job crate behind it. Services take
-the job crate in the request instead (`paradata_job`); they never read the variable.
+the job crate in the request instead (`paradata_job`). A run that writes no paradata file
+(`paradata_dir=None`, a service call) never reads the variable and joins only a job crate it is given, so
+one set on a service cannot gather every request's run into one file. A service that starts a command
+line for each request removes the variable from that command's environment. A job crate holds one
+document: set the variable for a run over one document (the merge refuses a run that read several).
+A re-run is another run of the same service and record type on the same inputs, whatever its settings
+and whichever interface made it.
 
 ## Reading older records
 
