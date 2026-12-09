@@ -79,6 +79,10 @@ media type and paradata:
 | `atr/teitok-xml`          | the document in TEITOK, every word with its lemma, tags and, where known, its box                                                                            | nlp-enrich                                                                               |
 | `paradata/<distribution>` | one `CreateAction` per step that wrote the distribution's current version                                                                                    | every step                                                                               |
 
+The steps' runs are gathered in the document's job crate, which every step adds its own block to, and
+merged into each distribution's paradata at the end of the job: the [RO-Crate contract](contracts/rocrate.md#one-documents-runs-the-job-crate-and-what-is-stored)
+(from 2.1.0-beta).
+
 A record-level job writes `metadata-en` and its paradata. No ALTO is produced or stored. An office
 document's rendered PDF is not stored either: every office document's paradata name it (`rendered-pdf`, a
 stand-in name, by its SHA-512, `stored: false`), because the docproc's pages and boxes are its.

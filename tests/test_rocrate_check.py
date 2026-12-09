@@ -76,9 +76,18 @@ def test_a_validator_that_writes_no_report_fails(tmp_path):
     assert rocrate_check.validate(tmp_path, gates, [sys.executable, "-c", "pass"]) == 2
 
 
-def test_the_samples_are_four_crates(tmp_path):
+def test_the_samples_are_the_module_crates_and_the_merged_job(tmp_path):
     crates = rocrate_check.build_samples(tmp_path)
-    assert [c.name for c in crates] == ["document", "run", "fragment", "service-action"]
+    assert [c.name for c in crates] == [
+        "document",
+        "run",
+        "fragment",
+        "service-action",
+        "job",
+        "teitok-xml",
+        "document-json",
+    ]
+    assert crates[-1] == tmp_path / "job" / "paradata" / "atrium" / "document-json"
     for crate in crates:
         assert (crate / "ro-crate-metadata.json").is_file()
         text = (crate / "ro-crate-metadata.json").read_text(encoding="utf-8")
@@ -105,6 +114,15 @@ def test_record_mode_builds_the_fragment_under_a_stub_root(tmp_path):
     root = {e["@id"]: e for e in crate["@graph"]}["./"]
     assert set(rc._SAMPLE_RUN_UUIDS.values()) <= {m["@id"] for m in root["mentions"]}
     assert not [e for e in crate["@graph"] if e.get("@type") == "File"]
+
+
+def test_record_mode_folds_a_pipeline_runs_stages_into_one_action(tmp_path):
+    """The chain sample's nlp-enrich ran as four stages and their pipeline run: one step, one action."""
+    chain = _HUB_ROOT / "fixtures" / "chain" / "CTX000000003"
+    paradata = sorted(str(p) for p in (chain / "paradata").glob("*/*.json"))
+    out = rocrate_check.build_record(chain / "records" / "4_kw.json", paradata, tmp_path / "crate")
+    crate = json.loads((out / "ro-crate-metadata.json").read_text(encoding="utf-8"))
+    assert len([e for e in crate["@graph"] if e.get("@type") == "CreateAction"]) == 4
 
 
 def test_make_seed_writes_a_valid_seed_of_its_file(tmp_path):

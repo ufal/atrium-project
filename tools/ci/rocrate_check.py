@@ -20,7 +20,8 @@ Two modes:
 
   * `--samples DIR`, for the hub self-check. Builds the module's sample document crate (with
     its files in place), the run crate (with its nested crate and paradata file), the record
-    fragment under a stub root, and a service's CreateAction under a stub root. The profile is
+    fragment under a stub root, a service's CreateAction under a stub root, and the job crate with
+    each distribution's paradata merged from it (atrium-project#84 Q23). The profile is
     gated at SHOULD, to prove the builder can meet it; RO-Crate 1.2 at MUST, since its remaining
     SHOULDs are the host's to meet (a `publisher`, say).
   * `--record FINAL --paradata P…`, for the E2E. Builds the fragment of the final record, which
@@ -126,9 +127,10 @@ def validate(crate_dir: Path, gates: Dict[str, str], validator: Sequence[str]) -
 
 def build_samples(out: Path) -> List[Path]:
     """The module's own crates, each a directory: the document crate, the run crate (with its nested
-    crate and paradata file), the record fragment under a stub root, and a service's CreateAction
-    under a stub root. Record schema 2.0 and paradata 3.0: no data entities from the record, and
-    every root names `#no-licence-asserted` (D2; RO-Crate 1.2 requires a root licence)."""
+    crate and paradata file), the record fragment under a stub root, a service's CreateAction under a
+    stub root, and the job crate with each distribution's paradata merged from it (atrium-project#84
+    Q23). Record schema 2.0 and paradata 3.0: no data entities from the record, and every root names
+    `#no-licence-asserted` (D2; RO-Crate 1.2 requires a root licence)."""
     record = rc._sample_record()
     paradata = rc._sample_paradata()
     dirs: List[Path] = []
@@ -190,6 +192,13 @@ def build_samples(out: Path) -> List[Path]:
         str(service),
     )
     dirs.append(service)
+
+    # atrium-project#84 Q23: the job crate, and the paradata of each distribution merged from it.
+    merged = rc.merge_job(paradata, doc_id=record["doc_id"])
+    job = out / "job"
+    rc.write_job(merged, str(job))
+    dirs.append(job / rc.JOB_DIR)
+    dirs.extend(job / rc.PARADATA_DIR / Path(*name.split("/")) for name in sorted(merged["paradata"]))
     return dirs
 
 
@@ -209,10 +218,16 @@ def _paradata_records(paths: Sequence[str]) -> List[dict]:
 
 
 def build_record(record_path: Path, paradata: Sequence[str], out: Path) -> Path:
-    """The fragment of a real record, under a stub root. The record is read as 2.0 (rule 6)."""
+    """The fragment of a real record, under a stub root. The record is read as 2.0 (rule 6). The
+    runs go through a job crate first, so a pipeline run's stages fold into it: one action per step
+    (atrium-project#84 Q23)."""
     record = migrate_document(json.loads(record_path.read_text(encoding="utf-8-sig")))
     runs = _paradata_records(paradata)
-    fragment = rc.document_crate(record, paradata=runs, fragment=True)
+    job = rc.job_crate(str(record.get("doc_id") or ""))
+    for run in runs:
+        job = rc.put_block(job, rc.service_of(run), [run])
+    runs = [pd for records in rc.blocks_of(job).values() for pd in records]
+    fragment = rc.document_crate(record, job=job, fragment=True)
     crate = rc.wrap_fragment(
         fragment,
         name="ATRIUM record fragment {} (stub root)".format(record.get("doc_id") or ""),

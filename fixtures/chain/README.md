@@ -23,7 +23,27 @@ Each step's paradata name the record it read and the record it wrote by `atrium/
 blocks and fields written. The last record passed
 [`tools/e2e/e2e_assert.py`](../../tools/e2e/e2e_assert.py) against the docproc, and the record with all four steps'
 paradata passed [`tools/ci/rocrate_check.py`](../../tools/ci/rocrate_check.py) (RO-Crate 1.2, Process Run Crate 0.5);
-the crate it built is in `crate/`.
+the crate it built is in `crate/`. It has one action per step: nlp-enrich ran as four stages and their pipeline
+run, and the stages fold into the pipeline run (atrium-project#84 Q23).
+
+`merged/` is what [`scripts/merge_paradata.py`](../../scripts/merge_paradata.py) writes from the eight run files,
+with the last record and the TEITOK file as the stored versions:
+
+* `merged/job/` holds the job crate, with one block per service;
+* `merged/paradata/atrium/document-json/` holds the record's paradata: the four steps of its chain, in order;
+* `merged/paradata/atr/teitok-xml/` holds the TEITOK file's paradata: nlp-enrich.
+
+The docproc came from the ATR stand-in, which wrote no paradata here, so it has none.
+[`tests/test_merge_paradata.py`](../../tests/test_merge_paradata.py) rebuilds `crate/` and `merged/` byte for
+byte. It also checks that adding the runs one by one, merging them at the end, and a mix of the two all give
+the same files.
+
+```bash
+python3 scripts/merge_paradata.py --job-dir fixtures/chain/CTX000000003 --doc-id CTX000000003 \
+    --out fixtures/chain/CTX000000003/merged \
+    --store atrium/document-json=fixtures/chain/CTX000000003/records/4_kw.json \
+    --store atr/teitok-xml=fixtures/chain/CTX000000003/teitok/CTX000000003.teitok.xml
+```
 
 The outputs made through LINDAT (the linguistic layer, the entities, the TEITOK file) are samples of the format: AMČR
 does not publish such outputs until LINDAT's terms are settled

@@ -78,6 +78,39 @@ host keeps its own root `./`, lists the actions in its `mentions` and declares t
 crate of each archived record this way: its root is the whole AMČR record, and it reuses ATRIUM's
 descriptions of the actions and the software, and the validator.
 
+## One document's runs: the job crate, and what is stored
+
+Each step writes only its own run, so a document's runs are gathered in its **job crate**
+([#84](https://github.com/ufal/atrium-project/issues/84), from 2.1.0-beta). It is a crate whose root is the
+document, with one **block** per service:
+
+* **Blocks.** Only the service adds to its own block. A block keeps the runs' paradata records, and each
+  action is rebuilt from its record. A pipeline run takes the place of its stages.
+* **Derived frame.** Everything else (the root, the tools, the distribution versions) is derived from the
+  blocks. A file that is not the rendering of its blocks was edited by hand, and the check says so. The
+  check is not a signature: it catches mistakes, not a forger.
+* **Building it.** A command line that writes its paradata file adds its run when `ATRIUM_PARADATA_JOB`
+  names the job crate; set it for a run over one document. A service takes the job crate as `paradata_job`
+  and returns it with its run added; a call never reads the variable. The pipeline can also merge everything
+  at the end from the run files and the returned actions. The routes can be mixed, and every route gives
+  the same bytes.
+* **Re-runs.** Another run of the same service and record type on the same inputs is a re-run, whatever its
+  settings and whether a command line or a service call made it. `ATRIUM_PARADATA_JOB_ON_RERUN` decides:
+  `replace` (the default) keeps the later run, `keep` the earlier one, and `fail` refuses it (409 in a
+  service, which every operation taking `paradata_job` declares).
+* **The merge.** It turns the job crate into the paradata of each stored distribution,
+  `paradata/<distribution>`: the steps of the distribution's chain, in data order, naming distributions
+  only. An output that is not stored joins the paradata of the distribution that reads it.
+* **Failing fast.** The merge stops, and writes nothing, on any of these:
+  * an incomplete or failed run;
+  * a version written twice;
+  * a fork;
+  * a stored version no step wrote;
+  * a missing service.
+
+The chain sample's four steps (eight run files: nlp-enrich ran as four stages) merge into one action per
+step: `fixtures/chain/CTX000000003/merged/` in the hub.
+
 ## Properties of a crate
 
 * **It is deterministic.** Entities are merged by `@id`, the descriptor and the root come first, everything
@@ -89,8 +122,9 @@ descriptions of the actions and the software, and the validator.
   name and SHA-512; the exporter mints none of them.
 * **It names no local path.** Inputs and outputs are distributions, never file paths or SHA-256 `ni:` URIs.
 * **Controlled values become resolvable terms**, under the [SKOS URIs](skos.md#how-a-uri-is-minted).
-* **It is validated.** The hub's CI runs the RO-Crate validator on the module's sample crates and on the
-  end-to-end run's record, once for RO-Crate 1.2 and once for Process Run Crate 0.5.
+* **It is validated.** The hub's CI runs the RO-Crate validator on the module's sample crates (the job
+  crate and the merged paradata among them) and on the end-to-end run's record, once for RO-Crate 1.2 and
+  once for Process Run Crate 0.5.
 
 ## Running the exporter
 
@@ -102,11 +136,14 @@ python atrium_rocrate.py --document CTX000000003.document.json --paradata run1.j
 python atrium_rocrate.py --document CTX000000003.document.json --fragment
 python atrium_rocrate.py --run 1.document.json 2.document.json --paradata run.json --out-dir crate/
 python atrium_rocrate.py --selftest
+python atrium_rocrate.py --job work/CTX000000003.job.json --job-init --doc-id CTX000000003
+python atrium_rocrate.py --merge --job work/CTX000000003.job.json --store atrium/document-json=final.json --out-dir merged/
 ```
 
 `--document` writes one document's crate; `--fragment` its entities only (`--wrap` puts them under a stub
-root); `--run` writes a run crate whose `hasPart` references one sub-crate per document. The write is
-atomic.
+root); `--run` writes a run crate whose `hasPart` references one sub-crate per document. `--job-init`,
+`--job-add`, `--job-check` and `--job-verify` work on a job crate, and `--merge` writes `merged/job/` and
+`merged/paradata/<distribution>/`. The write is atomic.
 
 A crate describes; it does not replace the record. Per-page detail — which page carries which category,
 with what confidence — stays in the record. `rocrate_export.md` §8 lists what a crate cannot yet say.
