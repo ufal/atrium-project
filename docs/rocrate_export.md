@@ -2,7 +2,8 @@
 
 This document explains **what RO-Crate is** (assuming you have never seen one), **why ATRIUM has
 one**, and **how to use `atrium_rocrate.py`**: the crate of a document record, the
-`CreateAction` every service returns for its run, and the fragment another crate embeds. It is the
+`CreateAction` every service returns for its run, the fragment another crate embeds, and the job crate
+that gathers one document's runs and is merged into the paradata AMČR stores (§5.4). It is the
 companion to [`document_schema.md`](document_schema.md), which defines the record this exports, to
 [`paradata_schema.md`](paradata_schema.md), which defines the run record an action is built from,
 and to [`skos_strategy.md`](skos_strategy.md), which defines the vocabulary URIs it references.
@@ -311,8 +312,17 @@ names a distribution and a SHA-512, that no `@id` is an `ni:` URI, that the reco
 | keyword-extract     | `paradata` in `/extract_keywords` and `/extract_keywords_text`                                                           |
 | translator          | `paradata` with `response_format=json`; `paradata.json`, the fourth part of `multipart/mixed`; none in a bare XML answer |
 
-nlp-enrich runs a pipeline of stages: its `paradataRecord` is the merged pipeline-run record. All six
-tools write paradata 3.0.
+nlp-enrich runs a pipeline of stages: its `paradataRecord` is the merged pipeline-run record, which
+names the run's own inputs and outputs (`atrium_paradata.pipeline_io`). All six tools write paradata 3.0.
+
+Each of these operations also takes the document's **job crate** (§5.4) as `paradata_job`: a form part,
+or a member of a JSON body. It returns it as `paradata_job` with its run added to the service's own
+block. A zip answer carries it as the member `paradata-job.json`. An answer that is bare XML cannot
+carry it, so the request is refused with 422 (`invalid_paradata_job`). A job crate that is not one is
+refused with 422 too. A re-run of the same step on the same inputs follows the deployment's
+`ATRIUM_PARADATA_JOB_ON_RERUN` (`replace`, `keep`, or `fail` with 409). `atrium_service.parse_job_part`
+and `job_with_action` do this for every service. The shared `tests/test_openapi_contract.py` fails an
+operation that answers with `paradata` but neither takes nor returns `paradata_job`.
 
 ### 5.3 Fragments: entities for a crate someone else owns
 
@@ -330,6 +340,63 @@ The host puts the entities in its `@graph`, lists every `CreateAction` in its ro
 and every `DefinedTerm` in `about`, and declares the Process Run Crate profile on its root.
 `wrap_fragment()` does exactly that under a stub root, which is how a fragment is validated (§9)
 and a working example for the host.
+
+### 5.4 The job crate: one document's runs, one block per service (atrium-project#84 Q23)
+
+Each step writes only its own run. The **job crate** gathers the runs of one document's job in one
+RO-Crate 1.2 / Process Run Crate 0.5 file, whose root is the document (`#doc_id`) and mentions every
+run.
+
+* **Blocks.** A service's runs form its block, and only that service adds to it. A block holds the
+  runs' paradata records. Each `CreateAction` is `action_from_paradata()` of its record, which every
+  service already returns as `paradataRecord`, so a block loses nothing. A service's CLI and its API
+  (`<program>-api`) share one block. A pipeline run's record takes the place of its stages.
+* **The frame.** The descriptor, the root, the profile, `#no-licence-asserted`, the tools and the
+  version entities `#<name>@<sha16>` are derived from the blocks and rendered again on every write.
+  The file is a function of its blocks.
+* **The checks.** `put_block(crate, service, runs)` is the only write. It refuses another service's
+  run and an action its record does not describe. `check_update(before, after, service)` shows that
+  an edit touched one block. `verify_job_crate(crate)` shows that the file is its own rendering and
+  that no run sits in two blocks; with `full=True` it applies the merge's rules too. **Nothing is
+  signed**: the checks catch an edit made outside this code, not a hostile writer.
+
+Three routes build it, and all give the same bytes, because the file depends only on the set of
+runs:
+
+| Route                 | How                                                                                                                                                                                                                                                            |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **created first**     | `--job-init`. A command line adds its run in `finalize()` when `ATRIUM_PARADATA_JOB` names the file (under an exclusive lock, atomic write; no tool code). A service returns it with its run added (§5.2). A pipeline adds a returned action with `--job-add`. |
+| **merged at the end** | `--merge` (or the hub's `scripts/merge_paradata.py --job-dir`) from the run files and the returned actions                                                                                                                                                     |
+| **a mix**             | `--merge` with `--job`: the job crate is one more source                                                                                                                                                                                                       |
+
+A re-run of the same step (its `config.script`, or the config's keys without one) on the same inputs
+follows the policy: `replace` keeps the later run (the default), `keep` the earlier one, and `fail`
+refuses it.
+
+**The merge** (`merge_job()`) turns the runs into what AMČR stores: `paradata/<distribution>`, one
+crate per stored distribution, whose root is `about` the stored version and `mentions` the steps of
+its chain in data order (contract §6/§8).
+
+* A distribution's **chain** follows its versions: each step read one version and wrote the next.
+  The stored version is the end of the chain, or the one `--store NAME=FILE` names; with `--store`,
+  only the distributions named are stored.
+* A step that writes the version it read did not write it.
+* An **unstored** output belongs where it is read. digital-convert's docproc of a mixed document
+  joins the record's paradata.
+* A step whose output reaches nothing stored stays in the job crate only.
+* The **projection** keeps AMČR distributions only (`original`, `atr/docproc-json`,
+  `atrium/document-json`, `atr/teitok-xml`, `metadata`, `metadata-en`, `rendered-pdf`); a command
+  line's files stay in the job crate. `--projection all` keeps them, for debugging.
+* It **fails fast**, listing every problem and writing nothing:
+  * an incomplete or failed run;
+  * a version written twice;
+  * a step reading two versions of what it writes (a batch run);
+  * a fork, a cycle, or two current versions;
+  * a stored version no step wrote, or one with another SHA-512;
+  * an expected service (`--expect`) missing;
+  * one run id with two contents.
+
+No clock and no random value enters either file.
 
 ---
 
@@ -400,7 +467,8 @@ the TEITOK file:
 
 ```bash
 python3 atrium_rocrate.py --document CTX000000001.document.json \
-    --paradata paradata/260724-101112_ocr-postprocess.json --paradata paradata/260724-101500_nlp-enrich.json \
+    --paradata paradata/260724-101112-5a1e0c1e_ocr-postprocess.json \
+    --paradata paradata/260724-101500-9c8b7a6d_nlp-enrich.json \
     --out-dir crates/CTX000000001/
 # -> crates/CTX000000001/ro-crate-metadata.json
 ```
@@ -435,7 +503,30 @@ write_crate(crate, "crates/CTX000000001/")
 
 A caller that has no paradata 3.0 record builds the entities itself: `create_action(paradata,
 inputs=[file_entity(name, data, media_type=…)], outputs=[record_result(doc.written(), data)])`, and
-`record_entity(doc_id, data)` for the record version read.
+`record_entity(doc_id, data)` for the record version read. Such an action cannot join a job crate,
+which rebuilds every action from its record (§5.4).
+
+**The job crate** (§5.4), created first and filled run by run, then merged:
+
+```bash
+python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-init --doc-id CTX000000001
+export ATRIUM_PARADATA_JOB=$PWD/work/CTX000000001.job.json   # every CLI run adds itself
+python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-add work/actions/*.json   # returned actions
+python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-check                    # the draft check
+python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-verify --expect ocr-postprocess nlp-enrich
+python3 atrium_rocrate.py --merge --job work/CTX000000001.job.json \
+    --store atrium/document-json=work/CTX000000001.document.json --out-dir work/merged
+```
+
+Or merged at the end from whatever the steps left, with the hub's script (`--validate` runs the
+RO-Crate validator on every crate written):
+
+```bash
+python3 scripts/merge_paradata.py --job-dir work --doc-id CTX000000001 --out work/merged --validate
+```
+
+`--job-check --before OLD --service S` checks one edit. Every mode exits 1 and prints every problem
+on stderr. From Python: `put_block()`, `verify_job_crate()`, `merge_job()`, `write_job()`.
 
 ### 7.2 What the folder looks like
 
@@ -443,6 +534,11 @@ A document crate is one file, `ro-crate-metadata.json`, in a directory of the ca
 it names no data files (§4.2). A run crate's `hasPart` references the per-document crates, which
 sit beside it as `<doc_id>/ro-crate-metadata.json`. `atrium_rocrate.py` writes metadata; it never
 copies or moves pipeline outputs.
+
+A merge writes `<out>/job/ro-crate-metadata.json` (the job crate) and
+`<out>/paradata/<distribution>/ro-crate-metadata.json` (for example `paradata/atrium/document-json/`):
+the views `--views job,paradata` selects. The chain sample's are in
+[`fixtures/chain/CTX000000003/merged/`](../fixtures/chain/CTX000000003/merged/).
 
 ### 7.3 Determinism, and why it is a feature
 
@@ -468,6 +564,8 @@ Recorded rather than papered over. None of these blocks a crate; each makes it m
 | **No DOI or PID anywhere** — not on any `CITATION.cff`, not on any record.       | The crate has no persistent identifier; `@id` is a local path. | out of scope here; needs a repository deposit |
 | **`entities[].translation_en` is reserved**, written by no tool.                 | A declared part of the schema can never appear in a crate.     | reserved for after the pilot                  |
 | **Records and paradata written before schema 2.0 / 3.0** carry no distributions. | Their actions fail `action_problems()`.                        | none needed: they stay as written             |
+| **A job crate is not signed** (§5.4).                                            | The checks catch an edit made outside the code, not a forger.  | a signature, if AMČR asks for one             |
+| **How AMČR stores `paradata/<distribution>`** is ARÚP's call.                    | The merged crates are the proposed shape, not the stored one.  | ARÚP decides (contract §6/§8)                 |
 
 ---
 
@@ -572,7 +670,9 @@ caveat that used to sit on the constant is replaced by the hub's validator job.
 `atrium_rocrate.py` is **hub-canonical**: it lives in `docs/templates/shared/` and is copied
 byte-identical into the six tool repos, exactly like `atrium_document.py` and `atrium_vocab.py`.
 It sits at each tool repo's root, beside `atrium_vocab.py`, which it imports for concept URIs. A
-service imports it from there to build its `CreateAction`.
+service imports it from there to build its `CreateAction`. `atrium_paradata.py` (the
+`ATRIUM_PARADATA_JOB` hook) and `atrium_service.py` (`paradata_job`) import it lazily, and it imports
+`atrium_paradata.py` softly, for older records and a pipeline run's inputs and outputs.
 
 It is registered once, as a row in [`templates/shared/MANIFEST.json`](templates/shared/MANIFEST.json)
 (atrium-project#59). `scripts/revendor_shared.sh`, `para-drift.reusable.yml` (its `diff -u` and its

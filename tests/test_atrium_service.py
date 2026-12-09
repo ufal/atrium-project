@@ -711,6 +711,7 @@ PUBLISHED_REASON_CODES = (
     "ocr_text_layer",  # #32 round 2 (atrium-llm-enrich#10 W6, raised by api-digital)
     "source_digest_mismatch",  # 2026-10-05 (atrium-digital-convert#2; in digital-convert's spec since v1.1.0-beta)
     "upstream_unavailable",  # 2026-10-09 (atrium-nlp-enrich#41: a LINDAT outage, told apart from an empty run)
+    "invalid_paradata_job",  # 2026-12-09 (atrium-project#84 Q23: the job crate a call carries as paradata_job)
 )
 
 
@@ -724,6 +725,8 @@ def test_every_code_has_its_statuses_and_limit_exceeded_follows_atrium_limits():
     assert REASON_STATUSES["busy"] == (429,)
     # An upstream outage is a 502 only: its timeout is a 504 limit_exceeded naming the timeout.
     assert REASON_STATUSES["upstream_unavailable"] == (502,)
+    # A job crate that is not one is the client's input (422); a re-run under `fail` is a state (409).
+    assert REASON_STATUSES["invalid_paradata_job"] == (409, 422)
 
 
 def test_a_code_is_refused_with_a_status_it_is_not_registered_for():
@@ -941,3 +944,110 @@ def test_a_create_action_sends_only_the_members_it_has():
     dumped = action.model_dump(by_alias=True)
     assert dumped == {"@id": "urn:uuid:x", "@type": "CreateAction", "object": [{"@id": "#r"}]}
     assert CreateAction.model_json_schema(mode="serialization")["properties"]["agent"]["description"]
+
+
+# ---------------------------------------------------------------------------------------
+# The job crate a call carries as `paradata_job` (atrium-project#84 Q23)
+# ---------------------------------------------------------------------------------------
+
+import json  # noqa: E402
+
+from fastapi import Form  # noqa: E402
+
+import atrium_rocrate  # noqa: E402
+from atrium_service import (  # noqa: E402
+    JOB_PART,
+    JobCrate,
+    job_with_action,
+    parse_job_part,
+)
+
+
+def _job_app() -> FastAPI:
+    """A service whose operation returns its action as `paradata`, and the job crate it was given."""
+    app = FastAPI()
+    attach_error_handlers(app)
+
+    @app.post("/run")
+    async def run(
+        paradata_job: Optional[str] = Form(None),
+        program: str = Form("ocr-postprocess-api"),
+        run_uuid: str = Form(atrium_rocrate._SAMPLE_RUN_UUIDS["ocr-postprocess"]),
+    ):
+        job = parse_job_part(paradata_job)
+        record = dict(atrium_rocrate._sample_paradata()[0], program=program, run_uuid=run_uuid)
+        action = atrium_rocrate.action_from_paradata(record)
+        body: Dict[str, Any] = {"paradata": action}
+        if job is not None:
+            body[JOB_PART] = job_with_action(job, action)
+        return body
+
+    return app
+
+
+def test_parse_job_part_opens_a_job_crate_and_refuses_anything_else():
+    job = atrium_rocrate.job_crate("C-1")
+    assert parse_job_part(None) is None and parse_job_part(b"") is None and parse_job_part("  ") is None
+    assert parse_job_part(atrium_rocrate.to_json(job).encode()) == job
+    assert parse_job_part(job) == job
+    edited = json.loads(atrium_rocrate.to_json(job))
+    edited["@graph"][1]["name"] = "renamed by hand"
+    for raw in (b"\xff", b"{", b"[]", json.dumps(edited)):
+        with pytest.raises(AtriumHTTPError) as exc:
+            parse_job_part(raw)
+        assert exc.value.status_code == 422 and exc.value.reason == "invalid_paradata_job"
+
+
+def test_a_call_returns_the_job_crate_with_its_run_in_its_own_block():
+    client = TestClient(_job_app())
+    job = atrium_rocrate.job_crate("C-1")
+    first = client.post("/run", data={"paradata_job": atrium_rocrate.to_json(job)}).json()
+    blocks = atrium_rocrate.blocks_of(first[JOB_PART])
+    assert list(blocks) == ["ocr-postprocess"] and atrium_rocrate.verify_job_crate(first[JOB_PART]) == []
+    assert atrium_rocrate.check_update(job, first[JOB_PART], "ocr-postprocess") == []
+    # The job crate goes through a second service: the first block stays as it was.
+    second = client.post(
+        "/run",
+        data={
+            "paradata_job": json.dumps(first[JOB_PART]),
+            "program": "nlp-enrich-api",
+            "run_uuid": atrium_rocrate._SAMPLE_RUN_UUIDS["nlp-enrich"],
+        },
+    ).json()
+    assert atrium_rocrate.check_update(first[JOB_PART], second[JOB_PART], "nlp-enrich") == []
+    assert atrium_rocrate.blocks_of(second[JOB_PART])["ocr-postprocess"] == blocks["ocr-postprocess"]
+    # Without a job crate, the response carries none.
+    assert JOB_PART not in client.post("/run").json()
+
+
+def test_a_rerun_follows_the_deployments_policy(monkeypatch):
+    client = TestClient(_job_app())
+    job = client.post("/run", data={"paradata_job": atrium_rocrate.to_json(atrium_rocrate.job_crate("C-1"))}).json()[
+        JOB_PART
+    ]
+    again = client.post("/run", data={"paradata_job": json.dumps(job)})
+    assert again.status_code == 200 and again.json()[JOB_PART] == job  # the same run: nothing to add
+    rerun = dict(atrium_rocrate._sample_paradata()[0], run_uuid="urn:uuid:00000000-0000-4000-8000-0000000000aa")
+    monkeypatch.setenv("ATRIUM_PARADATA_JOB_ON_RERUN", "fail")
+    with pytest.raises(AtriumHTTPError) as exc:
+        job_with_action(job, atrium_rocrate.action_from_paradata(rerun))
+    assert exc.value.status_code == 409 and exc.value.reason == "invalid_paradata_job"
+    monkeypatch.setenv("ATRIUM_PARADATA_JOB_ON_RERUN", "replace")
+    replaced = job_with_action(
+        job, atrium_rocrate.action_from_paradata(dict(rerun, end_time="2026-07-25T00:00:00+00:00"))
+    )
+    assert [r["run_uuid"] for r in atrium_rocrate.blocks_of(replaced)["ocr-postprocess"]] == [rerun["run_uuid"]]
+
+
+def test_an_action_its_record_does_not_describe_is_refused():
+    job = atrium_rocrate.job_crate("C-1")
+    action = atrium_rocrate.action_from_paradata(atrium_rocrate._sample_paradata()[0])
+    with pytest.raises(AtriumHTTPError) as exc:
+        job_with_action(job, dict(action, endTime="2030-01-01T00:00:00+00:00"))
+    assert exc.value.status_code == 422
+
+
+def test_the_job_crate_model_is_documented_and_open():
+    schema = JobCrate.model_json_schema(by_alias=True)
+    assert {"@context", "@graph"} <= set(schema["properties"]) and schema.get("additionalProperties") is True
+    assert JobCrate.model_validate(atrium_rocrate.job_crate("C-1")).model_dump(by_alias=True)["@graph"]

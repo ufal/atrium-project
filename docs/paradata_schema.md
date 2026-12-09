@@ -113,6 +113,26 @@ state file (`ParadataLogger.from_state_file(state)`).
 united, limits are tagged with the stage's `program`, a failed stage fails the merged record, and a
 merged record mints its own `run_uuid`. No licence is merged and no local path is carried.
 
+A pipeline run's record also names the run's own `inputs` and `outputs` (`pipeline_io(stages)`,
+atrium-project#84 Q23), so it is one action like any other:
+
+* an input is what a stage read that no earlier stage wrote;
+* an output is the last version a stage wrote under a name, unless a later stage read it;
+* an output's `record_fields` join every stage's writes under its name.
+
+A merged record written before this gets them when it is read into a job crate.
+
+**The job crate** (atrium-project#84 Q23; [`rocrate_export.md`](rocrate_export.md) §5.4). When
+`ATRIUM_PARADATA_JOB` names a file, or `ParadataLogger(job_crate=…)` does, `finalize()` adds the
+run's record to its service's block of that job crate. It does this under an exclusive lock with an
+atomic write, and creates the file when it is missing. `merge_run_paradata` adds the pipeline run's
+record the same way, in place of its stages'.
+
+`ATRIUM_PARADATA_JOB_ON_RERUN` decides a re-run of the same step on the same inputs: `replace` (the
+default) keeps the later run, `keep` the earlier one, and `fail` refuses it. A run that cannot join
+raises `RuntimeError`, so the step fails rather than leave the job crate behind it. Services take
+the job crate in the request instead (`paradata_job`); they never read the variable.
+
 ## Reading older records
 
 `load_paradata()` migrates on read, and a newer MAJOR is refused:
@@ -144,6 +164,9 @@ Before releasing a breaking bump, update:
 
 ## Changelog
 
+- **2026-12-09, additive (atrium-project#84 Q23):** a pipeline run's record names its own `inputs`
+  and `outputs` (`pipeline_io`); a run adds itself to the job crate `ATRIUM_PARADATA_JOB` names
+  (`ATRIUM_PARADATA_JOB_ON_RERUN`). No bump: rule 1.
 - **2026-11-12, `3.0` (atrium-project#84):** no licence fields and no calculated licence;
   `components` as facts; `inputs`/`outputs` by distribution name and SHA-512, with `stored` and
   `record_fields`; `parameters`; `action_status` and `error`; `limits` replaces `limits_applied`
