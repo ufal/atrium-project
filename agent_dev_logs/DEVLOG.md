@@ -1,5 +1,5 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-06 (before 2.1.0-beta: the research sync at each tag, the site at 2.1.0-beta, not pushed), at the end of the file (this file is not in date order)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-09 (#84 Q23: the job crate and the merge into `paradata/<distribution>`, not pushed), at the end of the file (this file is not in date order)._
 > _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_0612.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
@@ -4656,4 +4656,25 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Drafted, not posted:** the reply to stranak: the lowered rule, the commands with nlp-enrich and digital-convert
   first, one line on push protection, Zenodo on hold. To be posted once this change is on the hub's `test`.
 * **Logs:** "Where it stands — 2026-12-07 (evening)" in 40; the Status line of 13.
+* **Not pushed.**
+
+## 2026-12-09 — #84 Q23: the job crate, per-service blocks, and the merge
+* **Asked (the user, 12-08/09):** one file per document with a block per service, each written only by its tool, the
+  union verifiably intact; built first and edited by each tool (command line or service), merged at the end, or both,
+  with the same result; services edit it too. David's frame (§6/§8) kept; released with 2.1.0-beta, no tag, no
+  version bump in the PRs.
+* **Built (not pushed):**
+  * `atrium_rocrate.py`: the job crate (`job_crate`, `put_block`, `check_update`, `verify_job_crate`) and the merge
+    (`merge_job`, `write_job`, with the CLI modes `--job-*` and `--merge`). A block is a service's paradata records;
+    every action is rebuilt from its record, and the rest of the file is derived from the blocks.
+  * `atrium_paradata.py`: the `ATRIUM_PARADATA_JOB` hook, and `pipeline_io()` for a pipeline run's own inputs and
+    outputs.
+  * `atrium_service.py`: `paradata_job` (`parse_job_part`, `job_with_action`, `JobCrate`) and the reason
+    `invalid_paradata_job` (422, and 409 for a re-run under `fail`).
+  * The hub: `scripts/merge_paradata.py`, and `rocrate_check.py`'s samples and stage folding.
+  * The chain sample: `merged/` is new, and `crate/` has 4 actions instead of 8.
+* **Checked:** the selftest is clean, the hub tests give 919 passed and 45 skipped, and the shared tests 243
+  passed and 8 skipped. The three routes give the same bytes on the chain sample. The validator was blocked by the
+  session's network (w3id.org); CI runs it.
+* **Logs:** "Status — 12-09" in 84.
 * **Not pushed.**
