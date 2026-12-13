@@ -4716,4 +4716,3 @@ candidates are six `.3` releases carrying #6's step 1.
   `k8s_deployment.md`, `pilot.md`, `status.md`, `ecosystem/licences.md`, `docker_gha.md`, `ci_policy.md`; the comment in
   `tests/test_pin_hub_reusables.py` (its count already follows `llm-image.yml`). No workflow change: `v1` stays.
 * **Not pushed.**
-
