@@ -238,8 +238,9 @@ def test_an_annotated_tag_object_is_refused_and_its_commit_accepted(tmp_path):
 #: Hub-reusable callers per tool repo: seven each, plus the `image` job by which each `release.yml` calls the
 #: Docker reusable for the images it certifies (#81, digital-convert first, the other five since 2026-10-25).
 _CALLERS = dict.fromkeys(pin.REPOS, 8)
-# keyword-extract's on-demand LLM image check (llm-image.yml, atrium-project#67 R7) was a ninth caller. It left
-# with the GPU path for the `research` branch in 2.1.0-beta, so it counts only where a checkout still has it.
+# keyword-extract's on-demand LLM image check (llm-image.yml, atrium-project#67 R7) is a ninth caller. It left
+# with the GPU path for the `research` branch in the 2.1.0-beta split and came back with it before the tags (#77), so
+# it counts wherever a checkout has it: test and research both do again.
 _EXTRA_CALLERS = ("llm-image.yml",)
 
 

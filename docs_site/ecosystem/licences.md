@@ -69,11 +69,12 @@ of every tool and of this hub is MIT.
 | [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | CUBBITT's models, through LINDAT's translation service (Terms of Use)                                                                                                    | CC BY-NC-SA 4.0       | the default `lindat` backend                           |
 | [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | UDPipe's models, through LINDAT                                                                                                                                          | CC BY-NC-SA 4.0       | a vocabulary is applied with the `lindat` backend      |
 | [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | fastText language identification                                                                                                                                         | CC BY-NC 4.0          | `source_lang=auto`                                     |
+| [translator](https://github.com/ufal/atrium-translator/blob/test/docs/reference/licences.md)                   | NLLB-200, a model of the `ct2` backend                                                                                                                                   | CC BY-NC 4.0          | `ct2` with `CT2_MODEL_FAMILY=nllb`                     |
 | [keyword-extract](https://github.com/ufal/atrium-keyword-extract/blob/test/docs/reference/licences.md)         | YAKE                                                                                                                                                                     | AGPL-3.0              | `method=yake`                                          |
 
-Three restrictive components left the releases with 2.1.0-beta and are listed only on the tools' `research`
-branches: Ultralytics YOLO (AGPL-3.0, page-classification), GLM-4v-9b (the GLM-4 licence, ocr-postprocess) and
-NLLB-200 through `ct2` (CC BY-NC 4.0, translator).
+Two restrictive components left the releases with 2.1.0-beta and are listed only on the tools' `research`
+branches: Ultralytics YOLO (AGPL-3.0, page-classification) and GLM-4v-9b (the GLM-4 licence, ocr-postprocess). NLLB-200
+through `ct2` left with them and came back with the `ct2` backend (atrium-project#77).
 
 A component's terms are listed in the paradata of every run that used it, never merged into a licence of the output
 (above). Whether a non-commercial or share-alike model limits what AMČR may do with what a run produced is a
