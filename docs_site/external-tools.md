@@ -320,13 +320,15 @@ different model.
 
 **Where ATRIUM uses it.**
 
-| Back-end                                                                                                                                  | Status                                                                                       | Licence component                                                                                     |
-|-------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| `lindat` — [CUBBITT](#cubbitt)                                                                                                            | the default                                                                                  | `lindat_cubbitt`, CC BY-NC-SA 4.0                                                                     |
-| `openai_compatible` — any OpenAI-style chat-completions API; the code's examples are OpenRouter, Gemini, Mistral, Groq and a local Ollama | registered; plain REST over `requests`, no SDK                                               | `llm_api` = "LLM provider ToS", unrecognised on purpose                                               |
-| `ct2` — CTranslate2 running EuroLLM, MADLAD-400, NLLB or OPUS-MT                                                                          | on the `research` branch from 2.1.0-beta, with `requirements-ct2.txt`                        | `ctranslate2` MIT; `eurollm`, `madlad400` Apache-2.0; `opus_mt` CC BY 4.0; `nllb200` **CC BY-NC 4.0** |
+| Back-end                                                                                                                                  | Status                                                                                | Licence component                                                                                     |
+|-------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `lindat` — [CUBBITT](#cubbitt)                                                                                                            | the default                                                                           | `lindat_cubbitt`, CC BY-NC-SA 4.0                                                                     |
+| `openai_compatible` — any OpenAI-style chat-completions API; the code's examples are OpenRouter, Gemini, Mistral, Groq and a local Ollama | registered; plain REST over `requests`, no SDK                                        | `llm_api` = "LLM provider ToS", unrecognised on purpose                                               |
+| `ct2` — CTranslate2 running EuroLLM, MADLAD-400, NLLB or OPUS-MT                                                                          | registered; `requirements-ct2.txt` or the `ct2` image, built locally, never published | `ctranslate2` MIT; `eurollm`, `madlad400` Apache-2.0; `opus_mt` CC BY 4.0; `nllb200` **CC BY-NC 4.0** |
 
-**Worth knowing.** From 2.1.0-beta the `ct2` back-end is on the translator's `research` branch. CT2's default
+**Worth knowing.** The `ct2` back-end runs the model inside the translator, the option where no translation service
+can be reached; it left with the 2.1.0-beta research split and came back before the tags (#77). Opus-MT's replies are
+decoded with its target-side SentencePiece model (`target.spm`). CT2's default
 compute type is `int8`, which runs on every device; a compute
 type the device cannot run is refused before the model loads, with the list of valid ones. The model
 licence listed follows `CT2_MODEL_FAMILY`; NLLB's is non-commercial. An LLM run lists the
@@ -777,7 +779,8 @@ every published image. It replaced a separate SBOM job that could race the image
 
 ### Infrastructure used by the other stages
 
-vLLM and Ollama (servers for running large language models locally) belong to keyword-extract (the controlled kind);
+vLLM and Ollama (servers for running large language models locally) belong to keyword-extract (the controlled kind:
+Ollama as a service it calls, vLLM and transformers inside `llm_run.py`, its batch run on local weights);
 alto-tools (ALTO utilities, vendored as `alto_tools.py`) to ocr-postprocess. flexiconv (UFAL's
 converter of PDF, DOCX, PAGE XML, hOCR, … into TEITOK; MIT, optional, pinned at
 v0.3.12) belongs to nlp-enrich, whose `api_flexiconv.sh` runs it on the command line only — no

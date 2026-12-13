@@ -222,18 +222,18 @@ Beyond the variables every service shares — `PORT`, `HOST`, `GRACEFUL_SHUTDOWN
 `ALLOWED_ORIGINS`, `MAX_UPLOAD_MB`, `LOG_LEVEL` — **page-classification reads none**: its service
 layer is configured entirely by those. The translator reads:
 
-| Variable                                                                 | Default              | Effect                                                                                                                                                         |
-|--------------------------------------------------------------------------|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `TRANSLATION_BACKEND`                                                    | `lindat`             | `lindat` (CUBBITT) or `openai_compatible`; `ct2` is on the translator's `research` branch from 2.1.0-beta                                                      |
-| `TRANSLATION_URL`                                                        | LINDAT's public host | attach a self-hosted translation service; `LINDAT_BASE_URL` is accepted as an alias                                                                            |
-| `UDPIPE_URL`                                                             | LINDAT's public host | lemma matching for the vocabulary                                                                                                                              |
-| `LINDAT_MIN_INTERVAL_S` / `LINDAT_MAX_RETRIES` / `LINDAT_BACKOFF_BASE_S` | `0.0` / `4` / `1.0`  | rate-limits this deployment against a shared public service                                                                                                    |
-| `LINDAT_GUARD_RETRIES`                                                   | `2`                  | re-requests of a reply that is not a translation (looping, empty, runaway)                                                                                     |
-| `TRANSLATION_RERUN_ROUNDS` / `TRANSLATION_RERUN_DELAY_S`                 | `1` / `10.0`         | end-of-document re-run of segments that stayed bad; a long request grows by the delay                                                                          |
-| `DEFAULT_SOURCE_LANG`                                                    | `cs`                 | the source language `auto` falls back to                                                                                                                       |
-| `LANG_ID_MIN_CONFIDENCE` / `LANG_ID_MIN_LETTERS` / `LANG_ID_LANGUAGES`   | `0.5` / `20` / —     | when a FastText guess is trusted                                                                                                                               |
-| `OUTPUT_MODE`                                                            | `replace`            | the default `replace` / `append` mode for `/translate`                                                                                                         |
-| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`                               | —                    | required by `openai_compatible`; the key belongs in a Secret                                                                                                   |
+| Variable                                                                 | Default              | Effect                                                                                                                |
+|--------------------------------------------------------------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `TRANSLATION_BACKEND`                                                    | `lindat`             | `lindat` (CUBBITT), `openai_compatible` or `ct2` (a model run locally; the `ct2` image, built locally, not published) |
+| `TRANSLATION_URL`                                                        | LINDAT's public host | attach a self-hosted translation service; `LINDAT_BASE_URL` is accepted as an alias                                   |
+| `UDPIPE_URL`                                                             | LINDAT's public host | lemma matching for the vocabulary                                                                                     |
+| `LINDAT_MIN_INTERVAL_S` / `LINDAT_MAX_RETRIES` / `LINDAT_BACKOFF_BASE_S` | `0.0` / `4` / `1.0`  | rate-limits this deployment against a shared public service                                                           |
+| `LINDAT_GUARD_RETRIES`                                                   | `2`                  | re-requests of a reply that is not a translation (looping, empty, runaway)                                            |
+| `TRANSLATION_RERUN_ROUNDS` / `TRANSLATION_RERUN_DELAY_S`                 | `1` / `10.0`         | end-of-document re-run of segments that stayed bad; a long request grows by the delay                                 |
+| `DEFAULT_SOURCE_LANG`                                                    | `cs`                 | the source language `auto` falls back to                                                                              |
+| `LANG_ID_MIN_CONFIDENCE` / `LANG_ID_MIN_LETTERS` / `LANG_ID_LANGUAGES`   | `0.5` / `20` / —     | when a FastText guess is trusted                                                                                      |
+| `OUTPUT_MODE`                                                            | `replace`            | the default `replace` / `append` mode for `/translate`                                                                |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`                               | —                    | required by `openai_compatible`; the key belongs in a Secret                                                          |
 
 Three settings behave in ways worth knowing before the first deployment:
 

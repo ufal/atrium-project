@@ -4699,3 +4699,21 @@ candidates are six `.3` releases carrying #6's step 1.
   pass `ruff check` in all six repos with their own configs.
 * **Logs:** "Status — 12-09 (later)" in 84.
 * **Not pushed.**
+
+## 2026-12-13 — #77: two research-split exclusions reversed before the 2.1.0-beta tags
+
+* **Asked:** motyc, reviewing K4TEL's list of 12-07, whether the pilot can still run controlled keyword extraction and
+  metadata translation with the options left; K4TEL: keyword-extract's LLM option and the translator's local option
+  return to the default branches. The other four tools stay as split.
+* **Tools (one PR each, not pushed):**
+  * keyword-extract: `llm_run.py`, `llm_utils.py`, the `llm` target (local only), `llm-image.yml` (dispatch); records
+    in and out through `llm_client_shared` (the clients' reader and writer); `--vocab`, the model runs and
+    `gpu-inference.yml` stay on `research`;
+  * translator: `ct2` with its settings, limits and components, a `ct2` image target and compose `translator-ct2`
+    (local only); an Opus-MT run found replies decoded with the source-side SentencePiece model, fixed; ALTO and the
+    bake-off stay on `research`.
+* **Hub (this PR):** the keyword-extract and translator workflow pages, `external-tools.md`, `operations.md`,
+  `k8s_deployment.md`, `pilot.md`, `status.md`, `ecosystem/licences.md`, `docker_gha.md`, `ci_policy.md`; the comment in
+  `tests/test_pin_hub_reusables.py` (its count already follows `llm-image.yml`). No workflow change: `v1` stays.
+* **Not pushed.**
+
