@@ -609,4 +609,3 @@ def test_the_stored_bytes_come_back_from_a_json_answer(tmp_path):
     assert not stored.endswith(b"\n")
     answer = json.dumps({"document_json": json.loads(stored), "paradata": {}}, separators=(",", ":"))
     assert record_bytes(json.loads(answer)["document_json"]) == stored
-

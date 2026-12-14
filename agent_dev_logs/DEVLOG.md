@@ -4757,4 +4757,3 @@ candidates are six `.3` releases carrying #6's step 1.
   their next sync; `rendered-pdf` stays a stand-in name.
 * **Logs:** "Status — 12-14" in 84; the digest of 84; 16's digest.
 * **Not pushed.**
-

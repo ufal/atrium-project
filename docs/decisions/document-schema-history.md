@@ -956,4 +956,3 @@ post-freeze change, and `SCHEMA_VERSION` stays 2.0.
   `atrium_document.record_bytes()` is that form (UTF-8, `ensure_ascii=False`, `indent=2`, no final newline), which
   `finalize()` writes and `scripts/record_from_answer.py` rebuilds from a service's JSON answer, checking the SHA-512
   the answer's paradata name.
-

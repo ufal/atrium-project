@@ -567,4 +567,3 @@ One line key (`$defs/line_key`); decode verdicts kept apart from line categories
 
 Up to two further terms a line, each with its concept IDs; every `page` the physical page number; the names
 proposed in 2.0 confirmed; `record_bytes()`, the stored form. [Full entry](decisions/document-schema-history.md#changelog--2026-12-14-84-arúps-answers-of-13-december).
-
