@@ -4757,3 +4757,17 @@ candidates are six `.3` releases carrying #6's step 1.
   their next sync; `rendered-pdf` stays a stand-in name.
 * **Logs:** "Status — 12-14" in 84; the digest of 84; 16's digest.
 * **Not pushed.**
+
+## 2026-12-14 — #84: the born-digital lane follows digital-convert's full-page rule
+
+* **Found (the 2.1.0-beta release check, #77):** `e2e-digital-smoke.yml` has been red on `:test` since digital-convert's
+  rules of 12-08 (`FIGURE_MAX_PAGE_SHARE`, atrium-digital-convert#5; last green run 12-04). `ocr_layer.pdf`
+  expected figure pages 1 and 2, but its scans fill the page and are dropped as background, so the lane stopped
+  before the services step.
+* **Changed:** no `figure` block expected on the scanned pages of `ocr_layer.pdf` and `scan_page.pdf`, in the
+  command-line cases and in the services' `scan_page.pdf` check. A comment in the step and a dated entry in
+  `docs/decisions/e2e-lanes.md`. page-classification still reads those pages as forced pages.
+* **Checked locally**, from the `test` checkouts of digital-convert and ocr-postprocess (the code of their `:test`
+  images): all 14 cases' docprocs, the mixed stand-ins, `build_record.py` and `e2e_assert.py` on every case, and the
+  `vector_plan.pdf` and `sample.xlsx` checks. The services step needs the images: run by dispatch.
+* **Not pushed.**

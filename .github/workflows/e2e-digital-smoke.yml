@@ -203,7 +203,10 @@ jobs:
       # ATR as the rendered PDF (atrium-project#84 decision 3, the PDF rule) and its record lines are
       # the ATR's, as on a forced PDF page. A picture is a `figure` block (decision 6): with the
       # forced pages, the pages page-classification reads (decision 4, atrium_page_selection.py);
-      # photo_text.docx keeps its text and has one on page 1. Every run passes `--rendered-out`, which
+      # photo_text.docx keeps its text and has one on page 1. A scan filling the page is no picture
+      # (digital-convert's FIGURE_MAX_PAGE_SHARE, atrium-digital-convert#5): the scanned pages of
+      # ocr_layer.pdf and scan_page.pdf have no `figure` block, and page-classification reads them as
+      # forced pages. Every run passes `--rendered-out`, which
       # writes an office document's rendering only when the ATR or page-classification reads it; the
       # paradata name it, not stored, for every office document (decision 5), and never for a PDF or
       # a textual input. sample.csv and sample.txt take the textual workflow (no geometry,
@@ -295,8 +298,8 @@ jobs:
           case_of two_column.pdf application/pdf none none no --expect-layout
           case_of rich.docx "$DOCX" none none named --expect-layout
           case_of garbled.pdf application/pdf all none no
-          case_of ocr_layer.pdf application/pdf all 1,2 no
-          case_of scan_page.pdf application/pdf 2 2 no
+          case_of ocr_layer.pdf application/pdf all none no
+          case_of scan_page.pdf application/pdf 2 none no
           case_of scan_page.docx "$DOCX" 2 2 written
           case_of photo_text.docx "$DOCX" none 1 written --expect-layout
           case_of sample.csv text/csv none none no
@@ -551,7 +554,7 @@ jobs:
           handed_over work/api/scan_page.json no
           part work/api/scan_page.json docproc work/api/scan_page.docproc.json
           python tools/e2e/docproc_assert.py work/api/scan_page.docproc.json --schema "$SCHEMA" \
-            --expect-atr-pages 2 --expect-figure-pages 2
+            --expect-atr-pages 2 --expect-figure-pages none
           code=$(build work/api/scan_page.record.json work/api/scan_page.docproc.json -F doc_id=AMCR-F-scan_page-pdf)
           expect 422 needs_atr work/api/scan_page.record.json "$code"
           actions work/api/scan_page.json

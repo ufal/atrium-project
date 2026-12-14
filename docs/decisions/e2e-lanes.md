@@ -15,6 +15,20 @@ a quote are as of when it was written; the workflow is the authority on what hol
 What each lane proves, and its gaps, is in the responsibility map of [`ci_policy.md`](../ci_policy.md);
 the image side of both lanes is in [`docker-tool-reusable.md`](docker-tool-reusable.md).
 
+## 2026-12-14 — a scan filling the page is no picture (atrium-digital-convert#5)
+
+**Decision.** The born-digital lane expects no `figure` block on the scanned pages of `ocr_layer.pdf` (pages 1 and
+2) and `scan_page.pdf` (page 2), in the command-line cases and in the services' `scan_page.pdf` check. Since Dana's
+review of 8 December, digital-convert counts a picture over `FIGURE_MAX_PAGE_SHARE` (90 %) of the page as none
+(`figures_dropped_background` in its paradata), and both fixtures' scans fill the page.
+**Status:** the lane has been red on `:test` since that rule (last green run 4 December), at `ocr_layer.pdf`, before
+the services step.
+**Why.** page-classification still reads these pages: they are forced to the ATR, and `select_pages` takes forced
+pages whatever their blocks. The ATR's docproc, which is the one stored, carries its own `figure` block for the
+forced page (`atr_standin.py`), and the mixed checks keep expecting it.
+**Consequence.** None for the route. `scan_page.docx` keeps its figure on page 2: its pasted scan is smaller than
+the page.
+
 ## 2026-11-27 — ARÚP's answers: a picture-only office page, figure blocks, the rendered PDF not stored (atrium-project#84)
 
 **Decision.** ARÚP's answers on #84 (comment 7). An office page goes to the ATR by the PDF rule: no text of its
