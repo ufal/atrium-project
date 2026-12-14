@@ -390,6 +390,17 @@ its chain in data order (contract §6/§8).
 * The **projection** keeps AMČR distributions only (`original`, `atr/docproc-json`,
   `atrium/document-json`, `atr/teitok-xml`, `metadata`, `metadata-en`, `rendered-pdf`); a command
   line's files stay in the job crate. `--projection all` keeps them, for debugging.
+* **The original's name** is whatever the workflow passes in (ARÚP, 13 December): every tool that
+  names the original takes it as `original_name` (`--original-name` on digital-convert's command
+  line) and records it unchanged, `original` without one. The merge takes the same name
+  (`merge_paradata.py --original-name`, `merge_job(original_name=…)`); a step that named the
+  original otherwise fails it.
+* **The stored record's bytes** (ARÚP, 13 December): AMČR stores the record exactly as the builder
+  writes it (`atrium_document.record_bytes()`: UTF-8, `ensure_ascii=False`, `indent=2`, no final
+  newline), and the pipeline checks its SHA-512 before it hands the record over. A service returns
+  the record inside JSON; `scripts/record_from_answer.py` writes it back in the stored form and
+  checks it against the SHA-512 the answer's paradata name, or writes nothing (exit 1). Should the
+  bytes ever not come back, ARÚP switches to services returning the record as a file.
 * It **fails fast**, listing every problem and writing nothing:
   * an incomplete or failed run;
   * a version written twice;

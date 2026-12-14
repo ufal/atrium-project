@@ -259,9 +259,9 @@ INVALID_SHAPES: Dict[str, Dict[str, Any]] = {
     "a scored empty page": _with(_SCAN, ("pages", 1, "quality_score"), 0.2),
     # 2.0 numbers lines from 1 (they were 0- or 1-based in 1.x).
     "a line numbered from 0": _with(_SCAN, ("lines", 0, "line"), 0),
-    # keyword-extract#2: at most five terms a line, each once.
-    "more than four further terms": _with(
-        _TERMS, ("enrichment", "items", 0, "additional_categories"), ["a", "b", "c", "d", "e"]
+    # keyword-extract#2: at most three terms a line (ARÚP, atrium-project#84, 13 December), each once.
+    "more than two further terms": _with(
+        _TERMS, ("enrichment", "items", 0, "additional_categories"), ["a", "b", "c"]
     ),
     "a further term twice": _with(_TERMS, ("enrichment", "items", 0, "additional_categories"), ["hrob", "hrob"]),
 }

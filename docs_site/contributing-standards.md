@@ -77,6 +77,16 @@ Branch names follow three patterns:
 Issues reference the commits that resolved them, not the other way round: a commit message says
 *what* changed; the issue records *why*.
 
+### Real record ids and invented examples
+
+A real AMČR record id (`CTX…`, `MTX…`) may appear only with real data about that record, such as the
+evaluation tables of page-classification. Predictions and test results about a real record are labelled as
+such, so nobody reuses them as verified AMČR data. Invented content or labels never carry a real id: an
+invented example uses a synthetic id, `CTX0000000NN` (the hub's fixtures and every `data_samples/`), or
+`TST<year><seq>` where a test needs the year an AMČR id carries (ARÚP on
+[atrium-project#84](https://github.com/ufal/atrium-project/issues/84), 13 December). A synthetic fixture
+modelled on a real page may name that page as its source.
+
 ### Commit messages
 
 `[type] concise description of what changed`, with one of ten types:

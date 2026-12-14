@@ -155,7 +155,8 @@ def test_non_empty_enrichment_reports_its_item_count(tmp_path, record, capsys):
 
 def test_further_terms_are_paired_with_their_ids(tmp_path, record, capsys):
     """keyword-extract#2: a line's further terms pass with one id list each, are counted in the
-    log, and fail when the lists are unpaired or repeat `teater_category`."""
+    log, and fail when the lists are unpaired or repeat `teater_category`. Since atrium-project#84
+    (13 December: each term with its concept IDs) the schema gate refuses an unpaired list first."""
     item = record["enrichment"]["items"][0]
     item["additional_categories"] = ["hradiště"]
     item["additional_category_ids"] = [[{"source": "teater", "id": "999902"}]]
@@ -165,11 +166,16 @@ def test_further_terms_are_paired_with_their_ids(tmp_path, record, capsys):
 
     item["additional_category_ids"] = []
     final = _write(tmp_path, "5_llm.json", record)
-    with pytest.raises(AssertionError, match="paired by position"):
+    with pytest.raises(SystemExit, match="lack their concept IDs"):
         e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final])
 
     del item["additional_category_ids"]
+    final = _write(tmp_path, "5_llm.json", record)
+    with pytest.raises(SystemExit, match="additional_category_ids"):
+        e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final])
+
     item["additional_categories"] = [item["teater_category"]]
+    item["additional_category_ids"] = [item["teater_category_ids"]]
     final = _write(tmp_path, "5_llm.json", record)
     with pytest.raises(AssertionError, match="both teater_category and a further term"):
         e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final])
@@ -832,10 +838,12 @@ def test_the_statistical_kind_that_ran_must_leave_its_block(tmp_path, record):
     ],
 )
 def test_a_wrong_keywords_block_fails(tmp_path, record, mutate, message):
+    """A page that is not the record's now fails at the schema gate first (`page_problems()`,
+    atrium-project#84, 13 December), with the same words."""
     shaped = _with_keywords(record)
     mutate(shaped)
     final = _write(tmp_path, "5_kw_stat.json", shaped)
-    with pytest.raises(AssertionError, match=message):
+    with pytest.raises((AssertionError, SystemExit), match=message):
         e2e_assert.assert_document_contract(final, llm_stage_ran=True, stage_paths=[final], keywords_stage_ran=True)
 
 

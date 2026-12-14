@@ -153,7 +153,7 @@ def assert_schema_valid(doc, json_path, written_major=None):
             f"❌ cannot validate {json_path}: {exc}\n"
             f"   jsonschema is declared in tools/e2e/requirements.txt — install step broken?"
         ) from exc
-    except Exception:
+    except Exception as exc:
         # Report EVERY violation, not just the first.
         #
         # `jsonschema.validate()` raises on the best-match error and stops. That is the
@@ -181,7 +181,11 @@ def assert_schema_valid(doc, json_path, written_major=None):
             where = "/".join(str(p) for p in err.absolute_path) or "<root>"
             owner = _block_owner(err.absolute_path)
             lines.append(f"   • {where}: {err.message}" + (f"   [owned by {owner}]" if owner else ""))
-        lines.append(f"   {len(errors)} violation(s). Each is fixed in the OWNING repo, then released —")
+        if not errors:
+            # The schema holds; a check validate_document() adds does not (a line or page reference,
+            # a further term's IDs: line_key_problems, page_problems, term_problems).
+            lines.append(f"   • {getattr(exc, 'message', None) or exc}")
+        lines.append(f"   {len(errors) or 1} violation(s). Each is fixed in the OWNING repo, then released —")
         lines.append("   `:latest` only moves on a version tag, so a fix on `test` cannot green this run.")
         raise SystemExit("\n".join(lines)) from None
     print(f"✅ schema: {json_path}{read_as} validates against atrium_document.schema.json {SCHEMA_VERSION}")

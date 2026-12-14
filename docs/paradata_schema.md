@@ -58,6 +58,11 @@ facts, never reduced to one value. `para_licenses` keeps only the spelling of li
   file name and SHA-512, `stored: false`: `add_input_files(*paths)` and `add_output_files(*paths)`, a
   folder adding every file beneath it, sorted. Shell callers use `atrium_paradata.py input --file F…`
   (and `output`) without `--name`; with `--name`, one file is a distribution entry.
+* The original file (`ORIGINAL_DISTRIBUTION`, `original`) is named by whatever the workflow passes in
+  (ARÚP, atrium-project#84, 13 December): `original_name` in a service, `--original-name` on
+  digital-convert's command line, checked by `original_distribution()` (refused: whitespace, a control
+  character, `://`, over 128 characters, or another AMČR distribution's name; 422 `invalid_original_name`).
+  No tool renames it.
 * An office document's rendered PDF (`RENDERED_PDF_DISTRIBUTION`, `rendered-pdf`: a stand-in name until AMČR
   gives one) is **not stored** (#84 decision 5). digital-convert names it in `result` by its SHA-512,
   `stored: false`, for every office document, because the docproc's page numbers and boxes refer to it;

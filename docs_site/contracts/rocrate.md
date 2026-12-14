@@ -101,12 +101,20 @@ document, with one **block** per service:
 * **The merge.** It turns the job crate into the paradata of each stored distribution,
   `paradata/<distribution>`: the steps of the distribution's chain, in data order, naming distributions
   only. An output that is not stored joins the paradata of the distribution that reads it.
+* **The original's name.** It is whatever the workflow passes in (ARÚP, 13 December): a service takes it as
+  `original_name`, digital-convert's command line as `--original-name`, and each records the original by it,
+  unchanged (`original` without one). The merge takes the same name (`--original-name`).
+* **The stored record.** AMČR stores the record exactly as the builder writes it (UTF-8, two-space indentation,
+  no final newline), and the pipeline checks its SHA-512 before it hands the record over.
+  `scripts/record_from_answer.py` takes the record from a service's JSON answer in that form and checks it
+  against the SHA-512 the answer's paradata name.
 * **Failing fast.** The merge stops, and writes nothing, on any of these:
   * an incomplete or failed run;
   * a version written twice;
   * a fork;
   * a stored version no step wrote;
-  * a missing service.
+  * a missing service;
+  * a step that named the original otherwise than the workflow did.
 
 The chain sample's four steps (eight run files: nlp-enrich ran as four stages) merge into one action per
 step: `fixtures/chain/CTX000000003/merged/` in the hub.

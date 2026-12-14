@@ -48,7 +48,7 @@ enforces:
 |          |                                                                              |
 |----------|------------------------------------------------------------------------------|
 | Type     | object; each value a string                                                  |
-| Keys     | page labels, as strings — `"1"`, `"2"`, …                                    |
+| Keys     | the record's pages, physical page numbers as strings — `"1"`, `"2"`, …       |
 | Values   | a label from the `page-category` scheme — `x-atrium-scheme: "page-category"` |
 | `enum`   | **none, on purpose**                                                         |
 | Examples | `{"1": "TEXT", "2": "DRAW"}`                                                 |

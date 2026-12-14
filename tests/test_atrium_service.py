@@ -1051,3 +1051,22 @@ def test_the_job_crate_model_is_documented_and_open():
     schema = JobCrate.model_json_schema(by_alias=True)
     assert {"@context", "@graph"} <= set(schema["properties"]) and schema.get("additionalProperties") is True
     assert JobCrate.model_validate(atrium_rocrate.job_crate("C-1")).model_dump(by_alias=True)["@graph"]
+
+
+# ── the original's name (atrium-project#84, 13 December) ─────────────────────
+
+
+def test_the_original_name_is_the_workflows_or_original():
+    """The original file's distribution name is whatever the workflow passes in; no tool renames it.
+    None or an empty form field is `original`; a name that cannot be the original's is a 422."""
+    import atrium_service
+
+    assert atrium_service.parse_original_name(None) == "original"
+    assert atrium_service.parse_original_name("") == "original"
+    assert atrium_service.parse_original_name("soubor/pdf") == "soubor/pdf"
+    for wrong in ("atrium/document-json", "a b", "x" * 129, "https://x"):
+        with pytest.raises(atrium_service.AtriumHTTPError) as exc:
+            atrium_service.parse_original_name(wrong)
+        assert exc.value.status_code == 422
+        assert exc.value.reason == "invalid_original_name"
+    assert atrium_service.REASON_STATUSES["invalid_original_name"] == (422,)

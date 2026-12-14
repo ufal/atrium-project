@@ -140,7 +140,9 @@ not stand in its way. What a run lists is on
 The tool writes nothing into the [document record](../ecosystem/document-contract.md): a record sent
 with a file is handed back unchanged, and `translations` and `entities[].translation_en` stay reserved.
 The run is described by the paradata of `metadata-en`, which names `metadata` and `metadata-en` by
-SHA-512 and the field list used, with no field text.
+SHA-512 and the field list used, with no field text. The pipeline asks `/translate` for `response_format=json` or a multipart
+answer, which carry that paradata; the bare XML answer, the default for a direct call, has no room for it
+(ARÚP, [atrium-project#84](https://github.com/ufal/atrium-project/issues/84), 13 December).
 
 ## Where it sits
 

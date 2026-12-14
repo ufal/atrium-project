@@ -1,5 +1,5 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-09 (#84 Q23 follow-up: re-runs, the env hook, the 409, the imports; not pushed), at the end of the file (this file is not in date order)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-14 (#84: ARÚP's answers of 13 December mapped and built in all seven; not pushed), at the end of the file (this file is not in date order)._
 > _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_0612.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
@@ -4716,3 +4716,45 @@ candidates are six `.3` releases carrying #6's step 1.
   `k8s_deployment.md`, `pilot.md`, `status.md`, `ecosystem/licences.md`, `docker_gha.md`, `ci_policy.md`; the comment in
   `tests/test_pin_hub_reusables.py` (its count already follows `llm-image.yml`). No workflow change: `v1` stays.
 * **Not pushed.**
+
+## 2026-12-14 — #84: ARÚP's answers to the 7 December list (13 December)
+
+* **Answered (motyc, 12-13 17:48 UTC, [comment](https://github.com/ufal/atrium-project/issues/84#issuecomment-7677181580)):**
+  1 (a), 2 (a), 3 (c), 4 (a), 5 (a), 6 (a), 7 (a), 8 (b) proposed, 9 (a), 10 (b) from January. The research split
+  is answered on #77 (handled 12-13), and the closure of digital-convert#9 there (K4TEL: none of the five points
+  needs a fix).
+* **Decided (the user, 12-14):**
+  * answer 1 is enforced in code, not only in the docs: at most three terms a line, and every term with its IDs;
+  * answer 6: the original's distribution name comes from the workflow (`original_name`), not a constant;
+  * digital-convert#5's two new asks of 12-13 are logged only, for a later #5 round;
+  * no GitHub text drafted this round.
+* **Mapped and built (not pushed), one PR per repository:**
+  * **1, terms:** the schema takes at most two further terms, and `additional_categories` requires its IDs
+    (`term_problems()`); keyword-extract takes `TERMS_PER_LINE` 1 to 3 and always writes the IDs into a record,
+    `EMIT_CATEGORY_IDS=false` dropping them from a batch's own result file only.
+  * **2, real ids:** page-classification's `result/README.md` labels the tables as predictions and test results;
+    ocr-postprocess's invented gold rows use `TST<year><seq>`; digital-convert's fixtures and samples page are
+    labelled; the rule is in `contributing-standards.md` and the CONTRIBUTING template.
+  * **3, the displayed page:** digital-convert's `scan_page_rotated.pdf` and `scan_page_cropped.pdf`, measured as
+    displayed, for the check once the open ATR is connected (`pilot.md`, ocr-postprocess's README).
+  * **4, the stored bytes:** `atrium_document.record_bytes()` (which `finalize()` writes) and
+    `scripts/record_from_answer.py`, which rebuilds the record from a service's answer and checks its SHA-512;
+    both E2E lanes save their records with it.
+  * **5, physical pages:** the schema says so, and `page_problems()` refuses a printed label or an unknown page; a
+    1.x record's labels become the physical numbers when it migrates. The tools' test records are renumbered.
+  * **6, names:** confirmed in the schema; `original_name` on every operation that names the original (five
+    tools), `--original-name` on digital-convert's command line and `merge_paradata.py`, reason
+    `invalid_original_name` (422).
+  * **7, translator:** docs only; **8, drawings:** already so since 12-09, now tested (ocr-postprocess fixture,
+    digital lane case `vector_plan.pdf`); **9, 10:** digital-convert's and the site's known limits.
+* **Checked:** the hub tests (1183 passed, 53 skipped), the selftest, ruff; the six tools' suites (digital-convert
+  1106, ocr-postprocess all, page-classification 656, nlp-enrich 1193, keyword-extract 920, translator 1143 on
+  Python 3.11); the services' JSON answers give the stored bytes back (ocr-postprocess `/build_record` and
+  `/score_record`, page-classification `/predict_document`, nlp-enrich `/enrich`, keyword-extract's controlled
+  kind; its statistical kind needs `yake`, absent here, and is covered by the pipeline lane).
+* **Left:** the `original_name` E2E case waits for the tools' rebuilt `:test` images; the rotated and cropped pages
+  wait for the open ATR; the real office reports for January; the gold sidecars' note on the `research` branches at
+  their next sync; `rendered-pdf` stays a stand-in name.
+* **Logs:** "Status — 12-14" in 84; the digest of 84; 16's digest.
+* **Not pushed.**
+

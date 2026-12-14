@@ -139,6 +139,12 @@ Format: `[type] concise description of what changed`
 * **Config files:** when the set of config variables changes, reflect it in the repo docs.
 * **Generated code:** always run and check it manually before pushing.
 
+### Real record ids and invented examples
+
+A real AMČR record id (`CTX…`, `MTX…`) appears only with real data about that record; predictions and test
+results about it are labelled as such. Invented content or labels never carry a real id: use `CTX0000000NN`, or
+`TST<year><seq>` where a test needs the year (atrium-project#84, 13 December).
+
 ### Single source of truth for the version
 The API service must report its version from `para_config.txt` (the value CI validates),
 never a hard-coded string — this keeps `/info`, `CITATION.cff`, and releases from drifting:

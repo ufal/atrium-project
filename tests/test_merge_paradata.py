@@ -152,3 +152,17 @@ def test_nothing_to_merge_is_a_usage_error(tmp_path):
     with pytest.raises(SystemExit) as exc:
         merge_paradata.main(["--out", str(tmp_path)])
     assert exc.value.code == 2
+
+
+def test_the_original_name_the_workflow_passed_is_taken(tmp_path, capsys):
+    """atrium-project#84, 13 December: the original's distribution name is whatever the workflow
+    passes in. The chain sample starts at the docproc, so no step names the original and the merge
+    is the same under any name; a name that is another distribution's is a usage error."""
+    out = tmp_path / "merged"
+    argv = ["--job-dir", str(CHAIN), "--doc-id", "CTX000000003", "--out", str(out), "--expect", *SERVICES, *STORE]
+    assert merge_paradata.main(argv + ["--original-name", "soubor/pdf"]) == 0
+    assert _files(out) == _files(CHAIN / "merged")
+    bad = ["--job-dir", str(CHAIN), "--out", str(tmp_path / "bad"), "--original-name", "atrium/document-json"]
+    assert merge_paradata.main(bad) == 2
+    assert "cannot name the original" in capsys.readouterr().err
+    assert not (tmp_path / "bad").exists()
