@@ -60,7 +60,7 @@ by name, and `DocumentRecord` refuses to write one: `add_derived_from()`, `add_r
 | Field                               | Values                                                                      | Meaning                                                                                                                                                                                                                |
 |-------------------------------------|-----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `source.origin`                     | `digital` · `atr` · `legacy`                                                | how the text was obtained; **descriptive only**, it selects no writer; a mixed document is `digital` while it keeps a text-layer line, else `atr`                                                                      |
-| `pages[].page_index`                | integer ≥ 1, **required**                                                   | the physical page, the join key with docproc `pageNumber`; `page` stays the printed label                                                                                                                              |
+| `pages[].page_index`                | integer ≥ 1, **required**                                                   | the physical page, the join key with docproc `pageNumber`; `page` is the same number as a string (physical page numbers only, ARÚP 13 December)                                                                        |
 | `pages[].content_status`            | `text` · `empty`                                                            | an `empty` page has no lines and no page score, and is counted apart in `quality_summary`                                                                                                                              |
 | `pages[].canvas`                    | `width`, `height`; `unit` `pt` (default) · `px`; `user_unit`, `pixel_ratio` | the displayed page's size and the unit of every box on it; `px` only for PCSS pages whose original cannot be matched; from docproc's `userUnit` and `pixelRatio`, the two factor names proposed by this implementation |
 | `lines[].line`                      | integer ≥ 1                                                                 | numbered from 1 on every page                                                                                                                                                                                          |
@@ -561,4 +561,9 @@ One line key (`$defs/line_key`); decode verdicts kept apart from line categories
 
 ## Changelog — 2026-12-04 (#84, keyword-extract#2: several vocabulary terms a line)
 
-`enrichment.items[].additional_categories` and `additional_category_ids`: a line's further vocabulary terms after `teater_category`, up to four. [Full entry](decisions/document-schema-history.md#changelog--2026-12-04-84-keyword-extract2-several-vocabulary-terms-a-line).
+`enrichment.items[].additional_categories` and `additional_category_ids`: a line's further vocabulary terms after `teater_category`, up to two since 13 December (AMČR stores up to three terms a line). [Full entry](decisions/document-schema-history.md#changelog--2026-12-04-84-keyword-extract2-several-vocabulary-terms-a-line).
+
+## Changelog — 2026-12-14 (#84: ARÚP's answers of 13 December)
+
+Up to two further terms a line, each with its concept IDs; every `page` the physical page number; the names
+proposed in 2.0 confirmed; `record_bytes()`, the stored form. [Full entry](decisions/document-schema-history.md#changelog--2026-12-14-84-arúps-answers-of-13-december).

@@ -85,6 +85,7 @@ on:
       - "docs/templates/shared/atrium_vocab.py"
       - "tools/ci/rocrate_check.py"
       - "tools/ci/requirements-rocrate.txt"
+      - "scripts/record_from_answer.py"
 
 # What a run tests (issue #10): the stages are PUBLISHED images, and `:latest` moves only on a
 # version tag, so `image-tag: latest` validates THE LAST RELEASE of each tool. `image-tag: test`
@@ -339,6 +340,7 @@ jobs:
           PYTHONPATH=docs/templates/shared python - <<'PY'
           import json
           import os
+          import sys
 
           from atrium_openapi import version_key
 
@@ -362,7 +364,11 @@ jobs:
               assert "document_json_schema_error" not in r, r["document_json_schema_error"]
               assert record["keywords"]["document"] == kws, "the record's document keywords are not the response's"
               assert record["keywords"]["pages"] == r.get("pages"), "the record's page keywords are not the response's"
-              json.dump(record, open("work/doc_json/4_kw_stat.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+              # The bytes AMČR stores, checked against the SHA-512 the paradata name (ARÚP's answer 4).
+              sys.path.insert(0, "scripts")
+              from record_from_answer import stored_record
+
+              open("work/doc_json/4_kw_stat.json", "wb").write(stored_record(r))
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
                   out.write("record=true\n")
               print(f"record: keywords block with {len(record['keywords']['pages'])} page list(s) -> 4_kw_stat.json")
@@ -452,10 +458,14 @@ jobs:
             -F kind=controlled -o work/keywords_controlled.json
           PYTHONPATH=docs/templates/shared python - <<'PY'
           import json
+          import sys
 
           from atrium_rocrate import action_problems
 
           body = json.load(open("work/keywords_controlled.json", encoding="utf-8"))
+          sys.path.insert(0, "scripts")
+          from record_from_answer import stored_record
+
           controlled = body.get("controlled") or {}
           assert controlled.get("outcome") == "contributed", f"the model contributed nothing: {controlled}"
           items = (body.get("enrichment") or {}).get("items") or []
@@ -467,7 +477,8 @@ jobs:
           assert not problems, f"the response's CreateAction: {problems}"
           written = [e.get("recordFields") for e in action.get("result") or [] if e.get("name") == "atrium/document-json"]
           assert written and "enrichment" in written[0], f"the CreateAction does not name `enrichment` as written: {written}"
-          json.dump(record, open("work/doc_json/5_kw.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          # The bytes AMČR stores, checked against the SHA-512 the paradata name (ARÚP's answer 4).
+          open("work/doc_json/5_kw.json", "wb").write(stored_record(body))
           for item in items:
               print(f"P{item['page']} L{item['line']}: {item['teater_category']!r} cs={item.get('extracted_keywords_cs')}")
           print(f"✅ {len(items)} line(s) by {controlled['model']}; paradata {action['@id']} wrote `enrichment`")

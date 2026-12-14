@@ -55,8 +55,10 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
 
 - **ocr-postprocess** scores language and quality line by line; its rules are tuned for Czech, so
   lines in other languages are scored less reliably. A mixed PDF, partly read from its text layer and partly
-  by the ATR, fails the job when a text-layer page is rotated or cropped (`coordinate_mismatch`), until the
-  open ATR measures the displayed page ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
+  by the ATR, fails the job when the two do not measure a text-layer page alike (`coordinate_mismatch`). The
+  open ATR now measures the displayed page (CropBox, `/Rotate`, UserUnit), as digital-convert does; one rotated
+  and one cropped page are checked once it is connected
+  ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
 - **translator** needs the field list with each metadata request (`xpaths`); without it the request is
   refused (422, `cause: missing_xpaths`) from release 2.0.0-beta. It refuses a language pair its backend has
   no model for (422, `cause: unsupported_language_pair`) rather than routing it through another language.
@@ -66,6 +68,10 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
   page without usable text sends the whole document through the ATR. The starting release `1.4.4-beta`
   still refuses a PDF that carries an OCR text layer. Its upload limit is 250 MB; a deployment can raise it
   for larger originals, but files up to 1.5 GB are not yet tested for memory, concurrency and timeouts.
+- **digital-convert** reads OCR that replaces the scan with visible text (Acrobat's ClearScan) as born-digital
+  text; AMČR adds no OCR at upload, and no such PDF has been tested. Office documents are tested on invented
+  samples until real reports arrive from ARÚP in January 2027
+  ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
 - **keyword-extract**'s vocabulary-controlled kind is experimental and not evaluated; the service runs it through
   OpenRouter or Ollama, and a GPU node can run it in batch on a model's own weights (`llm_run.py`, an image built
   locally), writing the same record block. Its statistical kind needs no backend.

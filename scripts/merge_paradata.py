@@ -19,7 +19,9 @@ What it reads under ``--job-dir`` (path-sorted, so the result does not depend on
 never a hidden file (a running stage's ``.state_*`` file), a crate this script wrote
 (``ro-crate-metadata.json``: its runs are projected, not as the steps wrote them) nor anything under
 ``--out``. ``--source``
-adds files by name. The merge fails fast and writes nothing when the runs do not give one complete
+adds files by name. ``--original-name`` is the original file's distribution name as the workflow passed
+it to every step (``original`` by default): no tool renames it, so a step that named it otherwise is a
+problem (atrium-project#84, 13 December). The merge fails fast and writes nothing when the runs do not give one complete
 chain for what is stored (exit 1, every problem on stderr). ``--validate`` then checks every crate
 written with the RO-Crate validator (RO-Crate 1.2, Process Run Crate 0.5; ``tools/ci/rocrate_check.py``,
 after ``pip install -r tools/ci/requirements-rocrate.txt``).
@@ -28,6 +30,7 @@ Usage::
 
     python3 scripts/merge_paradata.py --job-dir work --doc-id CTX000000003 --out work/merged \\
         --store atrium/document-json=work/records/4_kw.json --expect ocr-postprocess keyword-extract --validate
+    python3 scripts/merge_paradata.py --job-dir work --out work/merged --original-name soubor/pdf
 
 Exit 0: written (and valid); 1: a merge problem or a validator issue; 2: usage error.
 """
@@ -104,6 +107,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--on-rerun", choices=rc.RERUN_POLICIES, default=None, help="a re-run of a step on the same inputs"
     )
     parser.add_argument("--projection", choices=rc.PROJECTIONS, default="distributions")
+    parser.add_argument(
+        "--original-name",
+        default=None,
+        metavar="NAME",
+        help="the original file's distribution name, as the workflow passed it to every step (default: original)",
+    )
     parser.add_argument("--views", default="job,paradata", help="which views to write (job, paradata)")
     parser.add_argument("--validate", action="store_true", help="check every crate written with the RO-Crate validator")
     parser.add_argument("--validator", default="rocrate-validator", help="the validator command, with --validate")
@@ -120,12 +129,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             expect=args.expect,
             on_rerun=args.on_rerun,
             projection=args.projection,
+            original_name=args.original_name,
         )
     except rc.MergeError as exc:
         for problem in exc.problems:
             print("PROBLEM: " + problem, file=sys.stderr)
         print("❌ {} problem(s) in {} file(s); nothing written".format(len(exc.problems), len(paths)), file=sys.stderr)
         return 1
+    except ValueError as exc:  # a usage error: --original-name that cannot be the original's
+        print("PROBLEM: " + str(exc), file=sys.stderr)
+        return 2
     written = rc.write_job(result, str(args.out), [v.strip() for v in args.views.split(",") if v.strip()])
     for path in written:
         print(path)

@@ -47,6 +47,7 @@ on:
       - "tools/e2e/docproc_assert.py"
       - "tools/e2e/atr_standin.py"
       - "tools/e2e/make_seed.py"
+      - "scripts/record_from_answer.py"
       - "docs/templates/shared/atrium_page_selection.py"
       - "tools/e2e/requirements.txt"
 
@@ -301,6 +302,22 @@ jobs:
           case_of sample.csv text/csv none none no
           case_of sample.txt text/plain none none no
           case_of sample.xlsx application/vnd.openxmlformats-officedocument.spreadsheetml.sheet none none no
+          # A plan drawn as vectors (ARÚP's answer 8 of 13 December, atrium-project#84): a picture, so its
+          # page is one page-classification reads, and its labels are the figure's `.t0` block, in the
+          # docproc and, by block id, in the record.
+          case_of vector_plan.pdf application/pdf none 1 no
+          python - work/docproc/vector_plan-pdf.docproc.json work/records/vector_plan-pdf/AMCR-F-vector_plan-pdf.document.json <<'PY'
+          import json
+          import sys
+
+          docproc, record = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:])
+          figures = [b for p in docproc["pages"] for b in p["blocks"] if b.get("type") == "figure"]
+          children = {c for f in figures for c in f.get("children") or []}
+          assert children, "the drawing's figure has no `.t0` child holding its labels"
+          labels = [line for line in record["lines"] if line.get("block") in children]
+          assert labels, "no record line keeps the figure's `.t0` block"
+          print(f"✅ vector_plan.pdf: {len(labels)} label line(s) linked to {sorted(children)}")
+          PY
           python - work/records/sample-xlsx/AMCR-F-sample-xlsx.document.json <<'PY'
           import json
           import sys
@@ -403,6 +420,10 @@ jobs:
           part() {  # $1 = 200 response file, $2 = its key, $3 = where it goes
             python -c 'import json, sys; json.dump(json.load(open(sys.argv[1], encoding="utf-8"))[sys.argv[2]], open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)' "$1" "$2" "$3"
           }
+          record() {  # $1 = 200 response file, $2 = where its record goes: the bytes AMČR stores, checked
+                      # against the SHA-512 the answer's paradata name (ARÚP's answer 4, atrium-project#84)
+            python scripts/record_from_answer.py "$1" --out "$2"
+          }
           expect() {  # $1 = expected status, $2 = expected reason or cause ("" for 200), $3 = response file, $4 = status answered
             local reason=""
             [ -z "$2" ] || reason=$(python -c 'import json, sys; b = json.load(open(sys.argv[1], encoding="utf-8")); print(b.get("cause") or b.get("reason"))' "$3")
@@ -464,7 +485,7 @@ jobs:
           code=$(build work/api/minimal.record.json work/api/minimal.docproc.json \
             -F "document_json=@work/doc_json/minimal-pdf.seed.json;type=application/json")
           expect 200 "" work/api/minimal.record.json "$code"
-          part work/api/minimal.record.json document_json work/api/minimal.document.json
+          record work/api/minimal.record.json work/api/minimal.document.json
           python tools/e2e/e2e_assert.py work/api/minimal.document.json \
             --llm-stage-ran false --seed work/doc_json/minimal-pdf.seed.json --require-current-major
           actions work/api/minimal.json work/api/minimal.record.json
@@ -497,7 +518,7 @@ jobs:
             -F "text_layer_docproc=@work/api/scan_page_docx.docproc.json;type=application/json" \
             -F "document_json=@work/doc_json/scan_page-docx.seed.json;type=application/json")
           expect 200 "" work/api/scan_page_docx.mixed.json "$code"
-          part work/api/scan_page_docx.mixed.json document_json work/api/scan_page_docx.document.json
+          record work/api/scan_page_docx.mixed.json work/api/scan_page_docx.document.json
           python tools/e2e/e2e_assert.py work/api/scan_page_docx.document.json \
             --llm-stage-ran false --seed work/doc_json/scan_page-docx.seed.json --require-current-major \
             --expect-atr-pages --docproc work/api/scan_page_docx.atr.docproc.json \
@@ -517,7 +538,7 @@ jobs:
           code=$(build work/api/photo_text.record.json work/api/photo_text.docproc.json \
             -F "document_json=@work/doc_json/photo_text-docx.seed.json;type=application/json")
           expect 200 "" work/api/photo_text.record.json "$code"
-          part work/api/photo_text.record.json document_json work/api/photo_text.document.json
+          record work/api/photo_text.record.json work/api/photo_text.document.json
           python tools/e2e/e2e_assert.py work/api/photo_text.document.json \
             --llm-stage-ran false --seed work/doc_json/photo_text-docx.seed.json --require-current-major \
             --docproc work/api/photo_text.docproc.json
@@ -541,7 +562,7 @@ jobs:
             -F "text_layer_docproc=@work/api/scan_page.docproc.json;type=application/json" \
             -F "document_json=@work/doc_json/scan_page-pdf.seed.json;type=application/json")
           expect 200 "" work/api/scan_page.mixed.json "$code"
-          part work/api/scan_page.mixed.json document_json work/api/scan_page.document.json
+          record work/api/scan_page.mixed.json work/api/scan_page.document.json
           python tools/e2e/e2e_assert.py work/api/scan_page.document.json \
             --llm-stage-ran false --seed work/doc_json/scan_page-pdf.seed.json --require-current-major \
             --expect-atr-pages --expect-layout --docproc work/api/scan_page.atr.docproc.json \
@@ -571,7 +592,7 @@ jobs:
           code=$(build work/api/sample_csv.record.json work/api/sample_csv.docproc.json \
             -F "document_json=@work/doc_json/sample-csv.seed.json;type=application/json")
           expect 200 "" work/api/sample_csv.record.json "$code"
-          part work/api/sample_csv.record.json document_json work/api/sample_csv.document.json
+          record work/api/sample_csv.record.json work/api/sample_csv.document.json
           python tools/e2e/e2e_assert.py work/api/sample_csv.document.json \
             --llm-stage-ran false --seed work/doc_json/sample-csv.seed.json --require-current-major
           actions work/api/sample_csv.json work/api/sample_csv.record.json

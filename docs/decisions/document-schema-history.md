@@ -931,4 +931,28 @@ On the hub's `test` branch; the tools adopt it each in its own repository.
 - **RO-Crate** (`atrium_rocrate._source_concepts`): the further terms' concepts are named as `teater_category`'s are.
 - **E2E gate** (`tools/e2e/e2e_assert.py`): the two keys are controlled fields; the further terms are paired with
   their ids by position and never repeat `teater_category`; the log counts the items with further terms.
-- Whether AMČR stores the further terms is ARÚP's decision (the output contract).
+- Whether AMČR stores the further terms is ARÚP's decision (the output contract). _(13 December: it stores up to
+  three terms a line, each with its concept IDs; see the next entry.)_
+
+## Changelog — 2026-12-14 (#84: ARÚP's answers of 13 December)
+
+ARÚP answered the questions of 7 December on [#84](https://github.com/ufal/atrium-project/issues/84#issuecomment-7677181580).
+What the record schema and `validate_document()` take from them; 2.0 is not frozen yet, so none of this is a
+post-freeze change, and `SCHEMA_VERSION` stays 2.0.
+
+- **Up to three terms a line, each with its concept IDs (answer 1).** `additional_categories` and
+  `additional_category_ids` take at most two items (four before), and an item with `additional_categories` must
+  carry `additional_category_ids` (`dependentRequired`); `term_problems()` checks that the two lists are as long.
+  The first term ranks the others; it does not make them wrong. `teater_category_ids` is not made required: a
+  record of a release before 2.1.0-beta may lack it, and keyword-extract now always writes it.
+- **Physical page numbers only (answer 5).** Every `page` the record names (`pages[]`, `lines[]`, `entities[]`,
+  `enrichment.items[]`, `keywords.pages[]`, the keys of `page_categories`) is the physical page number as a string,
+  `pages[].page` equal to `page_index`; `page_problems()` refuses a printed label (`iv`) or a page the record does not
+  have. The field stays a string, so a printed label can be added later without a type change. A 1.x record's
+  printed labels become the physical numbers when it migrates (`_physical_pages()`), every reference following.
+- **The names are ARÚP's (answer 6).** `lines[].unit: "block"`, the decode flags and the `split` limit were proposed
+  by this implementation and are confirmed; the descriptions say so.
+- **The stored bytes (answer 4).** AMČR stores the record exactly as the builder writes it:
+  `atrium_document.record_bytes()` is that form (UTF-8, `ensure_ascii=False`, `indent=2`, no final newline), which
+  `finalize()` writes and `scripts/record_from_answer.py` rebuilds from a service's JSON answer, checking the SHA-512
+  the answer's paradata name.
