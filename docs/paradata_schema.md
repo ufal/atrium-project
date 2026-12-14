@@ -50,8 +50,9 @@ facts, never reduced to one value. `para_licenses` keeps only the spelling of li
 * For the record (`atrium/document-json`): an input is the record version read; an output names the
   blocks **and fields** the run wrote, `record_fields` = `DocumentRecord.written()`.
 * `stored: false`: an intermediate that is not stored but reaches a stored distribution, such as
-  digital-convert's docproc of a mixed document, where the ATR's docproc is the stored one. It is
-  still named by its SHA-512. An intermediate that reaches no stored distribution is not recorded,
+  digital-convert's docproc of a mixed document, which the pipeline's assemble step reads with the ATR's
+  to write the stored one (docproc 1.1 draft, ARUP-CAS/aiscr-docs-pipeline#22). It is still named by its
+  SHA-512. An intermediate that reaches no stored distribution is not recorded,
   except a command line's files (next item).
 * **A command line's files** (#84 decisions 1, 2): every file a batch run reads or writes that is not a
   distribution (a page image, a text, a table, a vocabulary, a prompt template) is an entry named by its
@@ -68,6 +69,10 @@ facts, never reduced to one value. `para_licenses` keeps only the spelling of li
   `stored: false`, for every office document, because the docproc's page numbers and boxes refer to it;
   the ATR and page-classification read it when it is handed over, and the step that reads it names it in
   `object`, `stored: false`.
+* The ATR's docproc of a mixed document's forced pages (`ATR_DOCPROC_DISTRIBUTION`, `docproc-atr`: a stand-in
+  name proposed in ARUP-CAS/aiscr-docs-pipeline#13) is **not stored**: the ATR names it in `result` and the
+  assemble step in `object`, both `stored: false`, so the ATR's run joins the stored docproc's paradata
+  (`paradata/atr/docproc-json`) with digital-convert's and the assemble step's.
 
 **Failure and limits.** A failed or incomplete step fails the job, so nothing is written to
 AMČR. `ParadataLogger.fail(error)` marks the run failed, and so does leaving its `with` block with an

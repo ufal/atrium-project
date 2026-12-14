@@ -40,7 +40,10 @@ writes the record the same way; what differs is which calls each tool makes.
 The record holds content only. It carries no run data, no licence and no layout: `provenance`,
 `assembled`, `derived_from`, `regenerable`, `forms`, `tables`, `content.reading_order`, the line
 styles and the page verdicts are gone, and the schema refuses each of them by name. The layout is
-docproc's (`atr/docproc-json`); a line names its docproc block in `lines[].block`. A record must
+docproc's (`atr/docproc-json`); a line names its docproc block in `lines[].block`. The page verdicts, the
+route of every page, whether it was forced to the ATR, and page warnings such as `possible_caption_loss` are in
+docproc's routing (docproc 1.1, the draft in ARUP-CAS/aiscr-docs-pipeline#21), which the record's paradata name by
+SHA-512. A record must
 have `schema_version`, `record_type`, `doc_id`, and `source` or a content block.
 
 **One line key.** A line is named by `page` and `line`. An `entities[]` row and an

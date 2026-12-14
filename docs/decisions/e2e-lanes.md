@@ -15,6 +15,23 @@ a quote are as of when it was written; the workflow is the authority on what hol
 What each lane proves, and its gaps, is in the responsibility map of [`ci_policy.md`](../ci_policy.md);
 the image side of both lanes is in [`docker-tool-reusable.md`](docker-tool-reusable.md).
 
+## 2026-12-14 — docproc 1.1 in both lanes (ARUP-CAS/aiscr-docs-pipeline#21, #22)
+
+**Decision.** Both lanes check docproc 1.1, the draft in ARUP-CAS/aiscr-docs-pipeline#21 at `ad08eb2`, against
+digital-convert's verbatim copy (`schemas/docproc/1.1/docproc.schema.json`; a text-only input against the same
+schema without page geometry, `docproc.flow.schema.json`). digital-convert's own docproc is checked
+`--unassembled`: a page it cannot read is routed `atr` in the routing only (only the ATR's page of it is ever
+stored), and nothing is forced. A mixed document
+is built from ONE docproc: the ATR stand-in writes the open ATR's current shape for the whole document, and
+`tools/e2e/docproc_assemble.py` keeps the ATR's page for each forced page and digital-convert's for the others,
+normalises the ATR's routes and line keys, and checks captions. `e2e_assert.py --text-layer-docproc` is gone. The
+scanned lane's stand-ins are 1.1 stored docprocs (points at 200 DPI, every page forced) and are now validated.
+**Why.** #22 proposes one source per page and the pipeline choosing the forced pages; the lanes prove the tools
+read and write that file before ARÚP confirms it.
+**Consequence.** `scan_page.docx` page 2 has no `figure` block in digital-convert's own docproc any more (an `atr`
+page is in the routing only); the stored docproc has the stand-in's. Until #22 confirms 1.1 the
+November path stays in ocr-postprocess, untested by these lanes.
+
 ## 2026-12-14 — a scan filling the page is no picture (atrium-digital-convert#5)
 
 **Decision.** The born-digital lane expects no `figure` block on the scanned pages of `ocr_layer.pdf` (pages 1 and

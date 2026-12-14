@@ -40,16 +40,16 @@ moved; 1.x records stay readable (see [Reading 1.x records](#reading-1x-records)
 **Content only.** The record holds what is known about the document. It holds no run data, no
 licence and no layout:
 
-| Removed in 2.0                                                         | Where it is now                                                                                              |
-|------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
-| `provenance` (contributors, `license`, `license_url`, `license_basis`) | the run's paradata `components` (facts only, no calculated licence) and its RO-Crate `CreateAction`          |
-| `assembled` (block stamps, `had_baseline`)                             | the paradata output entry: `record_fields`, the blocks and fields the run wrote (`DocumentRecord.written()`) |
-| `derived_from`, `regenerable`                                          | the paradata inputs and outputs, by AMČR distribution name and SHA-512                                       |
-| `tables`, `content.reading_order`, `lines[].group_id`, `lines[].style` | docproc (`atr/docproc-json`), the layout's one home; `lines[].block` joins a line to it                      |
-| `forms`                                                                | nowhere: removed, with no other home                                                                         |
-| `pages[].text_layer`, `needs_ocr`, `needs_ocr_reason`, `ocr`           | docproc's routing (`needsAtr`); a line says where its text came from (`text_source`)                         |
-| `source.sha256`                                                        | `source.sha512` only: one digest, of the original                                                            |
-| the `Garbage` and `Inverted` line categories                           | docproc line flags `decode:garbled`, `decode:inverted` (`atrium_vocab.DECODE_FLAGS`), which scoring may read |
+| Removed in 2.0                                                         | Where it is now                                                                                                             |
+|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `provenance` (contributors, `license`, `license_url`, `license_basis`) | the run's paradata `components` (facts only, no calculated licence) and its RO-Crate `CreateAction`                         |
+| `assembled` (block stamps, `had_baseline`)                             | the paradata output entry: `record_fields`, the blocks and fields the run wrote (`DocumentRecord.written()`)                |
+| `derived_from`, `regenerable`                                          | the paradata inputs and outputs, by AMČR distribution name and SHA-512                                                      |
+| `tables`, `content.reading_order`, `lines[].group_id`, `lines[].style` | docproc (`atr/docproc-json`), the layout's one home; `lines[].block` joins a line to it                                     |
+| `forms`                                                                | nowhere: removed, with no other home                                                                                        |
+| `pages[].text_layer`, `needs_ocr`, `needs_ocr_reason`, `ocr`           | docproc's routing (`route`, `text_layer_verdict`, `forced`, `reason`); a line says where its text came from (`text_source`) |
+| `source.sha256`                                                        | `source.sha512` only: one digest, of the original                                                                           |
+| the `Garbage` and `Inverted` line categories                           | docproc line flags `decode:garbled`, `decode:inverted` (`atrium_vocab.DECODE_FLAGS`), which scoring may read                |
 
 The schema declares each removed name with `not: {}`, so a record that carries one fails validation
 by name, and `DocumentRecord` refuses to write one: `add_derived_from()`, `add_regenerable()` and

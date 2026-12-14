@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """alto_to_docproc.py — the E2E's stand-in for the ATR: a docproc in the ATR's shape from an ALTO fixture.
 
-The scanned lane of e2e-pipeline-smoke.yml needs what the ATR writes for a scanned document since
-ARÚP's contract of 12 November 2026: a docproc (`atr/docproc-json`, #84 comment 1's schema), from which
-ocr-postprocess builds the record. CI has no ATR, so this writes one from the lane's ALTO fixture, the
-same file the page image is rendered from (tools/e2e/render_alto_page.py): the page's text and boxes
-agree with what page-classification sees.
+The scanned lane of e2e-pipeline-smoke.yml needs the docproc the pipeline stores for a scanned document:
+docproc 1.1 (`atr/docproc-json`, the draft in ARUP-CAS/aiscr-docs-pipeline#21, pending #22), from which
+ocr-postprocess builds the record. digital-convert finds no text layer on any page, so the pipeline forces
+every page to the ATR and the stored docproc is the ATR's pages. CI has no ATR, so this writes one from
+the lane's ALTO fixture, the same file the page image is rendered from (tools/e2e/render_alto_page.py):
+the page's text and boxes agree with what page-classification sees.
 
 It is a FIXTURE tool, not the converter of D31 (PCSS ALTO into docproc, unassigned in the contract):
 
-  * one docproc page per ALTO `Page` (`PHYSICAL_IMG_NR`, else the page's position), in px, the ALTO's
-    unit (`coordinateUnit: px`);
+  * one docproc page per ALTO `Page` (`PHYSICAL_IMG_NR`, else the page's position). The ALTO is in
+    pixels of the page rendered at `RENDER_DPI`, as the ATR renders a PDF page; docproc 1.1 is in points
+    of the displayed page (`coordinateUnit: pt`), so every size and box is scaled by 72 / `RENDER_DPI`
+    and the page records `renderDpi`;
   * one `text` block per `TextBlock`, in document order (`readingOrder`), its id `p<page>-b<n>`, its box
     the block's, its `content` the lines joined by a line break, one per visual line (ask 7), so the
     record gets visual lines, not one-unit blocks (D18 rule 5);
-  * the routing lists every page as `atr` (H5), a page with no text block as `empty`, and an empty page
-    has no `pages[]` entry (H5, D29);
-  * `processedAt` is fixed (the schema requires it; a fixture must not change on every run).
+  * the routing lists every page once, `pageCount` of them (H5): a page with text is routed `atr`,
+    forced (`no_text_layer`, digital-convert's reason) with the text-layer verdict `none`; a page with no
+    text block is `empty` with the verdict `blank`, and has no `pages[]` entry (H5, D29);
+  * no run data (no `pipeline`, `processedAt`, `sourceFormat`): those are the paradata's.
 
 Usage:
     python tools/e2e/alto_to_docproc.py fixtures/e2e/ALTO/CTX000000003.alto.xml \\
@@ -37,9 +41,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-#: The fixed `processedAt` of every fixture written here.
-PROCESSED_AT = "2026-11-14T00:00:00Z"
-PIPELINE = "pipeline-e2e/atrium-stand-in"
+#: The resolution the ALTO's pixels are at: the ATR's rendering of a PDF page (A4 is 1654 × 2339 px).
+RENDER_DPI = 200
+#: Why the pipeline forced a scanned page to the ATR: digital-convert's reason.
+FORCED_REASON = "no_text_layer"
+
+
+def _pt(value: float) -> float:
+    return round(value * 72.0 / RENDER_DPI, 2)
 
 
 def _local(tag: str) -> str:
@@ -77,7 +86,7 @@ def convert(alto_path: Path) -> Dict[str, Any]:
             entry: Dict[str, Any] = {
                 "id": f"p{number}-b{len(blocks)}",
                 "type": "text",
-                "bbox": [x, y, x + _num(block, "WIDTH"), y + _num(block, "HEIGHT")],
+                "bbox": [_pt(x), _pt(y), _pt(x + _num(block, "WIDTH")), _pt(y + _num(block, "HEIGHT"))],
                 "readingOrder": len(blocks),
                 "content": "\n".join(lines),
             }
@@ -90,20 +99,30 @@ def convert(alto_path: Path) -> Dict[str, Any]:
             pages.append(
                 {
                     "pageNumber": number,
-                    "width": _num(page, "WIDTH"),
-                    "height": _num(page, "HEIGHT"),
-                    "coordinateUnit": "px",
+                    "width": _pt(_num(page, "WIDTH")),
+                    "height": _pt(_num(page, "HEIGHT")),
+                    "coordinateUnit": "pt",
+                    "renderDpi": RENDER_DPI,
                     "blocks": blocks,
                 }
             )
-        routing.append({"page": number, "route": "atr" if blocks else "empty", "text_layer": False})
+        if blocks:
+            routing.append(
+                {
+                    "page": number,
+                    "route": "atr",
+                    "text_layer_verdict": "none",
+                    "forced": True,
+                    "forced_reason": FORCED_REASON,
+                }
+            )
+        else:
+            routing.append({"page": number, "route": "empty", "text_layer_verdict": "blank", "forced": False})
     if not routing:
         raise ValueError(f"{alto_path}: no ALTO Page")
     document: Dict[str, Any] = {
-        "version": "1.0",
-        "pipeline": PIPELINE,
-        "processedAt": PROCESSED_AT,
-        "sourceFormat": "pdf-scanned",
+        "version": "1.1",
+        "pageCount": len(routing),
         "pages": pages,
         "metadata": {"routing": {"pages": routing}},
     }
