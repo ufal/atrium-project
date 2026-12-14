@@ -6,7 +6,11 @@ record from it (`build_record.py`). The E2E lanes check the docproc on its own b
 built. The shape is docproc 1.1, the draft in ARUP-CAS/aiscr-docs-pipeline#21 (pending #22):
 
   * the schema: the 1.1 draft as digital-convert vendors it (`schemas/docproc/1.1/docproc.schema.json`),
-    passed with `--schema` from the lane's checkout;
+    passed with `--schema` from the lane's checkout. With `--flow-schema` (digital-convert's
+    `docproc.flow.schema.json`), a docproc without full geometry (a page without `width`/`height`, a
+    block without `bbox`: an office text box or drawing the rendering could not place) is validated
+    against that profile instead, as digital-convert validates it (`docproc_writer.schema_of`); the
+    lanes pass it for office documents only, so a PDF is always held to the draft;
   * the routing lists every page 1..`pageCount` exactly once, each `digital-convert`, `atr` or `empty`
     (H5, D29); a page routed `empty` has no `pages[]` entry, a page routed `digital-convert` has one;
     a page routed `atr` has one in a stored (assembled) docproc, the ATR's, and none in digital-convert's
@@ -100,6 +104,19 @@ def _check_blocks(number: int, page: Dict[str, Any], problems: List[str]) -> boo
                 f"page {number}: caption {block.get('id')} names {block.get('parentBlockId')!r}, not a block of its page"
             )
     return has_figure
+
+
+def missing_geometry(document: Dict[str, Any]) -> int:
+    """How many pages without a size and blocks without a box the docproc has: the geometry the 1.1 draft
+    requires (digital-convert's `docproc_writer.has_geometry`, mirrored: the hub cannot import it)."""
+    count = 0
+    for page in document.get("pages") or []:
+        if not isinstance(page, dict):
+            continue
+        if not (page.get("width") and page.get("height")):
+            count += 1
+        count += sum(1 for block in page.get("blocks") or [] if isinstance(block, dict) and "bbox" not in block)
+    return count
 
 
 def check(
@@ -202,6 +219,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("docproc", type=Path, help="the docproc document to check")
     parser.add_argument("--schema", type=Path, default=None, help="the docproc JSON Schema to validate against")
     parser.add_argument(
+        "--flow-schema",
+        type=Path,
+        default=None,
+        help="the flow profile, for a docproc without full geometry (an office document's unplaced text box or "
+        "drawing): validated against it instead of --schema",
+    )
+    parser.add_argument(
         "--unassembled",
         action="store_true",
         help="digital-convert's own docproc: its `atr` pages are routing only, and nothing is forced",
@@ -225,9 +249,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         document = json.loads(args.docproc.read_text(encoding="utf-8"))
         schema = json.loads(args.schema.read_text(encoding="utf-8")) if args.schema else None
+        unplaced = missing_geometry(document) if args.flow_schema else 0
+        if unplaced:
+            schema = json.loads(args.flow_schema.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         print(f"docproc_assert: {exc}", file=sys.stderr)
         return 2
+    if unplaced:
+        print(f"ℹ️  {args.docproc.name}: flow profile: {unplaced} page(s) or block(s) without a size or box")
     problems = check(
         document, schema, args.expect_atr_pages, args.expect_forced, args.expect_figure_pages, args.unassembled
     )

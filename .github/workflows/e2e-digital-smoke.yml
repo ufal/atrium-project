@@ -225,8 +225,15 @@ jobs:
           set -euo pipefail
           SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.schema.json
           FLOW_SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.flow.schema.json
-          schema_of() {  # $1 = fixture: a text-only input has no page geometry (the flow schema)
-            case "$1" in *.csv|*.txt|*.tsv|*.json|*.xlsx|*.xls|*.ods) echo "$FLOW_SCHEMA" ;; *) echo "$SCHEMA" ;; esac
+          schema_args() {  # $1 = fixture: the schema docproc_assert holds its docproc to, as digital-convert
+                           # validates it (docproc_writer.schema_of): a PDF the draft alone; a text-only input
+                           # (no page geometry) the flow profile; an office document the draft, or the flow
+                           # profile when the rendering could not place a text box or drawing
+            case "$1" in
+              *.csv|*.txt|*.tsv|*.json|*.xlsx|*.xls|*.ods) echo "--schema $FLOW_SCHEMA" ;;
+              *.docx|*.doc|*.odt|*.rtf) echo "--schema $SCHEMA --flow-schema $FLOW_SCHEMA" ;;
+              *) echo "--schema $SCHEMA" ;;
+            esac
           }
           rendered_named() {  # $1 = the --rendered-out path, $2 = the run's paradata dir,
                               # $3 = no (not rendered) / named (not read, so not written) / written
@@ -276,7 +283,7 @@ jobs:
               --rendered-out "/workspace/work/docproc/$name.rendered.pdf" \
               --paradata-dir "/workspace/work/paradata/dc_$name"
             python tools/e2e/docproc_assert.py "work/docproc/$name.docproc.json" --unassembled \
-              --schema "$(schema_of "$fixture")" --expect-atr-pages "$atr" --expect-figure-pages "$figures"
+              $(schema_args "$fixture") --expect-atr-pages "$atr" --expect-figure-pages "$figures"
             rendered_named "work/docproc/$name.rendered.pdf" "work/paradata/dc_$name" "$rendered"
             set +e
             docker run --rm -v "$GITHUB_WORKSPACE:/workspace" \
@@ -531,6 +538,7 @@ jobs:
           expect 200 "" work/api/scan_page_docx.json "$code"
           part work/api/scan_page_docx.json docproc work/api/scan_page_docx.docproc.json
           python tools/e2e/docproc_assert.py work/api/scan_page_docx.docproc.json --unassembled --schema "$SCHEMA" \
+            --flow-schema "$FLOW_SCHEMA" \
             --expect-atr-pages 2 --expect-figure-pages none
           handed_over work/api/scan_page_docx.json yes
           code=$(build work/api/scan_page_docx.record.json work/api/scan_page_docx.docproc.json \
@@ -559,6 +567,7 @@ jobs:
           expect 200 "" work/api/photo_text.json "$code"
           part work/api/photo_text.json docproc work/api/photo_text.docproc.json
           python tools/e2e/docproc_assert.py work/api/photo_text.docproc.json --unassembled --schema "$SCHEMA" \
+            --flow-schema "$FLOW_SCHEMA" \
             --expect-atr-pages none --expect-figure-pages 1
           handed_over work/api/photo_text.json yes
           code=$(build work/api/photo_text.record.json work/api/photo_text.docproc.json \

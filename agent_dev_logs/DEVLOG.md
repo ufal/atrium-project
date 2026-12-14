@@ -4794,3 +4794,18 @@ candidates are six `.3` releases carrying #6's step 1.
   its comment still mentions a cron.
 * **Tests:** `pytest tests/` 944 passed; the shared modules' own 254 passed; `mkdocs build --strict` clean. A
   local run of the born-digital lane's CLI cases on the repos' code (no images) passes, the mixed one assembled.
+
+## 2026-12-14 (second round) — #117: the digital lane's red run, and the office documents' schema
+
+* **The run of 20:49 (run 49383386120, attempt 4)** pulled `atrium-digital-convert-digital:test` at 20:50:12, the
+  image from before #46 (`sha256:a5c08362…`); #46's merge published the 1.1 image (`sha256:d9264f4f…`, revision
+  `cf28aaf`) at 20:51:48, and ocr-postprocess's (#36) was still building. A race: the lanes run `:test`, so they
+  are re-run only once both publish runs are green.
+* **What the fresh images would hit next** (every lane case run locally on `test` of digital-convert and
+  ocr-postprocess): `rich.docx`'s framed note cannot be placed on the rendering, so its block has no box and
+  digital-convert validates the docproc against the flow profile; the lane held every `.docx` to the draft.
+  `docproc_assert.py --flow-schema` takes the flow profile for a docproc without full geometry, and the lane passes
+  it for office documents only (`schema_args()`); a PDF stays held to the draft. The rest passes, the mixed
+  `scan_page.pdf` and `scan_page.docx` assembled and built.
+* **No shared file changed**, so the tools' pins at `f5c75be` stay valid.
+* **Tests:** `tests/test_e2e_docproc.py` (the unplaced block, with and without `--flow-schema`).

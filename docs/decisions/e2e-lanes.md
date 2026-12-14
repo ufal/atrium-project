@@ -19,7 +19,9 @@ the image side of both lanes is in [`docker-tool-reusable.md`](docker-tool-reusa
 
 **Decision.** Both lanes check docproc 1.1, the draft in ARUP-CAS/aiscr-docs-pipeline#21 at `ad08eb2`, against
 digital-convert's verbatim copy (`schemas/docproc/1.1/docproc.schema.json`; a text-only input against the same
-schema without page geometry, `docproc.flow.schema.json`). digital-convert's own docproc is checked
+schema without page geometry, `docproc.flow.schema.json`; an office document against the draft, or the flow profile
+when the rendering could not place a text box or drawing, as digital-convert validates it — `rich.docx`'s framed
+note has no box; a PDF never). digital-convert's own docproc is checked
 `--unassembled`: a page it cannot read is routed `atr` in the routing only (only the ATR's page of it is ever
 stored), and nothing is forced. A mixed document
 is built from ONE docproc: the ATR stand-in writes the open ATR's current shape for the whole document, and
