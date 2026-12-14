@@ -40,8 +40,9 @@ format: the ATR writes it for scanned pages, and ARÚP versions its schema and v
 outputs against it. In AMČR it is the distribution `atr/docproc-json`, one stored per document.
 
 **Where ATRIUM uses it.** digital-convert writes docproc for a born-digital file, with a verdict for every
-page; when a page needs text recognition, the ATR's docproc is the stored one. ocr-postprocess builds the
-ATRIUM record from it, and for a mixed document merges the two. digital-convert keeps the copies of the
+page; when a page needs text recognition, the pipeline forces it to the ATR and, under the docproc 1.1 draft
+([ARUP-CAS/aiscr-docs-pipeline#21](https://github.com/ARUP-CAS/aiscr-docs-pipeline/pull/21)), stores one docproc
+assembled one source per page. ocr-postprocess builds the ATRIUM record from it. digital-convert keeps the copies of the
 schema it validates against, and the changes ÚFAL proposed, in
 [`schemas/docproc/`](https://github.com/ufal/atrium-digital-convert/blob/test/schemas/docproc/README.md).
 
@@ -853,7 +854,8 @@ belongs to AMČR.
 file goes through it whole when digital-convert finds a page without usable text (for an office file, a page
 with no text of its own that shows a picture), with those pages marked. page-classification classifies those
 pages and the pages with a picture, chart or drawing beside it, and ocr-postprocess builds the record from
-the ATR's docproc. An ATR failure fails the job.
+the stored docproc (under the 1.1 draft, the ATR's forced pages and digital-convert's others, assembled by the
+pipeline). An ATR failure, or a forced page the ATR does not return, fails the job.
 
 **Onward:** [the route through the pipeline](pipelines.md#the-route-through-the-pipeline)
 

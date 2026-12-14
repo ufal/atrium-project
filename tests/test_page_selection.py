@@ -1,6 +1,7 @@
 """Which pages page-classification classifies (atrium-project#84 decision 4; shared
-`atrium_page_selection`): the forced pages, in either producer's docproc, and the pages with figure
-blocks (decision 6).
+`atrium_page_selection`) on docproc 1.1 (the draft in ARUP-CAS/aiscr-docs-pipeline#21): the pages
+digital-convert routes `atr` on its own docproc, the forced pages on the assembled one, and the pages
+with figure blocks (decision 6).
 
 Run: pytest tests/test_page_selection.py
 """
@@ -19,66 +20,94 @@ if str(_SHARED) not in sys.path:
 import atrium_page_selection as sel  # noqa: E402
 
 
-def _page(number, *types, needs_atr=False):
-    page = {
-        "pageNumber": number,
-        "blocks": [{"id": f"p{number}-b{i}", "type": t, "readingOrder": i} for i, t in enumerate(types)],
-    }
-    if needs_atr:
-        page["needsAtr"] = True
-    return page
+def _page(number, *types, figure_text=False):
+    blocks = [{"id": f"p{number}-b{i}", "type": t, "readingOrder": i} for i, t in enumerate(types)]
+    if figure_text:
+        blocks.append(
+            {
+                "id": f"p{number}-b{len(blocks)}",
+                "type": "text",
+                "readingOrder": len(blocks),
+                "readingOrderRole": "figure-text",
+                "parent": f"p{number}-b0",
+            }
+        )
+    return {"pageNumber": number, "blocks": blocks}
+
+
+def _route(page, route, verdict, forced=False, reason=None):
+    row = {"page": page, "route": route, "text_layer_verdict": verdict, "forced": forced}
+    if forced:
+        row["forced_reason"] = reason
+    elif reason:
+        row["reason"] = reason
+    return row
 
 
 def digital_convert():
-    """digital-convert's docproc: page 2 forced, page 3 shows a photo, page 4 is text only."""
+    """digital-convert's own docproc: page 2 has no text layer (routed `atr`, routing only), page 3 shows a
+    photo, page 4 is a table, page 5 is blank, page 6 a plan whose labels are figure text."""
     return {
-        "version": "1.0",
-        "pages": [_page(1, "paragraph"), _page(2, needs_atr=True), _page(3, "paragraph", "figure"), _page(4, "table")],
+        "version": "1.1",
+        "pageCount": 6,
+        "pages": [
+            _page(1, "paragraph"),
+            _page(3, "paragraph", "figure"),
+            _page(4, "table"),
+            _page(6, "figure", figure_text=True),
+        ],
         "metadata": {
             "routing": {
                 "pages": [
-                    {"page": 1, "route": "text-layer"},
-                    {"page": 2, "route": "atr"},
-                    {"page": 3, "route": "text-layer"},
-                    {"page": 4, "route": "text-layer"},
-                    {"page": 5, "route": "empty"},
+                    _route(1, "digital-convert", "digital"),
+                    _route(2, "atr", "none", reason="no_text_layer"),
+                    _route(3, "digital-convert", "digital"),
+                    _route(4, "digital-convert", "digital"),
+                    _route(5, "empty", "blank"),
+                    _route(6, "digital-convert", "digital"),
                 ]
             }
         },
     }
 
 
-def atr(echo=True):
-    """The ATR's docproc of the same document: every page routed `atr`, page 2 echoed as forced."""
-    routing = [{"page": n, "route": "atr"} for n in (1, 2, 3, 4)]
-    if echo:
-        routing[1].update(forced=True, forced_reason="no text layer")
-    return {
-        "version": "1.0",
-        "pipeline": "pipeline-e2e",
-        "pages": [_page(1, "text"), _page(2, "figure", "text"), _page(3, "text", "image"), _page(4, "table")],
-        "metadata": {"routing": {"pages": routing}},
-    }
+def assembled(*, unforced_atr=False):
+    """The assembled docproc of the same document: page 2 forced and read by the ATR; with `unforced_atr`
+    page 4 too, read by the ATR without being forced (the November whole-document call)."""
+    doc = digital_convert()
+    doc["pages"].insert(1, _page(2, "figure", "text"))
+    routing = doc["metadata"]["routing"]["pages"]
+    routing[1] = _route(2, "atr", "none", forced=True, reason="no_text_layer")
+    if unforced_atr:
+        routing[3] = _route(4, "atr", "digital")
+    return doc
 
 
-def test_digital_converts_forced_pages_come_from_needs_atr_and_route():
-    assert sel.forced_pages(digital_convert()) == [2]
+def test_digital_converts_atr_pages_are_routing_entries():
+    assert sel.atr_pages(digital_convert()) == [2]
+    assert sel.forced_pages(digital_convert()) == []
 
 
-def test_the_atrs_forced_pages_are_the_echo_not_its_routes():
-    assert sel.forced_pages(atr()) == [2]
-    assert sel.forced_pages(atr(echo=False)) == []
+def test_the_assembled_docprocs_forced_pages_are_the_forced_entries_not_its_atr_routes():
+    assert sel.forced_pages(assembled()) == [2]
+    assert sel.forced_pages(assembled(unforced_atr=True)) == [2]
+    assert sel.atr_pages(assembled(unforced_atr=True)) == [2, 4]
 
 
-def test_figure_pages_read_figure_image_and_chart_blocks():
-    assert sel.figure_pages(digital_convert()) == [3]
-    assert sel.figure_pages(atr()) == [2, 3]
+def test_figure_pages_read_figure_image_and_chart_blocks_not_figure_text():
+    assert sel.figure_pages(digital_convert()) == [3, 6]
+    assert sel.figure_pages(assembled()) == [2, 3, 6]
 
 
-def test_the_selection_is_forced_and_figure_pages():
-    assert sel.select_pages(digital_convert()) == [2, 3]
-    assert sel.select_pages(atr()) == [2, 3]
-    assert sel.select_pages_of([digital_convert(), atr(echo=False)]) == [2, 3]
+def test_the_selection_is_forced_and_figure_pages_on_either_docproc():
+    assert sel.select_pages(digital_convert(), assembled=False) == [2, 3, 6]
+    assert sel.select_pages(assembled(), assembled=True) == [2, 3, 6]
+    assert sel.select_pages(assembled(unforced_atr=True), assembled=True) == [2, 3, 6]
+
+
+def test_the_caller_says_which_docproc_it_passes():
+    with pytest.raises(TypeError):
+        sel.select_pages(digital_convert())  # type: ignore[call-arg]
 
 
 def test_a_rule_has_a_statement_and_an_unknown_rule_fails():

@@ -934,34 +934,64 @@ def test_cli_accepts_the_73_flags(tmp_path, record):
 # ── the record against its stored docproc (`--docproc`; D26, D29, H6) and H3 ────────────────────
 
 
-def _stored_docproc(empty_page=None):
-    """The stored docproc `_digital_record()` was built from: the ATR's own blocks, as for a mixed
-    document (H6), with every page routed."""
+def _stored_docproc(empty_page=None, atr_page=False, forced=False):
+    """The stored docproc 1.1 `_digital_record()` was built from: every page routed once; with `atr_page`,
+    page 2 was read by the ATR (an assembled mixed document), with `forced` because the caller forced it."""
     pages = [
         {
             "pageNumber": 1,
             "width": 595,
             "height": 842,
-            "blocks": [{"id": f"p1-b{n}", "type": "text", "bbox": [0, 0, 1, 1], "readingOrder": n} for n in (1, 2, 3)],
+            "coordinateUnit": "pt",
+            "blocks": [
+                {"id": f"p1-b{n}", "type": "paragraph", "bbox": [0, 0, 1, 1], "readingOrder": n - 1, "content": "x"}
+                for n in (1, 2, 3)
+            ],
         },
         {
             "pageNumber": 2,
             "width": 595,
             "height": 842,
-            "blocks": [{"id": "p2-b1", "type": "text", "bbox": [0, 0, 1, 1], "readingOrder": 0}],
+            "coordinateUnit": "pt",
+            "blocks": [{"id": "p2-b1", "type": "text", "bbox": [0, 0, 1, 1], "readingOrder": 0, "content": "x"}],
         },
     ]
-    routing = [{"page": 1, "route": "atr"}, {"page": 2, "route": "atr"}]
+    routing = [{"page": 1, "route": "digital-convert", "text_layer_verdict": "digital", "forced": False}]
+    if atr_page:
+        row = {"page": 2, "route": "atr", "text_layer_verdict": "none", "forced": forced}
+        if forced:
+            row["forced_reason"] = "no_text_layer"
+        routing.append(row)
+    else:
+        routing.append({"page": 2, "route": "digital-convert", "text_layer_verdict": "digital", "forced": False})
     if empty_page:
-        routing.append({"page": empty_page, "route": "empty"})
-    return {"version": "1.0", "pipeline": "pipeline-e2e", "pages": pages, "metadata": {"routing": {"pages": routing}}}
+        routing.append({"page": empty_page, "route": "empty", "text_layer_verdict": "blank", "forced": False})
+    return {"version": "1.1", "pageCount": len(routing), "pages": pages, "metadata": {"routing": {"pages": routing}}}
 
 
 def test_a_record_that_matches_its_stored_docproc_passes(tmp_path, capsys):
     final = _write(tmp_path, "mixed.json", _with_atr_page(_digital_record()))
-    docproc = _write(tmp_path, "mixed.atr.docproc.json", _stored_docproc())
+    docproc = _write(tmp_path, "mixed.docproc.json", _stored_docproc(atr_page=True))
     e2e_assert.assert_document_contract(final, llm_stage_ran=False, expect_atr_pages=True, docproc=docproc)
     assert "every line's block is the stored docproc's" in capsys.readouterr().out
+
+
+def test_a_line_whose_text_source_is_not_its_pages_route_fails(tmp_path):
+    """docproc 1.1 assembles one source per page: an ATR line on a page kept from digital-convert is a
+    mislabelled line (the bug the 1.0 reader had)."""
+    final = _write(tmp_path, "mixed.json", _with_atr_page(_digital_record()))
+    docproc = _write(tmp_path, "rich.docproc.json", _stored_docproc())
+    with pytest.raises(AssertionError, match="text_source is not their page's route"):
+        e2e_assert.assert_document_contract(final, llm_stage_ran=False, expect_atr_pages=True, docproc=docproc)
+
+
+def test_routing_must_cover_every_page_of_the_count(tmp_path):
+    stored = _stored_docproc()
+    stored["pageCount"] = 3
+    final = _write(tmp_path, "rich.json", _digital_record())
+    docproc = _write(tmp_path, "rich.docproc.json", stored)
+    with pytest.raises(AssertionError, match="routes every page of the original exactly once"):
+        e2e_assert.assert_document_contract(final, llm_stage_ran=False, docproc=docproc)
 
 
 def test_a_line_naming_a_block_the_stored_docproc_lacks_fails(tmp_path):
@@ -999,55 +1029,34 @@ def test_page_categories_on_a_mixed_record_only_on_the_forced_and_figure_pages(t
     wrong = _write(tmp_path, "wrong.json", record)
     with pytest.raises(AssertionError, match="neither forced to the ATR nor hold a figure block"):
         e2e_assert.assert_document_contract(wrong, llm_stage_ran=False, expect_atr_pages=True)
-    # Page 1 kept its text layer but shows a picture: a figure block in digital-convert's docproc.
-    digital = {
-        "version": "1.1",
-        "pages": [
-            {"pageNumber": 1, "needsAtr": False, "blocks": [{"id": "p1-b4", "type": "figure", "readingOrder": 4}]},
-            {"pageNumber": 2, "needsAtr": True, "blocks": []},
-        ],
-        "metadata": {"routing": {"pages": [{"page": 1, "route": "text-layer"}, {"page": 2, "route": "atr"}]}},
-    }
-    text_layer = _write(tmp_path, "mixed.docproc.json", digital)
-    e2e_assert.assert_document_contract(
-        wrong, llm_stage_ran=False, expect_atr_pages=True, text_layer_docproc=text_layer
-    )
-    assert "page categories on the forced and figure pages only: ['1', '2']" in capsys.readouterr().out
-    # The ATR found the figure, digital-convert did not: the union of the two still selects page 1.
-    digital["pages"][0]["blocks"] = []
-    text_layer = _write(tmp_path, "mixed.docproc.json", digital)
-    stored = _stored_docproc()
-    stored["pages"][0]["blocks"].append({"id": "p1-b4", "type": "image", "bbox": [0, 0, 1, 1], "readingOrder": 4})
-    stored["metadata"]["routing"]["pages"][1]["forced"] = True
-    docproc = _write(tmp_path, "mixed.atr.docproc.json", stored)
-    e2e_assert.assert_document_contract(
-        wrong, llm_stage_ran=False, expect_atr_pages=True, docproc=docproc, text_layer_docproc=text_layer
-    )
+    # Page 1 kept its text layer but shows a picture: a figure block in the stored docproc's page 1.
+    stored = _stored_docproc(atr_page=True, forced=True)
+    stored["pages"][0]["blocks"].append({"id": "p1-b4", "type": "figure", "bbox": [0, 0, 1, 1], "readingOrder": 3})
+    docproc = _write(tmp_path, "mixed.docproc.json", stored)
+    e2e_assert.assert_document_contract(wrong, llm_stage_ran=False, expect_atr_pages=True, docproc=docproc)
     assert "page categories on the forced and figure pages only: ['1', '2']" in capsys.readouterr().out
 
 
-def test_the_forced_pages_are_read_from_the_stored_docprocs_echo(tmp_path, capsys):
-    """D27: which pages the ATR read is the stored docproc's forced echo, when it has one; a forced office
-    page is read as a forced PDF page (#84 decision 3), its lines the ATR's."""
+def test_the_forced_pages_are_read_from_the_stored_docprocs_routing(tmp_path, capsys):
+    """D27: which pages the ATR read is the stored docproc's `forced`; a forced office page is read as a
+    forced PDF page (#84 decision 3), its lines the ATR's."""
     record = _with_atr_page(_digital_record())
     record["lines"].append({"page": "2", "line": 2, "text": "Plán sondy", "block": "p2-b1", "text_source": "atr"})
     record["page_categories"] = {"2": "TEXT_T"}
     record["pages"][1].update(category="TEXT_T", category_confidence=0.9)
-    stored = _stored_docproc()
-    stored["metadata"]["routing"]["pages"][1].update(forced=True, forced_reason="the page shows only a picture")
     final = _write(tmp_path, "office.json", record)
-    docproc = _write(tmp_path, "office.atr.docproc.json", stored)
+    docproc = _write(tmp_path, "office.docproc.json", _stored_docproc(atr_page=True, forced=True))
     e2e_assert.assert_document_contract(final, llm_stage_ran=False, expect_atr_pages=True, docproc=docproc)
     out = capsys.readouterr().out
     assert "page(s) ['2'] re-acquired by the ATR" in out
     assert "page categories on the forced and figure pages only: ['2']" in out
 
 
-def test_cli_accepts_a_text_layer_docproc(tmp_path):
+def test_cli_no_longer_takes_a_text_layer_docproc(tmp_path):
+    """docproc 1.1: one assembled docproc per document, so the two-docproc option is gone."""
     final = _write(tmp_path, "rich.json", _digital_record())
-    digital = {"version": "1.1", "pages": [{"pageNumber": 1, "blocks": []}, {"pageNumber": 2, "blocks": []}]}
-    text_layer = _write(tmp_path, "rich.docproc.json", digital)
-    assert e2e_assert.main([final, "--llm-stage-ran", "false", "--text-layer-docproc", text_layer]) == 0
+    with pytest.raises(SystemExit):
+        e2e_assert.main([final, "--llm-stage-ran", "false", "--text-layer-docproc", final])
 
 
 def test_cli_accepts_docproc(tmp_path):

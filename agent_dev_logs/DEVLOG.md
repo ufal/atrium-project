@@ -4771,3 +4771,41 @@ candidates are six `.3` releases carrying #6's step 1.
   images): all 14 cases' docprocs, the mixed stand-ins, `build_record.py` and `e2e_assert.py` on every case, and the
   `vector_plan.pdf` and `sample.xlsx` checks. The services step needs the images: run by dispatch.
 * **Not pushed.**
+
+## 2026-12-14 — docproc 1.1 in the shared modules, the E2E harness, the lanes and the site (ARUP-CAS/aiscr-docs-pipeline#21, #22)
+
+* **Asked (motyc, 12-13, aiscr-docs-pipeline#17, #13, #22):** can the pipeline build the docproc 1.1 draft from our
+  outputs and can ocr-postprocess read it; can a page warning be recovered after delivery; how to name the temporary
+  docprocs so the stored one's paradata keep both histories. **The user (12-14):** move the hub docs, GHP, GHA,
+  tests and code to 1.1; the PRs merge before the cluster checks run.
+* **Built (not pushed):**
+  * Shared: `atrium_page_selection.py` reads 1.1 (`forced_pages` = `forced: true`, `atr_pages`,
+    `select_pages(..., assembled=)`); `docproc-atr`, a stand-in distribution for the ATR's docproc of the forced
+    pages, not stored, so the ATR's run joins `paradata/atr/docproc-json` (a shared test merges such a job); the
+    record schema's and the service's `needs_atr` wording. Re-vendored into the six tools.
+  * `tools/e2e/docproc_assemble.py`: the pipeline's assemble step as the lanes and the cluster checks run it (one
+    source per page, the ATR's current output normalised, the caption check adding `possible_caption_loss`, every
+    gap an error, its run in paradata). `atr_standin.py` writes the open ATR's current shape; `alto_to_docproc.py`
+    writes 1.1 stored docprocs (points at 200 DPI, every page forced; fixtures regenerated); `docproc_assert.py`
+    checks 1.1 (`--unassembled` for digital-convert's own); `e2e_assert.py` takes one assembled docproc.
+  * Lanes: both validate against digital-convert's vendored draft (the scanned lane validated against nothing);
+    the mixed cases go through the stand-in and the assembler. The site and the docs say 1.1, pending #22.
+* **Flagged, not changed (one PR per issue):** `pages.yml` deploys on `push: main` (the documented exception), and
+  its comment still mentions a cron.
+* **Tests:** `pytest tests/` 944 passed; the shared modules' own 254 passed; `mkdocs build --strict` clean. A
+  local run of the born-digital lane's CLI cases on the repos' code (no images) passes, the mixed one assembled.
+
+## 2026-12-14 (second round) — #117: the digital lane's red run, and the office documents' schema
+
+* **The run of 20:49 (run 49383386120, attempt 4)** pulled `atrium-digital-convert-digital:test` at 20:50:12, the
+  image from before #46 (`sha256:a5c08362…`); #46's merge published the 1.1 image (`sha256:d9264f4f…`, revision
+  `cf28aaf`) at 20:51:48, and ocr-postprocess's (#36) was still building. A race: the lanes run `:test`, so they
+  are re-run only once both publish runs are green.
+* **What the fresh images would hit next** (every lane case run locally on `test` of digital-convert and
+  ocr-postprocess): `rich.docx`'s framed note cannot be placed on the rendering, so its block has no box and
+  digital-convert validates the docproc against the flow profile; the lane held every `.docx` to the draft.
+  `docproc_assert.py --flow-schema` takes the flow profile for a docproc without full geometry, and the lane passes
+  it for office documents only (`schema_args()`); a PDF stays held to the draft. The rest passes, the mixed
+  `scan_page.pdf` and `scan_page.docx` assembled and built.
+* **No shared file changed**, so the tools' pins at `f5c75be` stay valid.
+* **Tests:** `tests/test_e2e_docproc.py` (the unplaced block, with and without `--flow-schema`).

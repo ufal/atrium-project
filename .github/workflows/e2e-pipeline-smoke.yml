@@ -81,6 +81,7 @@ on:
       - "fixtures/atrium_document.seed.example.json"
       - "docs/templates/shared/atrium_document.py"
       - "docs/templates/shared/atrium_document.schema.json"
+      - "docs/templates/shared/atrium_page_selection.py"
       - "docs/templates/shared/atrium_rocrate.py"
       - "docs/templates/shared/atrium_vocab.py"
       - "tools/ci/rocrate_check.py"
@@ -121,6 +122,17 @@ jobs:
       # History: docs/decisions/e2e-lanes.md#hub-checkout
       - name: Checkout ATRIUM Hub Repository
         uses: actions/checkout@v7
+
+      # The docproc 1.1 schema (the draft in ARUP-CAS/aiscr-docs-pipeline#21) as digital-convert vendors
+      # it, so the stand-in's stored docproc is validated against the schema the producers use. The
+      # ref follows the image channel, as in e2e-digital-smoke.yml.
+      - name: Checkout atrium-digital-convert (docproc schema)
+        uses: actions/checkout@v7
+        with:
+          repository: ufal/atrium-digital-convert
+          ref: ${{ env.IMAGE_TAG == 'test' && 'test' || '' }}
+          path: work/digital-convert-src
+          sparse-checkout: schemas/docproc
 
       # Before anything is pulled: a name with no fixture pair (a typo in a workflow_call
       # caller, which has no choice list) would otherwise surface as a `cp` error after
@@ -235,9 +247,10 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          # The stand-in holds to the hand-over rules first: every page routed, an empty page with
-          # no pages[] entry (H5), no run data (D1).
-          python tools/e2e/docproc_assert.py "work/docproc/${E2E_DOC}.atr.docproc.json" --expect-atr-pages all
+          # The stand-in holds to the hand-over rules first: docproc 1.1, every page routed once and
+          # forced to the ATR, an empty page with no pages[] entry (H5), no run data (D1).
+          python tools/e2e/docproc_assert.py "work/docproc/${E2E_DOC}.atr.docproc.json" \
+            --schema work/digital-convert-src/schemas/docproc/1.1/docproc.schema.json --expect-atr-pages all
           ID_ARGS=(--doc-id "${E2E_DOC}")
           if [ "$E2E_SEED" = "true" ]; then
             ID_ARGS=(--seed /workspace/work/doc_json/0_seed.json)

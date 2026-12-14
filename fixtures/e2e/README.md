@@ -1,7 +1,8 @@
 # E2E pipeline smoke fixtures — default `CTX000000003`
 
-The fixtures of the hub's end-to-end lanes. The scanned-document lane starts from a docproc in the ATR's
-shape, `docproc/<id>.atr.docproc.json`: a stand-in for the ATR, written from `ALTO/<id>.alto.xml` by
+The fixtures of the hub's end-to-end lanes. The scanned-document lane starts from the stored docproc 1.1 of a
+scan (the draft in ARUP-CAS/aiscr-docs-pipeline#21: every page forced to the ATR, in points at 200 DPI),
+`docproc/<id>.atr.docproc.json`: a stand-in for the ATR, written from `ALTO/<id>.alto.xml` by
 [`tools/e2e/alto_to_docproc.py`](../../tools/e2e/alto_to_docproc.py) (`--check` says whether they are
 current). The chain is ocr-postprocess (the record from docproc) → page-classification → nlp-enrich →
 keyword-extract, and each record is checked against the stand-in it was built from
@@ -9,9 +10,9 @@ keyword-extract, and each record is checked against the stand-in it was built fr
 stand-in's source and the page image's; `DOC_LINE_CATEG/` is no longer read by the lane.
 
 `mixed/scan_page.page2.txt` is the born-digital lane's OCR text for the picture page of digital-convert's
-`scan_page.pdf` (an office document never goes to the ATR, so the mixed case is a PDF):
-[`tools/e2e/atr_standin.py`](../../tools/e2e/atr_standin.py) writes an ATR stand-in from digital-convert's docproc
-with it, and ocr-postprocess builds the mixed record from both.
+`scan_page.pdf` and `scan_page.docx`: [`tools/e2e/atr_standin.py`](../../tools/e2e/atr_standin.py) writes the open
+ATR's output from digital-convert's docproc with it, [`tools/e2e/docproc_assemble.py`](../../tools/e2e/docproc_assemble.py)
+assembles the stored docproc one source per page, and ocr-postprocess builds the mixed record from that one file.
 
 The lanes run on the hub's pull requests that touch them, and by dispatch. The rest of this file describes the
 fixtures and, as history, the route the lane ran before record schema 2.0

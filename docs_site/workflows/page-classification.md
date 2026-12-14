@@ -132,7 +132,8 @@ rows ocr-postprocess builds.
 ## Where it sits
 
 * **Beside the ATR** in the AMČR pipeline: it classifies the pages that go to the ATR and the pages with
-  `figure` blocks in digital-convert's docproc (the pipeline's route step selects them, and the run's paradata
+  `figure` blocks in digital-convert's docproc (the pipeline's route step selects them with
+  `atrium_page_selection.select_pages(..., assembled=False)`, and the run's paradata
   state the rule in `parameters.page_selection`), and its categories join the page rows of the record
   ocr-postprocess builds —
   [Pipelines → The route through the pipeline](../pipelines.md#the-route-through-the-pipeline) and

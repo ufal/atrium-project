@@ -22,10 +22,11 @@ OCR on it would only add errors. This workflow reads such a file directly and wr
 (`atr/docproc-json`), the format the ATR, AIS CR's text-recognition service, writes for scanned pages: the pages,
 the blocks in reading order with their lines (with their boxes, in a PDF or an office document), the headings,
 running headers and footers, footnotes and tables. It also checks the text layer of every page. A page whose layer
-is missing, does not decode to readable text or comes from an earlier OCR run is marked `needsAtr`, so that the
-whole document goes through the ATR with those pages forced; so is an office document's page with no text of its
-own (none outside its header and footer) that shows a picture, such as a pasted scan. No document is refused for its
-pages.
+is missing, does not decode to readable text or comes from an earlier OCR run is routed `atr`, with a reason; so is
+an office document's page with no text of its own (none outside its header and footer) that shows a picture, such
+as a pasted scan. The pipeline forces those pages to the ATR. No document is refused for its pages. The docproc is
+docproc 1.1, the draft in [ARUP-CAS/aiscr-docs-pipeline#21](https://github.com/ARUP-CAS/aiscr-docs-pipeline/pull/21),
+pending [#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22).
 [ocr-postprocess](ocr-postprocess.md) builds the ATRIUM document record from the docproc.
 
 ## At a glance
@@ -43,24 +44,26 @@ pages.
 
 ## Steps
 
-| # | Step                   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | In → out                    | Activity   |
-|---|------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|------------|
-| 1 | Read the file          | When an AMČR seed is sent, its `source.sha512` is checked against the file's bytes first, and a mismatch is refused. The type is recognised from the content, and decides the workflow. Visual: a light engine reads a PDF on its own pages, and an office document as its own text placed on the pages of a LibreOffice rendering. Textual: a spreadsheet keeps every non-empty cell as the sheet displays it, and a text file its lines.                                                                       | file → pages, blocks, lines | Converting |
-| 2 | Check the text layer   | Every page's text layer is tested: `digital` (it decodes), `garbled` (it does not), `ocr` (an earlier OCR run) or `none` (no text). A PDF page that is not `digital` is `needsAtr`, with a reason; an office page is `needsAtr` only by the PDF rule: no text of its own (none outside its header and footer) and a picture. A line that does not decode keeps the flag `decode:garbled` (`decode:inverted` for mirrored text): a verdict on its characters, apart from the line quality ocr-postprocess scores. | pages → verdicts            | Analyzing  |
-| 3 | Write the docproc      | Pages, blocks with their lines and boxes, headings, tables as cell grids, and the route of every page in `metadata.routing`: `text-layer`, `atr` or `empty`; a picture, chart or drawing is a `figure` block with its box. An empty page is routed `empty` and left out of `pages[]`. The docproc is validated against its schema; one that fails is never returned, and a limit that would cut content fails the job.                                                                                           | → docproc (JSON), paradata  | Converting |
-| 4 | Render, when asked for | The document is turned into annotated Markdown, page by page in reading order, with the layout carried in HTML comments: the one form in which a document is given to a language model, as in keyword-extract's whole-document runs.                                                                                                                                                                                                                                                                             | → Markdown                  | Converting |
+| # | Step                   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | In → out                    | Activity   |
+|---|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|------------|
+| 1 | Read the file          | When an AMČR seed is sent, its `source.sha512` is checked against the file's bytes first, and a mismatch is refused. The type is recognised from the content, and decides the workflow. Visual: a light engine reads a PDF on its own pages, and an office document as its own text placed on the pages of a LibreOffice rendering. Textual: a spreadsheet keeps every non-empty cell as the sheet displays it, and a text file its lines.                                                                                                                                                                                                                     | file → pages, blocks, lines | Converting |
+| 2 | Check the text layer   | Every page's text layer is tested: `digital` (it decodes), `garbled` (it does not), `ocr` (an earlier OCR run), `none` (no text) or `blank` (nothing on the rendered page). A PDF page that is neither `digital` nor `blank` is routed `atr`, with a reason code (`no_text_layer`, `suspected_ocr_layer`, `undecodable_text`, `lost_letters`, …); an office page only by the PDF rule: no text of its own (none outside its header and footer) and a picture. A line that does not decode keeps the flag `decode:garbled` (`decode:inverted` for mirrored text): a verdict on its characters, apart from the line quality ocr-postprocess scores.              | pages → verdicts            | Analyzing  |
+| 3 | Write the docproc      | Pages, blocks with their lines and boxes, headings, tables as cell grids, and every page of the original once in `metadata.routing` (`pageCount` of them): its route (`digital-convert`, `atr` or `empty`), its `text_layer_verdict`, `forced: false` and the reason; a picture, chart or drawing is a `figure` block with its box, its labels a `figure-text` block, a caption a `caption` block linked to it. A page routed `atr` or `empty` is left out of `pages[]`: only the ATR's page of an `atr` page is ever stored. The docproc is validated against its schema; one that fails is never returned, and a limit that would cut content fails the job. | → docproc (JSON), paradata  | Converting |
+| 4 | Render, when asked for | The document is turned into annotated Markdown, page by page in reading order, with the layout carried in HTML comments: the one form in which a document is given to a language model, as in keyword-extract's whole-document runs.                                                                                                                                                                                                                                                                                                                                                                                                                           | → Markdown                  | Converting |
 
 ## What you get
 
-The docproc: for every page, its size, its blocks in reading order with their lines and boxes, and its verdict in
-`textLayer`; for every page of the original, its route in `metadata.routing`. When no page needs the ATR, this
-docproc is the one stored for the document. When a page needs it, the ATR's docproc is the stored one, and this one
-is an intermediate that ocr-postprocess merges with it. An office document's text is what the file holds, read in
+The docproc: for every page it reads, its size and its blocks in reading order with their lines and boxes; for
+every page of the original, its route, its text-layer verdict and the reason in `metadata.routing`. When no page
+needs the ATR, this docproc is the one stored for the document. When a page needs it, the pipeline forces that page
+to the ATR and assembles the stored docproc one source per page: the ATR's pages for the forced ones, this
+docproc's pages for the others; this one is then an intermediate, not stored. An office document's text is what the file holds, read in
 full; one of its pages needs the ATR by the PDF rule, when it has no text of its own (none outside its header and
 footer) and shows a picture, such as a pasted scan, and the ATR then reads that page as it reads a PDF page. A
 picture, chart or drawing is a `figure` block with its box and nothing of the picture; with the forced pages, the
-pages with `figure` blocks are the ones page-classification reads. In a PDF only raster images are figures; a chart
-drawn as vectors is not. When the ATR or page-classification reads an office document, its rendered PDF comes with
+pages with `figure` blocks are the ones page-classification reads. In a PDF a plan, map or chart drawn as vectors
+is a figure too (ARÚP's answer of 8 December); its labels are the figure's text, a `text` block with
+`readingOrderRole: figure-text` whose `parent` is the figure. When the ATR or page-classification reads an office document, its rendered PDF comes with
 it; it is not stored, and every office document's paradata name it by its SHA-512, because its pages are the ones
 the docproc's page numbers and boxes refer to.
 
@@ -101,7 +104,7 @@ the service on a cluster is in the hub's
 
 Every `/reformat` call returns the run's paradata: an RO-Crate `CreateAction` that names the file it read as
 `original`, the seed when one was sent, and the docproc it wrote, each by SHA-512; when a page needs the ATR the
-docproc is marked as not stored. From 2.1.0-beta, `/reformat` also takes the document's job crate as `paradata_job` and
+docproc is marked as not stored (the pipeline's assemble step then names it as read). From 2.1.0-beta, `/reformat` also takes the document's job crate as `paradata_job` and
 returns it with its run added ([the job crate](../contracts/rocrate.md#one-documents-runs-the-job-crate-and-what-is-stored)).
 On the command line, `--paradata-dir` writes a paradata file, and with it `ATRIUM_PARADATA_JOB` adds the run to a job crate;
 a command line and a service call on the same original are one step, so the later replaces the earlier. The paradata list the
@@ -133,9 +136,9 @@ records name the converter `digital-convert`, the program id its paradata still 
 * **The first step of a born-digital document** — [Pipelines → The route through the pipeline](../pipelines.md#the-route-through-the-pipeline)
   and [W2](../pipelines.md#other-workflows). Scans and images go to the ATR instead. The AMČR pipeline calls
   `/reformat`, which calls no other service: the pipeline's orchestrator (Temporal) chains the steps.
-* **Mixed documents** — [Pipelines → W3](../pipelines.md#other-workflows). When some pages need the ATR, the whole
+* **Mixed documents** — [Pipelines → W3](../pipelines.md#other-workflows). When some pages need the ATR, the
   document goes through the ATR with those pages forced, and page-classification classifies those pages and the
-  pages with `figure` blocks beside it; ocr-postprocess keeps this docproc's exact lines on the other pages.
+  pages with `figure` blocks beside it; the pipeline stores one docproc, this one's pages for the pages not forced.
 * **What follows it.** The record ocr-postprocess builds goes on to [nlp-enrich](nlp-enrich.md) and
   [keyword-extract](keyword-extract.md).
 * **Born-digital extraction** step of the AMČR text workflow

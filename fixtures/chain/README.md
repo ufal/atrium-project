@@ -7,7 +7,8 @@ every step. It is what the
 uploads its own only when it fails.
 
 The input is the lane's default fixture, [`../e2e/docproc/CTX000000003.atr.docproc.json`](../e2e/docproc/), the ATR
-stand-in, and the page image rendered from [`../e2e/ALTO/CTX000000003.alto.xml`](../e2e/ALTO/) by
+stand-in as it was before docproc 1.1 (version 1.0: the paradata here name that file by its SHA-512, `d57259f6…`; the
+fixture now holds its 1.1 form, so the chain is recorded evidence of the earlier run, not of the current file), and the page image rendered from [`../e2e/ALTO/CTX000000003.alto.xml`](../e2e/ALTO/) by
 [`tools/e2e/render_alto_page.py`](../../tools/e2e/render_alto_page.py). The steps ran from each tool's checkout on
 ÚFAL's cluster, with the same arguments as the lane's images, and the files are as the tools wrote them (the
 whitespace hooks leave this folder alone, so the SHA-512s in the paradata still match):

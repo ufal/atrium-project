@@ -7,8 +7,10 @@
 # never writes the record. ocr-postprocess builds the record from docproc (`build_record.py`,
 # `POST /build_record`) and scores every line. A page digital-convert cannot use (an earlier OCR
 # layer, a layer that does not decode, no text) is routed to the ATR; its text comes in the ATR's
-# docproc, so building a record from digital-convert's docproc alone refuses it (`needs_atr`) until
-# the merge of a mixed document (H6) is built.
+# docproc, so building a record from digital-convert's docproc alone refuses it (`needs_atr`). The
+# pipeline forces those pages, and assembles the stored docproc one source per page from the two
+# (docproc 1.1, the draft in ARUP-CAS/aiscr-docs-pipeline#21; routing in #22): here the ATR's stand-in
+# (tools/e2e/atr_standin.py) and the assemble step (tools/e2e/docproc_assemble.py).
 #
 # Two parts:
 #   * the CLI cases: the `-digital` image writes docproc from each fixture and its AMČR seed;
@@ -21,7 +23,9 @@
 # Fixtures are GENERATED, never committed, by digital-convert's deterministic, sha256-pinned
 # tests/fixtures/digital/make_fixtures.py, with `--manifest` in the work dir: the generator
 # rewrites its manifest, which would dirty the checkout (`assert-clean-tree`). The docproc schema
-# comes from the same checkout (schemas/docproc/document.atrium-proposal.schema.json).
+# comes from the same checkout: the 1.1 draft as digital-convert vendors it
+# (schemas/docproc/1.1/docproc.schema.json), and for a text-only input, which has no page geometry,
+# the same schema without it (schemas/docproc/1.1/docproc.flow.schema.json).
 #
 # Event-driven only (no schedule, no push trigger): a hub pull request that touches this lane runs
 # `:test`; a dispatch runs the tag it names.
@@ -46,6 +50,7 @@ on:
       - "tools/e2e/e2e_assert.py"
       - "tools/e2e/docproc_assert.py"
       - "tools/e2e/atr_standin.py"
+      - "tools/e2e/docproc_assemble.py"
       - "tools/e2e/make_seed.py"
       - "scripts/record_from_answer.py"
       - "docs/templates/shared/atrium_page_selection.py"
@@ -218,7 +223,18 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           set -euo pipefail
-          SCHEMA=work/digital-convert-src/schemas/docproc/document.atrium-proposal.schema.json
+          SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.schema.json
+          FLOW_SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.flow.schema.json
+          schema_args() {  # $1 = fixture: the schema docproc_assert holds its docproc to, as digital-convert
+                           # validates it (docproc_writer.schema_of): a PDF the draft alone; a text-only input
+                           # (no page geometry) the flow profile; an office document the draft, or the flow
+                           # profile when the rendering could not place a text box or drawing
+            case "$1" in
+              *.csv|*.txt|*.tsv|*.json|*.xlsx|*.xls|*.ods) echo "--schema $FLOW_SCHEMA" ;;
+              *.docx|*.doc|*.odt|*.rtf) echo "--schema $SCHEMA --flow-schema $FLOW_SCHEMA" ;;
+              *) echo "--schema $SCHEMA" ;;
+            esac
+          }
           rendered_named() {  # $1 = the --rendered-out path, $2 = the run's paradata dir,
                               # $3 = no (not rendered) / named (not read, so not written) / written
             python - "$@" <<'PY'
@@ -266,8 +282,8 @@ jobs:
               --docproc-out "/workspace/work/docproc/$name.docproc.json" \
               --rendered-out "/workspace/work/docproc/$name.rendered.pdf" \
               --paradata-dir "/workspace/work/paradata/dc_$name"
-            python tools/e2e/docproc_assert.py "work/docproc/$name.docproc.json" \
-              --schema "$SCHEMA" --expect-atr-pages "$atr" --expect-figure-pages "$figures"
+            python tools/e2e/docproc_assert.py "work/docproc/$name.docproc.json" --unassembled \
+              $(schema_args "$fixture") --expect-atr-pages "$atr" --expect-figure-pages "$figures"
             rendered_named "work/docproc/$name.rendered.pdf" "work/paradata/dc_$name" "$rendered"
             set +e
             docker run --rm -v "$GITHUB_WORKSPACE:/workspace" \
@@ -287,7 +303,7 @@ jobs:
             else
               [ "$code" -eq 1 ] || { echo "::error::${fixture}: a docproc with ATR pages must not build alone (exit 1), got $code"; exit 1; }
               [ ! -e "work/records/$name/$doc.document.json" ] || { echo "::error::${fixture}: a record was written anyway"; exit 1; }
-              echo "✅ ${fixture}: routed to the ATR; the record waits for the ATR's docproc (needs_atr)"
+              echo "✅ ${fixture}: routed to the ATR; the record waits for the assembled docproc (needs_atr)"
             fi
             echo "::endgroup::"
           }
@@ -300,14 +316,14 @@ jobs:
           case_of garbled.pdf application/pdf all none no
           case_of ocr_layer.pdf application/pdf all none no
           case_of scan_page.pdf application/pdf 2 none no
-          case_of scan_page.docx "$DOCX" 2 2 written
+          case_of scan_page.docx "$DOCX" 2 none written  # page 2 is the ATR's: in the routing only (docproc 1.1)
           case_of photo_text.docx "$DOCX" none 1 written --expect-layout
           case_of sample.csv text/csv none none no
           case_of sample.txt text/plain none none no
           case_of sample.xlsx application/vnd.openxmlformats-officedocument.spreadsheetml.sheet none none no
           # A plan drawn as vectors (ARÚP's answer 8 of 13 December, atrium-project#84): a picture, so its
-          # page is one page-classification reads, and its labels are the figure's `.t0` block, in the
-          # docproc and, by block id, in the record.
+          # page is one page-classification reads, and its labels are the figure's `.t0` block
+          # (`readingOrderRole: figure-text`, docproc 1.1), in the docproc and, by block id, in the record.
           case_of vector_plan.pdf application/pdf none 1 no
           python - work/docproc/vector_plan-pdf.docproc.json work/records/vector_plan-pdf/AMCR-F-vector_plan-pdf.document.json <<'PY'
           import json
@@ -317,6 +333,8 @@ jobs:
           figures = [b for p in docproc["pages"] for b in p["blocks"] if b.get("type") == "figure"]
           children = {c for f in figures for c in f.get("children") or []}
           assert children, "the drawing's figure has no `.t0` child holding its labels"
+          roles = {b.get("readingOrderRole") for p in docproc["pages"] for b in p["blocks"] if b.get("id") in children}
+          assert roles == {"figure-text"}, f"the figure's labels are not marked figure-text: {roles}"
           labels = [line for line in record["lines"] if line.get("block") in children]
           assert labels, "no record line keeps the figure's `.t0` block"
           print(f"✅ vector_plan.pdf: {len(labels)} label line(s) linked to {sorted(children)}")
@@ -332,29 +350,33 @@ jobs:
           print("✅ sample.xlsx: every cell, numbers and dates as cs-CZ displays them")
           PY
 
-          # The mixed documents (H6): the ATR's docproc (the stand-in) is the stored one, and
-          # digital-convert's comes beside it, not stored.
+          # The mixed documents (H6; docproc 1.1): the pipeline forces the page digital-convert routes to
+          # the ATR, the ATR (its stand-in) reads the document, and the assemble step stores one docproc,
+          # page 2 the ATR's and page 1 digital-convert's. The record is built from that one file.
           for name in scan_page-pdf scan_page-docx; do
             doc="AMCR-F-${name}"
+            pdf=work/digital_in/scan_page.pdf
+            [ "$name" = scan_page-docx ] && pdf="work/docproc/$name.rendered.pdf"
             echo "::group::${name}, mixed"
-            python tools/e2e/atr_standin.py "work/docproc/$name.docproc.json" \
+            python tools/e2e/atr_standin.py "work/docproc/$name.docproc.json" --pdf "$pdf" \
               --ocr-text 2=fixtures/e2e/mixed/scan_page.page2.txt --out "work/docproc/$name.atr.docproc.json"
-            python tools/e2e/docproc_assert.py "work/docproc/$name.atr.docproc.json" \
-              --schema "$SCHEMA" --expect-atr-pages all --expect-forced 2 --expect-figure-pages 2
+            python tools/e2e/docproc_assemble.py "work/docproc/$name.docproc.json" \
+              "work/docproc/$name.atr.docproc.json" --schema "$SCHEMA" \
+              --out "work/docproc/$name.assembled.docproc.json" --report "work/docproc/$name.assemble.json"
+            python tools/e2e/docproc_assert.py "work/docproc/$name.assembled.docproc.json" \
+              --schema "$SCHEMA" --expect-atr-pages 2 --expect-forced 2 --expect-figure-pages 2
             mkdir -p "work/records/$name-mixed" "work/paradata/ocr_$name-mixed"
             chmod a+rwX "work/records/$name-mixed" "work/paradata/ocr_$name-mixed"
             docker run --rm -v "$GITHUB_WORKSPACE:/workspace" \
               -v "$GITHUB_WORKSPACE/hf-cache:/cache/huggingface" -e HF_TOKEN \
               "${OCR_IMAGE}:${IMAGE_TAG}" \
-              python3 /app/build_record.py "/workspace/work/docproc/$name.atr.docproc.json" \
-              --text-layer-docproc "/workspace/work/docproc/$name.docproc.json" \
+              python3 /app/build_record.py "/workspace/work/docproc/$name.assembled.docproc.json" \
               --seed "/workspace/work/doc_json/$name.seed.json" \
               --out-dir "/workspace/work/records/$name-mixed" \
               --paradata-dir "/workspace/work/paradata/ocr_$name-mixed"
             python tools/e2e/e2e_assert.py "work/records/$name-mixed/$doc.document.json" \
               --llm-stage-ran false --seed "work/doc_json/$name.seed.json" --require-current-major \
-              --expect-atr-pages --expect-layout --docproc "work/docproc/$name.atr.docproc.json" \
-              --text-layer-docproc "work/docproc/$name.docproc.json"
+              --expect-atr-pages --expect-layout --docproc "work/docproc/$name.assembled.docproc.json"
             echo "::endgroup::"
           done
 
@@ -367,12 +389,13 @@ jobs:
       #   * scan_page.docx comes back with its picture-only page routed to the ATR (atrium-project#84
       #     decision 3) and the rendered PDF the ATR reads (`rendered_pdf`), named in the paradata by
       #     the same SHA-512, not stored (decision 5); /build_record refuses it alone, and builds it
-      #     with the ATR stand-in's docproc, page 2 from the ATR alone;
+      #     from the docproc assembled with the ATR stand-in's (docproc 1.1), page 2 from the ATR alone;
       #   * photo_text.docx keeps its text; its photo is a `figure` block (decision 6), so its page is
       #     one page-classification reads (decision 4) and the rendered PDF comes back;
       #   * scan_page.pdf comes back with its picture page routed to the ATR; /build_record refuses it
-      #     alone, and builds it with the ATR stand-in's docproc (H6), naming digital-convert's docproc
-      #     as not stored (D23); a PDF never comes with `rendered_pdf`;
+      #     alone, and builds it from the assembled docproc (H6), which it names, stored; the assemble
+      #     step names digital-convert's docproc and the ATR's as not stored (D23, aiscr-docs-pipeline#13);
+      #     a PDF never comes with `rendered_pdf`;
       #   * sample.csv, a text-only input, is built into a born-digital record, with no figure blocks;
       #   * a seed whose sha512 is not the file's is 422 `source_digest_mismatch`.
       # A missing `-api` image is a warning: it reaches `:latest` only via a release.
@@ -436,6 +459,9 @@ jobs:
             fi
             echo "✅ $3: $1${2:+ $2}"
           }
+          save_rendered() {  # $1 = /reformat answer, $2 = where its rendered PDF goes (the PDF the ATR reads)
+            python -c 'import base64, json, sys; open(sys.argv[2], "wb").write(base64.b64decode(json.load(open(sys.argv[1], encoding="utf-8"))["rendered_pdf"]["data"]))' "$1" "$2"
+          }
           handed_over() {  # $1 = /reformat answer, $2 = yes/no: the rendered PDF handed over
                            # (an office document read by the ATR or page-classification), named, not stored
             python - "$@" <<'PY'
@@ -476,7 +502,8 @@ jobs:
               print(f"✅ {path}: CreateAction {action['@id']} writes {names}")
           PY
           }
-          SCHEMA=work/digital-convert-src/schemas/docproc/document.atrium-proposal.schema.json
+          SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.schema.json
+          FLOW_SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.flow.schema.json
           DOCX=application/vnd.openxmlformats-officedocument.wordprocessingml.document
 
           # The seeded happy path: docproc, then the record built from it and the same seed.
@@ -484,7 +511,8 @@ jobs:
             -F "document_json=@work/doc_json/minimal-pdf.seed.json;type=application/json")
           expect 200 "" work/api/minimal.json "$code"
           part work/api/minimal.json docproc work/api/minimal.docproc.json
-          python tools/e2e/docproc_assert.py work/api/minimal.docproc.json --schema "$SCHEMA" --expect-atr-pages none
+          python tools/e2e/docproc_assert.py work/api/minimal.docproc.json --unassembled --schema "$SCHEMA" \
+            --expect-atr-pages none
           code=$(build work/api/minimal.record.json work/api/minimal.docproc.json \
             -F "document_json=@work/doc_json/minimal-pdf.seed.json;type=application/json")
           expect 200 "" work/api/minimal.record.json "$code"
@@ -497,35 +525,38 @@ jobs:
           code=$(reformat work/api/garbled.json work/digital_in/garbled.pdf)
           expect 200 "" work/api/garbled.json "$code"
           part work/api/garbled.json docproc work/api/garbled.docproc.json
-          python tools/e2e/docproc_assert.py work/api/garbled.docproc.json --schema "$SCHEMA" --expect-atr-pages all
+          python tools/e2e/docproc_assert.py work/api/garbled.docproc.json --unassembled --schema "$SCHEMA" \
+            --expect-atr-pages all
           code=$(build work/api/garbled.record.json work/api/garbled.docproc.json -F doc_id=AMCR-F-garbled)
           expect 422 needs_atr work/api/garbled.record.json "$code"
 
           # An office document whose page 2 shows only a picture (atrium-project#84 decision 3): that
           # page goes to the ATR, and the whole document as the rendered PDF, handed over and named, not
-          # stored (decision 5). The record waits for the ATR's docproc; page 2 is then the ATR's alone.
+          # stored (decision 5). The record waits for the assembled docproc; page 2 is then the ATR's alone.
           code=$(MEDIA=$DOCX reformat work/api/scan_page_docx.json work/digital_in/scan_page.docx \
             -F "document_json=@work/doc_json/scan_page-docx.seed.json;type=application/json")
           expect 200 "" work/api/scan_page_docx.json "$code"
           part work/api/scan_page_docx.json docproc work/api/scan_page_docx.docproc.json
-          python tools/e2e/docproc_assert.py work/api/scan_page_docx.docproc.json --schema "$SCHEMA" \
-            --expect-atr-pages 2 --expect-figure-pages 2
+          python tools/e2e/docproc_assert.py work/api/scan_page_docx.docproc.json --unassembled --schema "$SCHEMA" \
+            --flow-schema "$FLOW_SCHEMA" \
+            --expect-atr-pages 2 --expect-figure-pages none
           handed_over work/api/scan_page_docx.json yes
           code=$(build work/api/scan_page_docx.record.json work/api/scan_page_docx.docproc.json \
             -F "document_json=@work/doc_json/scan_page-docx.seed.json;type=application/json")
           expect 422 needs_atr work/api/scan_page_docx.record.json "$code"
           actions work/api/scan_page_docx.json
-          python tools/e2e/atr_standin.py work/api/scan_page_docx.docproc.json \
+          save_rendered work/api/scan_page_docx.json work/api/scan_page_docx.rendered.pdf
+          python tools/e2e/atr_standin.py work/api/scan_page_docx.docproc.json --pdf work/api/scan_page_docx.rendered.pdf \
             --ocr-text 2=fixtures/e2e/mixed/scan_page.page2.txt --out work/api/scan_page_docx.atr.docproc.json
-          code=$(build work/api/scan_page_docx.mixed.json work/api/scan_page_docx.atr.docproc.json \
-            -F "text_layer_docproc=@work/api/scan_page_docx.docproc.json;type=application/json" \
+          python tools/e2e/docproc_assemble.py work/api/scan_page_docx.docproc.json work/api/scan_page_docx.atr.docproc.json \
+            --schema "$SCHEMA" --out work/api/scan_page_docx.assembled.docproc.json
+          code=$(build work/api/scan_page_docx.mixed.json work/api/scan_page_docx.assembled.docproc.json \
             -F "document_json=@work/doc_json/scan_page-docx.seed.json;type=application/json")
           expect 200 "" work/api/scan_page_docx.mixed.json "$code"
           record work/api/scan_page_docx.mixed.json work/api/scan_page_docx.document.json
           python tools/e2e/e2e_assert.py work/api/scan_page_docx.document.json \
             --llm-stage-ran false --seed work/doc_json/scan_page-docx.seed.json --require-current-major \
-            --expect-atr-pages --docproc work/api/scan_page_docx.atr.docproc.json \
-            --text-layer-docproc work/api/scan_page_docx.docproc.json
+            --expect-atr-pages --docproc work/api/scan_page_docx.assembled.docproc.json
           actions work/api/scan_page_docx.mixed.json
 
           # An office document with running text and a photo: no page for the ATR, but a `figure` block
@@ -535,7 +566,8 @@ jobs:
             -F "document_json=@work/doc_json/photo_text-docx.seed.json;type=application/json")
           expect 200 "" work/api/photo_text.json "$code"
           part work/api/photo_text.json docproc work/api/photo_text.docproc.json
-          python tools/e2e/docproc_assert.py work/api/photo_text.docproc.json --schema "$SCHEMA" \
+          python tools/e2e/docproc_assert.py work/api/photo_text.docproc.json --unassembled --schema "$SCHEMA" \
+            --flow-schema "$FLOW_SCHEMA" \
             --expect-atr-pages none --expect-figure-pages 1
           handed_over work/api/photo_text.json yes
           code=$(build work/api/photo_text.record.json work/api/photo_text.docproc.json \
@@ -553,33 +585,47 @@ jobs:
           expect 200 "" work/api/scan_page.json "$code"
           handed_over work/api/scan_page.json no
           part work/api/scan_page.json docproc work/api/scan_page.docproc.json
-          python tools/e2e/docproc_assert.py work/api/scan_page.docproc.json --schema "$SCHEMA" \
+          python tools/e2e/docproc_assert.py work/api/scan_page.docproc.json --unassembled --schema "$SCHEMA" \
             --expect-atr-pages 2 --expect-figure-pages none
           code=$(build work/api/scan_page.record.json work/api/scan_page.docproc.json -F doc_id=AMCR-F-scan_page-pdf)
           expect 422 needs_atr work/api/scan_page.record.json "$code"
           actions work/api/scan_page.json
-          # ... and the mixed document from both docprocs (H6).
-          python tools/e2e/atr_standin.py work/api/scan_page.docproc.json \
+          # ... and the mixed document from the docproc assembled from both (H6; docproc 1.1).
+          python tools/e2e/atr_standin.py work/api/scan_page.docproc.json --pdf work/digital_in/scan_page.pdf \
             --ocr-text 2=fixtures/e2e/mixed/scan_page.page2.txt --out work/api/scan_page.atr.docproc.json
-          code=$(build work/api/scan_page.mixed.json work/api/scan_page.atr.docproc.json \
-            -F "text_layer_docproc=@work/api/scan_page.docproc.json;type=application/json" \
+          mkdir -p work/api/assemble_paradata
+          python tools/e2e/docproc_assemble.py work/api/scan_page.docproc.json work/api/scan_page.atr.docproc.json \
+            --schema "$SCHEMA" --out work/api/scan_page.assembled.docproc.json --paradata-dir work/api/assemble_paradata
+          code=$(build work/api/scan_page.mixed.json work/api/scan_page.assembled.docproc.json \
             -F "document_json=@work/doc_json/scan_page-pdf.seed.json;type=application/json")
           expect 200 "" work/api/scan_page.mixed.json "$code"
           record work/api/scan_page.mixed.json work/api/scan_page.document.json
           python tools/e2e/e2e_assert.py work/api/scan_page.document.json \
             --llm-stage-ran false --seed work/doc_json/scan_page-pdf.seed.json --require-current-major \
-            --expect-atr-pages --expect-layout --docproc work/api/scan_page.atr.docproc.json \
-            --text-layer-docproc work/api/scan_page.docproc.json
-          python - work/api/scan_page.mixed.json work/api/scan_page.docproc.json <<'PY'
+            --expect-atr-pages --expect-layout --docproc work/api/scan_page.assembled.docproc.json
+          python - work/api/scan_page.mixed.json work/api/scan_page.assembled.docproc.json work/api/scan_page.docproc.json \
+            work/api/scan_page.atr.docproc.json work/api/assemble_paradata <<'PY'
+          import glob
           import hashlib
           import json
+          import os
           import sys
 
-          action = json.load(open(sys.argv[1], encoding="utf-8"))["paradata"]
-          digest = hashlib.sha512(open(sys.argv[2], "rb").read()).hexdigest()
-          named = [e for e in action["object"] if e.get("sha512") == digest]
-          assert named and all(e.get("stored") is False for e in named), "digital-convert's docproc: not stored (D23)"
-          print("✅ scan_page.pdf, mixed: digital-convert's docproc named by its SHA-512, not stored")
+          answer, assembled, digital, atr, paradata = sys.argv[1:]
+
+          def sha(path):
+              return hashlib.sha512(open(path, "rb").read()).hexdigest()
+
+          action = json.load(open(answer, encoding="utf-8"))["paradata"]
+          named = [e for e in action["object"] if e.get("sha512") == sha(assembled)]
+          assert named and all(e.get("stored") is not False for e in named), "the record names the stored docproc"
+          (run_path,) = glob.glob(os.path.join(paradata, "*.json"))
+          run = json.load(open(run_path, encoding="utf-8"))
+          inputs = {(i["name"], i["sha512"], i.get("stored")) for i in run["inputs"]}
+          assert inputs == {("atr/docproc-json", sha(digital), False), ("docproc-atr", sha(atr), False)}, inputs
+          assert [(o["name"], o["sha512"]) for o in run["outputs"]] == [("atr/docproc-json", sha(assembled))]
+          print("✅ scan_page.pdf, mixed: the record names the assembled docproc; the assemble step names "
+                "digital-convert's and the ATR's docprocs by their SHA-512, not stored (D23)")
           PY
           actions work/api/scan_page.mixed.json
 
@@ -590,8 +636,8 @@ jobs:
           expect 200 "" work/api/sample_csv.json "$code"
           handed_over work/api/sample_csv.json no
           part work/api/sample_csv.json docproc work/api/sample_csv.docproc.json
-          python tools/e2e/docproc_assert.py work/api/sample_csv.docproc.json --schema "$SCHEMA" --expect-atr-pages none \
-            --expect-figure-pages none
+          python tools/e2e/docproc_assert.py work/api/sample_csv.docproc.json --unassembled --schema "$FLOW_SCHEMA" \
+            --expect-atr-pages none --expect-figure-pages none
           code=$(build work/api/sample_csv.record.json work/api/sample_csv.docproc.json \
             -F "document_json=@work/doc_json/sample-csv.seed.json;type=application/json")
           expect 200 "" work/api/sample_csv.record.json "$code"

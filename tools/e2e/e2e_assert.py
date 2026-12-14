@@ -52,9 +52,11 @@ The branch follows ``source.origin``: ``digital`` is the born-digital branch
 born-digital record some of whose pages the ATR re-acquired (a mixed document, H6); ``--expect-layout``
 for lines that keep the docproc block they came from (``lines[].block``), from more than one block;
 ``--docproc`` joins the record to the stored docproc it was built from (`assert_against_docproc()`), and names the
-pages forced to the ATR (its routing's `forced` echo, D27); ``--text-layer-docproc`` digital-convert's docproc of
-a mixed document. Page categories are allowed only on the pages `atrium_page_selection.select_pages_of()` selects
-from the docprocs given: the forced pages and the pages with `figure` blocks (H3, #84 decisions 4 and 6). A 1.x record
+pages forced to the ATR (its routing's `forced`, D27). The stored docproc is docproc 1.1 (the draft in
+ARUP-CAS/aiscr-docs-pipeline#21): for a mixed document the pipeline assembles it, one source per page, from
+digital-convert's docproc and the ATR's (`tools/e2e/docproc_assemble.py`). Page categories are allowed only on the
+pages `atrium_page_selection.select_pages(..., assembled=True)` selects from it: the forced pages and the pages with
+`figure` blocks (H3, #84 decisions 4 and 6). A 1.x record
 is checked on its own evidence (``needs_ocr`` pages; ``style`` and ``tables``), which 2.0 moved out
 of the record.
 
@@ -101,7 +103,7 @@ from atrium_document import (  # noqa: E402  (needs the path above)
     validate_document,
     validate_seed,
 )
-from atrium_page_selection import select_pages_of  # noqa: E402  (needs the path above)
+from atrium_page_selection import select_pages  # noqa: E402  (needs the path above)
 
 _CURRENT_MAJOR = int(SCHEMA_VERSION.split(".")[0])
 
@@ -713,11 +715,10 @@ def docproc_forced_pages(docproc_path):
     )
 
 
-def docproc_selected_pages(docproc_paths):
-    """The pages page-classification reads, from the docprocs of one document (the stored one and, for a
-    mixed document, digital-convert's): forced pages and pages with `figure` blocks, united over the
-    docprocs, since the ATR may find figures on other pages than digital-convert (#84 decisions 4 and 6)."""
-    return select_pages_of(json.loads(Path(path).read_text(encoding="utf-8")) for path in docproc_paths)
+def docproc_selected_pages(docproc_path):
+    """The pages page-classification reads, from the stored (assembled) docproc: forced pages and pages
+    with `figure` blocks (#84 decisions 4 and 6)."""
+    return select_pages(json.loads(Path(docproc_path).read_text(encoding="utf-8")), assembled=True)
 
 
 def assert_positional_blocks(doc):
@@ -756,17 +757,24 @@ def assert_against_docproc(doc, docproc_path):
     """The record against the stored docproc it was built from (`--docproc`; D26, D29, H2, H15).
 
     The schema checks the record and docproc_assert.py the docproc; these checks join the two, as
-    AMČR receives them together. Every page the docproc routes has a page row (`page_index` =
-    `pageNumber`, H2) and no other page has one; a page routed `empty` has `content_status: empty`
-    and no line (D29); every line's `block` is a block of that page in the docproc (D26). For a mixed
-    document the stored docproc is the ATR's, so a kept text-layer line names an ATR block too (H6).
+    AMČR receives them together. The docproc routes every page 1..`pageCount` once (docproc 1.1); every
+    routed page has a page row (`page_index` = `pageNumber`, H2) and no other page has one; a page routed
+    `empty` has `content_status: empty` and no line (D29); every line's `block` is a block of that page in
+    the docproc (D26). A mixed document's docproc is assembled one source per page, so a line's
+    `text_source` is its page's route: `text-layer` on a `digital-convert` page, `atr` on an `atr` page.
     """
     docproc = json.loads(Path(docproc_path).read_text(encoding="utf-8"))
-    routes = {
-        row["page"]: row.get("route")
+    entries = [
+        row
         for row in ((docproc.get("metadata") or {}).get("routing") or {}).get("pages") or []
         if isinstance(row, dict) and isinstance(row.get("page"), int)
-    }
+    ]
+    routes = {row["page"]: row.get("route") for row in entries}
+    count = docproc.get("pageCount")
+    assert isinstance(count, int) and sorted(row["page"] for row in entries) == list(range(1, count + 1)), (
+        f"❌ --docproc: routing pages {sorted(row['page'] for row in entries)} for pageCount {count!r}: docproc 1.1 "
+        "routes every page of the original exactly once."
+    )
     blocks = {
         (page["pageNumber"], block.get("id"))
         for page in docproc.get("pages") or []
@@ -789,6 +797,17 @@ def assert_against_docproc(doc, docproc_path):
                 f"❌ --docproc: page {number} is routed empty, but its row is "
                 f"{rows[number].get('content_status')!r} with {len(lines_on.get(number) or [])} line(s) (D29)."
             )
+    source_of = {"digital-convert": "text-layer", "atr": "atr"}
+    mislabelled = [
+        (number, line.get("line"), line.get("text_source"))
+        for number, lines in lines_on.items()
+        for line in lines
+        if routes.get(number) in source_of and line.get("text_source") != source_of[routes[number]]
+    ]
+    assert not mislabelled, (
+        f"❌ --docproc: {len(mislabelled)} line(s) whose text_source is not their page's route "
+        f"(page, line, text_source): {mislabelled[:5]}."
+    )
     foreign = [
         (line.get("page"), line.get("line"), line.get("block"))
         for number, lines in lines_on.items()
@@ -976,7 +995,6 @@ def assert_document_contract(
     quality_summary_expected="auto",
     require_current_major=False,
     docproc=None,
-    text_layer_docproc=None,
 ):
     written, doc = _read(json_path)
     written_major = _major(written)
@@ -996,8 +1014,7 @@ def assert_document_contract(
         assert written_major == _CURRENT_MAJOR, f"❌ --docproc needs a record written at {_CURRENT_MAJOR}.x"
         assert_against_docproc(doc, docproc)
         forced = docproc_forced_pages(docproc)
-    docprocs = [path for path in (docproc, text_layer_docproc) if path]
-    selected = docproc_selected_pages(docprocs) if docprocs else None
+    selected = docproc_selected_pages(docproc) if docproc else None
 
     # 0b. W10: which contract applies is derived from the RECORD, not from a flag:
     #     `source.origin` says how the text was obtained, and only the born-digital branch
@@ -1182,16 +1199,9 @@ def main(argv=None):
         "--docproc",
         default=None,
         metavar="DOCPROC",
-        help="the stored docproc the record was built from (the ATR's for a mixed document): a page row for "
-        "every routed page and no other, the empty ones empty, every line's block one of its blocks (D26, D29); "
-        "its routing's forced pages are the pages the ATR read (D27).",
-    )
-    parser.add_argument(
-        "--text-layer-docproc",
-        default=None,
-        metavar="DOCPROC",
-        help="digital-convert's docproc of a mixed document (the ATR's is --docproc): its forced pages and "
-        "pages with figure blocks are page-classification's too (#84 decisions 4 and 6).",
+        help="the stored docproc 1.1 the record was built from (for a mixed document the assembled one): a page "
+        "row for every routed page and no other, the empty ones empty, every line's block one of its blocks and "
+        "its text_source its page's route (D26, D29); its routing's forced pages are the pages the ATR read (D27).",
     )
     args = parser.parse_args(argv)
 
@@ -1207,7 +1217,6 @@ def main(argv=None):
         quality_summary_expected=args.quality_summary,
         require_current_major=args.require_current_major,
         docproc=args.docproc,
-        text_layer_docproc=args.text_layer_docproc,
     )
     return 0
 

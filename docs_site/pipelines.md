@@ -48,7 +48,9 @@ classifies the forced pages and the pages with `figure` blocks, beside the ATR, 
 office document both read digital-convert's rendered PDF, whose pages and boxes the docproc's are; it is not
 stored, and the paradata name it by its SHA-512 ([#84](https://github.com/ufal/atrium-project/issues/84),
 decisions 3 to 6). Images go to the ATR directly. Both write the same layout format, docproc; one docproc is stored per
-document. ocr-postprocess builds the ATRIUM record from it, keeping born-digital lines where they are
+document. For a mixed document the pipeline assembles it one source per page (docproc 1.1, the draft in
+[ARUP-CAS/aiscr-docs-pipeline#21](https://github.com/ARUP-CAS/aiscr-docs-pipeline/pull/21), pending
+[#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22)). ocr-postprocess builds the ATRIUM record from it, keeping born-digital lines where they are
 good, and scores every line; page-classification's categories join the record's page rows. nlp-enrich
 adds the linguistic layer and the TEITOK file; keyword-extract adds keywords. The pipeline validates the
 outputs, and AMČR stores all of them in one transaction or none. The translator runs apart, when a record
@@ -72,12 +74,12 @@ flowchart TD
 **What a file job stores.** One list of outputs per file, each an AMČR *distribution* with its SHA-512,
 media type and paradata:
 
-| Distribution              | What it is                                                                                                                                                   | Written by                                                                               |
-|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| `atr/docproc-json`        | the layout: pages with their verdicts, blocks and lines with positions, in reading order                                                                     | digital-convert when no page needs the ATR; otherwise the ATR                            |
-| `atrium/document-json`    | the ATRIUM record: identity, pages, lines, text and what the later steps add                                                                                 | ocr-postprocess builds it; page-classification, nlp-enrich and keyword-extract add to it |
-| `atr/teitok-xml`          | the document in TEITOK, every word with its lemma, tags and, where known, its box                                                                            | nlp-enrich                                                                               |
-| `paradata/<distribution>` | one `CreateAction` per step that wrote the distribution's current version                                                                                    | every step                                                                               |
+| Distribution              | What it is                                                                               | Written by                                                                                                                                           |
+|---------------------------|------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `atr/docproc-json`        | the layout: pages with their verdicts, blocks and lines with positions, in reading order | digital-convert when no page needs the ATR; otherwise assembled by the pipeline from the ATR's forced pages and digital-convert's others (1.1 draft) |
+| `atrium/document-json`    | the ATRIUM record: identity, pages, lines, text and what the later steps add             | ocr-postprocess builds it; page-classification, nlp-enrich and keyword-extract add to it                                                             |
+| `atr/teitok-xml`          | the document in TEITOK, every word with its lemma, tags and, where known, its box        | nlp-enrich                                                                                                                                           |
+| `paradata/<distribution>` | one `CreateAction` per step that wrote the distribution's current version                | every step                                                                                                                                           |
 
 The steps' runs are gathered in the document's job crate, which every step adds its own block to, and
 merged into each distribution's paradata at the end of the job: the [RO-Crate contract](contracts/rocrate.md#one-documents-runs-the-job-crate-and-what-is-stored)
@@ -92,11 +94,13 @@ stand-in name, by its SHA-512, `stored: false`), because the docproc's pages and
 - **Born-digital (W2):** digital-convert's docproc is the stored one, and ocr-postprocess builds the record
   from it.
 - **Scanned, and images (W1):** the ATR's docproc is the stored one. An image skips digital-convert.
-- **Mixed (W3):** digital-convert found some pages without usable text, so the whole document went through
-  the ATR. ocr-postprocess merges the two docprocs: it keeps digital-convert's exact lines on the good
-  pages and takes the ATR's lines for the forced pages and for blocks that have no born-digital line,
-  such as text inside a figure. An office document's forced page is read as a forced PDF page is, by the
-  ATR alone. The ATR's docproc is the stored one.
+- **Mixed (W3):** digital-convert found some pages without usable text, so the pipeline forces those pages
+  to the ATR. Under the docproc 1.1 proposal the pipeline then assembles the stored docproc one source per
+  page: the ATR's pages for the forced pages, digital-convert's for the others, each page's routing saying
+  which, and a page warning (`possible_caption_loss`) where a digital caption is not found in the ATR's
+  page. ocr-postprocess reads that one file. Until 1.1 is confirmed the November path stays: the whole
+  document through the ATR, and ocr-postprocess merging the two docprocs. An office document's forced page
+  is read as a forced PDF page is, by the ATR alone.
 - **Existing OCR:** the earlier OCR of the two collections (ALTO from ABBYY FineReader) is converted once
   into docproc, and builds records the same way.
 
@@ -165,7 +169,7 @@ record of it.
 | # | Stage               | Reads                                                                  | Writes                                                                                                         |
 |---|---------------------|------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
 | 1 | digital-convert     | the original (not for an image)                                        | a verdict for every page; the forced pages; `figure` blocks; an office document's rendered PDF when it is read |
-| 2 | the ATR (AIS CR)    | the whole document, the forced pages                                   | `atr/docproc-json`, the stored layout                                                                          |
+| 2 | the ATR (AIS CR)    | the whole document, the forced pages                                   | the ATR's docproc (`docproc-atr`, not stored); the pipeline assembles the stored `atr/docproc-json`            |
 | 2 | page-classification | the page images of the forced pages and the pages with `figure` blocks | `page_categories`, `pages[].category`, `category_confidence`                                                   |
 | 3 | ocr-postprocess     | the stored docproc, the seed                                           | the record: `source`, `pages`, `lines`, `content`, scores                                                      |
 | 4 | nlp-enrich          | the record                                                             | lemmas, tags, entities; `atr/teitok-xml`                                                                       |
@@ -266,14 +270,15 @@ whole, so they are the working specification of the hand-overs.
 
 **Two lanes**, each in the hub's `.github/workflows/`:
 
-- **The scanned route** (`e2e-pipeline-smoke.yml`). It starts from a docproc in the ATR's shape, a
-  stand-in written from `fixtures/e2e/ALTO/<id>.alto.xml`, and runs: ocr-postprocess builds and scores
+- **The scanned route** (`e2e-pipeline-smoke.yml`). It starts from the stored docproc 1.1 of a scan (every
+  page forced to the ATR), a stand-in written from `fixtures/e2e/ALTO/<id>.alto.xml`, and runs: ocr-postprocess builds and scores
   the record (`build_record.py`) → page-classification adds the page categories → nlp-enrich →
   keyword-extract, statistical kind, and its controlled kind when the OpenRouter secret is present. It
   checks the record contract after each stage and validates the RO-Crate at the end. The default fixture
   is the synthetic single-page Czech document `CTX000000003`; a dispatch can choose one of four more.
 - **The born-digital route** (`e2e-digital-smoke.yml`). It generates small PDF and office files with
-  digital-convert's `tests/fixtures/digital/make_fixtures.py`, has digital-convert write their docproc,
+  digital-convert's `tests/fixtures/digital/make_fixtures.py`, has digital-convert write their docproc
+  (for a mixed document, assembled with the ATR stand-in's by `tools/e2e/docproc_assemble.py`),
   and has ocr-postprocess build the record from it, on the command line and as two chained services
   (`/reformat` → `/build_record`).
 
@@ -582,11 +587,11 @@ Two of these are variants of W1's route, and one is research deferred until afte
 line. The steps of the two tools they run through are on their Workflows pages —
 [digital-convert](workflows/digital-convert.md) and [ocr-postprocess](workflows/ocr-postprocess.md).
 
-| #   | Workflow                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-|-----|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| W2  | Born-digital pipeline            | digital-convert writes the docproc of a PDF or office file whose pages all have usable text, and ocr-postprocess builds and scores the record from it (`POST /reformat` → `POST /build_record`). The rest is W1 from stage 4                                                                                                                                                                                                                                       |
-| W3  | Mixed documents                  | Some pages of a born-digital document have no usable text. The whole document goes through the ATR with those pages forced, and ocr-postprocess builds one record from both docprocs: digital-convert's exact lines on the good pages, the ATR's lines on the forced pages and in blocks without a born-digital line (an office document's forced page keeps its own lines too). digital-convert's docproc is an intermediate, named in the paradata as not stored |
-| W10 | Document-understanding benchmark | comparing off-the-shelf models with these tools on sampled documents (research, deferred until after the pilot)                                                                                                                                                                                                                                                                                                                                                    |
+| #   | Workflow                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+|-----|----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| W2  | Born-digital pipeline            | digital-convert writes the docproc of a PDF or office file whose pages all have usable text, and ocr-postprocess builds and scores the record from it (`POST /reformat` → `POST /build_record`). The rest is W1 from stage 4                                                                                                                                                                                                                                                                         |
+| W3  | Mixed documents                  | Some pages of a born-digital document have no usable text. The pipeline forces them to the ATR and stores one docproc assembled one source per page (docproc 1.1 draft): the ATR's pages for the forced pages, digital-convert's for the others; ocr-postprocess builds the record from it. digital-convert's and the ATR's docprocs are intermediates, named in the assemble step's paradata as not stored. Until 1.1 is confirmed, the November path (ocr-postprocess merging both docprocs) stays |
+| W10 | Document-understanding benchmark | comparing off-the-shelf models with these tools on sampled documents (research, deferred until after the pilot)                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Sources
 
