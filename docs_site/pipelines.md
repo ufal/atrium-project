@@ -98,7 +98,7 @@ stand-in name, by its SHA-512, `stored: false`), because the docproc's pages and
   to the ATR. Under the docproc 1.1 proposal the pipeline then assembles the stored docproc one source per
   page: the ATR's pages for the forced pages, digital-convert's for the others, each page's routing saying
   which, and a page warning (`possible_caption_loss`) where a digital caption is not found in the ATR's
-  page. ocr-postprocess reads that one file. Until 1.1 is confirmed the November path stays: the whole
+  page, allowing for OCR's letter errors and line breaks. ocr-postprocess reads that one file. Until 1.1 is confirmed the November path stays: the whole
   document through the ATR, and ocr-postprocess merging the two docprocs. An office document's forced page
   is read as a forced PDF page is, by the ATR alone.
 - **Existing OCR:** the earlier OCR of the two collections (ALTO from ABBYY FineReader) is converted once

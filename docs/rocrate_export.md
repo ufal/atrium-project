@@ -166,20 +166,20 @@ not guessed** — a crate that asserts a checksum nobody computed is worse than 
 gap. The one exception is a tool's `version`, which RO-Crate 1.2 makes a MUST: without paradata it
 reads `"unrecorded"`, which states the gap instead of hiding it.
 
-| RO-Crate                     | ATRIUM source                                                                                                          | Note                                                                                         |
-|------------------------------|------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| root `identifier`            | `doc_id`, as a `PropertyValue` (`#doc_id`)                                                                             | the form RO-Crate 1.2 recommends                                                             |
-| root `name`                  | `doc_id`                                                                                                               |                                                                                              |
-| root `datePublished`         | the **newest run's end time**                                                                                          | never the clock — see §7.3                                                                   |
-| root `license`               | `#no-licence-asserted`, unless the caller asserts one (`license=`)                                                     | the rights in a document are the archive's to state; the tools assert none                   |
-| root `conformsTo`            | the Process Run Crate 0.5 `Profile`                                                                                    | the descriptor names RO-Crate 1.2                                                            |
-| root `isBasedOn` → `#source` | `source`                                                                                                               | contextual, not a part — §4.2; carries the archive's `sha512`                                |
-| root `about` → `DefinedTerm` | every controlled value in the record; every AMČR/TEATER concept in `teater_category_ids` and `additional_category_ids` | `@id` from `atrium_vocab.concept_uri()`; a source concept keeps its own URI (nothing minted) |
-| root `mentions`              | the runs' `CreateAction`s                                                                                              | one per paradata record (`action_from_paradata`) or returned action                          |
-| `CreateAction` `object`      | paradata `inputs`                                                                                                      | by AMČR distribution name and SHA-512 (§5.1); the record input is the record version read    |
-| `CreateAction` `result`      | paradata `outputs`                                                                                                     | the record's carries `recordFields`, the blocks and fields the run wrote                     |
-| `SoftwareApplication`        | paradata `repository` / `tool_version` / `python_version`, else `REPO_URLS`                                            | `@id` = the release page; `version`; its own authors (`PROGRAM_AUTHORS`) as `creator`        |
-| `ContainerImage`, `agent`    | paradata `docker_image` (ATRIUM_RUNNER_IMAGE) and `run_agent` (ATRIUM_RUN_AGENT)                                       | on the action, only when recorded                                                            |
+| RO-Crate                     | ATRIUM source                                                                                                          | Note                                                                                                                    |
+|------------------------------|------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| root `identifier`            | `doc_id`, as a `PropertyValue` (`#doc_id`)                                                                             | the form RO-Crate 1.2 recommends                                                                                        |
+| root `name`                  | `doc_id`                                                                                                               |                                                                                                                         |
+| root `datePublished`         | the **newest run's end time**                                                                                          | never the clock — see §7.3                                                                                              |
+| root `license`               | `#no-licence-asserted`, unless the caller asserts one (`license=`)                                                     | the rights in a document are the archive's to state; the tools assert none                                              |
+| root `conformsTo`            | the Process Run Crate 0.5 `Profile`                                                                                    | the descriptor names RO-Crate 1.2                                                                                       |
+| root `isBasedOn` → `#source` | `source`                                                                                                               | contextual, not a part — §4.2; carries the archive's `sha512`                                                           |
+| root `about` → `DefinedTerm` | every controlled value in the record; every AMČR/TEATER concept in `teater_category_ids` and `additional_category_ids` | `@id` from `atrium_vocab.concept_uri()`; a source concept keeps its own URI (nothing minted)                            |
+| root `mentions`              | the runs' `CreateAction`s                                                                                              | one per paradata record (`action_from_paradata`) or returned action                                                     |
+| `CreateAction` `object`      | paradata `inputs`                                                                                                      | by AMČR distribution name and SHA-512 (§5.1); the record input is the record version read                               |
+| `CreateAction` `result`      | paradata `outputs`                                                                                                     | the record's carries `recordFields`, the blocks and fields the run wrote                                                |
+| `SoftwareApplication`        | paradata `repository` / `tool_version` / `python_version`, else `REPO_URLS`                                            | `@id` = the release page (an unreleased build: its commit); `version`; its own authors (`PROGRAM_AUTHORS`) as `creator` |
+| `ContainerImage`, `agent`    | paradata `docker_image` (ATRIUM_RUNNER_IMAGE) and `run_agent` (ATRIUM_RUN_AGENT)                                       | on the action, only when recorded                                                                                       |
 
 Each **tool's `creator`** is its own authors, not the root's `author`: the record is the
 archive's, the software is theirs (atrium-project#71). Who wrote which tool is `PROGRAM_AUTHORS`,
@@ -281,8 +281,10 @@ sample paradata (the versions are illustrative) it reads:
 
 * **`@id` is the run's `run_uuid`**, minted by `atrium_paradata` when the run starts. The response,
   the paradata file and the archived crate name the run the same way.
-* **`instrument`** is the tool. Its `@id` is its release page, so it is stable and resolvable; it
-  carries `version` (never `softwareVersion`) and its authors as `creator`.
+* **`instrument`** is the tool. Its `@id` is its release page, so it is stable and resolvable; an unreleased
+  build whose version names its commit (`git-<sha>`, `0.1.0.dev0+<sha>`) is the code at that commit,
+  `<repository>/tree/<sha>`, and any other development version is its repository, never a release page that does
+  not exist (aiscr-docs-pipeline#13). It carries `version` (never `softwareVersion`) and its authors as `creator`.
 * **`containerImage`** is the image the service runs as (`ATRIUM_RUNNER_IMAGE`).
 * **`object`** is what the call read and **`result`** what it wrote, each a distribution by name
   and SHA-512 (§4.2), from the paradata `inputs` and `outputs`. The record's result carries
@@ -659,7 +661,8 @@ loading the Workflow Run context keeps every crate dependent on exactly one remo
 
 **Stable ids.** A run is its `run_uuid` (`urn:uuid:…`), minted by `atrium_paradata` when the run
 starts; `run_id` has one-second resolution and two parallel workers can share one. A tool is its
-release page, an absolute URL that resolves. A distribution version is its name and SHA-512. None
+release page, an absolute URL that resolves (an unreleased build: the commit that ran). A distribution version is
+its name and SHA-512. None
 of them is minted by the exporter.
 
 **`creator` is for people.** A tool's authors are its `creator`. What a run wrote is its
