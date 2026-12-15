@@ -211,6 +211,46 @@ def test_a_caption_the_atr_kept_gives_no_warning():
     assert all("warnings" not in row for row in document["metadata"]["routing"]["pages"])
 
 
+@pytest.mark.parametrize(
+    "atr_text, found",
+    [
+        ("Obr. 12. Řez sondou S3, pohled od severu", True),  # read as is
+        ("obr. 12. Žez sondou S3, pohled od sevcru", True),  # OCR's letter slips
+        ("Obr. 12. Rez sondou S3,\npohled od severu", True),  # diacritics lost, another line break
+        ("Obr. 14. Řez sondou S3, pohled od severu", False),  # a sibling caption with another number
+        ("Pohled na výkop od jihu", False),  # another text
+        ("", False),
+    ],
+)
+def test_a_caption_counts_as_read_despite_ocr_slips_but_not_for_a_sibling(atr_text, found):
+    """The cluster run of 15 December (aiscr-docs-pipeline#22): an exact match warned on 18 of 44 pages whose
+    captions were all read, with OCR errors in Czech letters or other line breaks. Invented captions."""
+    assert assemble_mod.caption_found("Obr. 12. Řez sondou S3, pohled od severu", atr_text) is found
+
+
+def test_a_caption_lost_beside_its_sibling_still_warns():
+    digital, atr, forced = _producers(_example())
+    page4 = next(p for p in digital["pages"] if p["pageNumber"] == 4)
+    caption = next(b for b in page4["blocks"] if b["type"] == "caption")
+    caption["content"], caption["lines"][0]["text"] = "Obr. 13. Řez sondou S3", "Obr. 13. Řez sondou S3"
+    atr_page4 = next(p for p in atr["pages"] if p["pageNumber"] == 4)
+    atr_page4["blocks"].append(
+        {
+            "id": "p4-b9",
+            "type": "caption",
+            "bbox": [50, 490, 300, 505],
+            "readingOrder": 2,
+            "content": "obr. 14. Žez sondou S3",
+            "confidence": 0.9,
+        }
+    )
+    _, report = assemble_mod.assemble(digital, atr, forced)
+    assert report["warnings"] == {"4": ["possible_caption_loss"]}
+    atr_page4["blocks"][-1]["content"] = "obr. 13. Žez sondou S3"
+    _, report = assemble_mod.assemble(digital, atr, forced)
+    assert report["warnings"] == {}
+
+
 def test_the_atrs_lines_are_normalised_and_a_line_without_precision_fails():
     digital, atr, forced = _producers(_example())
     page5 = next(p for p in atr["pages"] if p["pageNumber"] == 5)
@@ -315,6 +355,7 @@ def test_the_cli_writes_the_docproc_its_report_and_its_run(tmp_path, monkeypatch
     assert run["outputs"][0]["name"] == "atr/docproc-json"
     assert run["outputs"][0]["sha512"] == hashlib.sha512(data).hexdigest()
     assert run["parameters"]["page_warnings"] == {"4": ["possible_caption_loss"]}
+    assert run["parameters"]["caption_match"] == assemble_mod.CAPTION_MATCH
 
 
 def test_the_cli_writes_nothing_when_a_page_is_missing(tmp_path, capsys):

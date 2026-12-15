@@ -18,10 +18,14 @@ that is stored, one source per page, in the original's page order:
     `bboxPrecision`, a line without a box becomes `absent`, and the routing's `text_layer` boolean and
     classifier fields are dropped. A line that says nothing of its box's precision is an error, never
     `measured`;
-  * **the caption check** (#22, page 4): a digital-convert caption on a forced page whose first line
-    (case-folded, white space collapsed) does not occur in the ATR's text of that page adds
-    `warnings: ["possible_caption_loss"]` to the page's routing entry. A warning never stops the job;
-    AMČR finds the page by it in the stored docproc.
+  * **the caption check** (#22, page 4): a digital-convert caption on a forced page whose first line the
+    ATR's text of that page does not hold adds `warnings: ["possible_caption_loss"]` to the page's routing
+    entry. A warning never stops the job; AMČR finds the page by it in the stored docproc. The line is
+    held when it occurs in the page's text, both folded (case, diacritics and white space ignored), or when
+    a stretch of that text as long as the line matches it to `CAPTION_MATCH` (`difflib`) and holds all of its
+    numbers: OCR's letter errors and line breaks do not warn (the cluster run of 15 December warned on 18 of
+    44 pages with every caption read), a sibling caption with another number (`Obr. 48` for a lost `Obr. 46`)
+    does not hide a loss.
 
 The output is validated against the docproc 1.1 schema (`--schema`, digital-convert's vendored copy);
 an invalid result is an error and nothing is written. With `--paradata-dir` the step records its run
@@ -47,6 +51,8 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -57,6 +63,9 @@ PROGRAM = "docproc-assemble"
 REPOSITORY = "https://github.com/ufal/atrium-project"
 #: The only page warning docproc 1.1 knows.
 CAPTION_LOSS = "possible_caption_loss"
+#: How closely a stretch of the ATR's page text must match a caption's first line (`difflib` ratio, folded
+#: texts) for the caption to count as read; the stretch must also hold all of the line's numbers.
+CAPTION_MATCH = 0.85
 #: A stored page's keys (docproc 1.1 `Page`); anything else of the ATR's page is dropped.
 PAGE_KEYS = (
     "pageNumber",
@@ -115,10 +124,30 @@ def captions(page: Optional[Dict[str, Any]]) -> List[str]:
     return out
 
 
+def _fold(text: str) -> str:
+    """Case, diacritics and white space ignored: OCR's commonest slips in a Czech caption (ř read as r)."""
+    decomposed = unicodedata.normalize("NFD", str(text or ""))
+    return _norm("".join(ch for ch in decomposed if not unicodedata.combining(ch)))
+
+
+def caption_found(first_line: str, page_text: str, threshold: float = CAPTION_MATCH) -> bool:
+    """Whether the ATR's text of a page holds a caption's first line (see the module docstring)."""
+    line, text = _fold(first_line), _fold(page_text)
+    if not line or line in text:
+        return True
+    wanted = re.findall(r"\d+", line)
+    for start in [0] + [m.end() for m in re.finditer(" ", text)]:
+        stretch = text[start : start + len(line)]
+        held = re.findall(r"\d+", stretch)
+        if all(n in held for n in wanted) and SequenceMatcher(None, line, stretch, autojunk=False).ratio() >= threshold:
+            return True
+    return False
+
+
 def lost_captions(digital_page: Optional[Dict[str, Any]], atr_page: Dict[str, Any]) -> List[str]:
     """digital-convert's captions whose first line the ATR's text of the page does not hold."""
     text = _page_text(atr_page)
-    return [caption for caption in captions(digital_page) if _norm(caption) not in text]
+    return [caption for caption in captions(digital_page) if not caption_found(caption, text)]
 
 
 def _normalise_line(line: Dict[str, Any], where: str, problems: List[str]) -> Dict[str, Any]:
@@ -303,6 +332,7 @@ def write_paradata(
         logger.add_input(ap.ATR_DOCPROC_DISTRIBUTION, atr_bytes, media_type="application/json", stored=False)
     logger.add_output("atr/docproc-json", out_bytes, media_type="application/json")
     logger.set_parameter("forced_pages", {str(n): forced[n] for n in sorted(forced)})
+    logger.set_parameter("caption_match", CAPTION_MATCH)
     if report["warnings"]:
         logger.set_parameter("page_warnings", report["warnings"])
     logger.log_document_success()

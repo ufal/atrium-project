@@ -15,6 +15,16 @@ a quote are as of when it was written; the workflow is the authority on what hol
 What each lane proves, and its gaps, is in the responsibility map of [`ci_policy.md`](../ci_policy.md);
 the image side of both lanes is in [`docker-tool-reusable.md`](docker-tool-reusable.md).
 
+## 2026-12-15 — the caption check allows for OCR (ARUP-CAS/aiscr-docs-pipeline#22)
+
+**Decision.** `docproc_assemble.caption_found` holds a digital caption's first line as read when it occurs in the
+ATR's page text, both folded (case, diacritics, white space), or when a stretch of that text as long as the line
+matches it to `CAPTION_MATCH` (0.85, `difflib`) and holds all of its numbers. The threshold is a parameter of the
+step's run. **Why.** On the cluster run of 15 December the exact match warned on 18 of CTX202200566's 44 forced
+pages, and every caption on them was in the ATR's text: OCR had changed Czech letters or broken the line elsewhere.
+**Consequence.** On that run no page warns; with any one caption taken out of the ATR's text, each of the 57 still
+warns, a sibling caption with another number beside it included. The lanes' fixtures warn as before.
+
 ## 2026-12-14 — docproc 1.1 in both lanes (ARUP-CAS/aiscr-docs-pipeline#21, #22)
 
 **Decision.** Both lanes check docproc 1.1, the draft in ARUP-CAS/aiscr-docs-pipeline#21 at `ad08eb2`, against

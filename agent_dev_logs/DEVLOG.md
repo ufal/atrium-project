@@ -4809,3 +4809,20 @@ candidates are six `.3` releases carrying #6's step 1.
   `scan_page.pdf` and `scan_page.docx` assembled and built.
 * **No shared file changed**, so the tools' pins at `f5c75be` stay valid.
 * **Tests:** `tests/test_e2e_docproc.py` (the unplaced block, with and without `--flow-schema`).
+
+## 2026-12-15 — the cluster run's follow-ups: tool ids (aiscr-docs-pipeline#13) and the caption check (#22)
+
+* **Found (the run of 15 December, CTX202200566 assembled, recorded and merged):**
+  * the stored docproc's paradata named the ATR's dev build and the assemble step by release pages that do not
+    exist (`…/aiscr-atr/releases/tag/v0.1.0.dev0+91214a1d1783`, `…/atrium-project/releases/tag/vgit-fbba1c3b91bc`):
+    `_tool_id` made a release page of any version;
+  * `possible_caption_loss` warned on 18 of 44 forced pages, every caption read: the check was an exact match.
+* **Built (not pushed):**
+  * `atrium_rocrate._tool_id`: a released version is its release page; a version naming its commit (`git-<sha>`,
+    a PEP 440 local part `+<sha>` / `+g<sha>`) is `<repository>/tree/<sha>`; any other development version is the
+    repository. `rocrate_export.md` and the site's contract say so. Re-vendored to the six tools.
+  * `docproc_assemble.caption_found` (the decision record's entry of 2026-12-15); `caption_match` in the run's
+    parameters; the site's pipelines page.
+* **Tests:** the shared tests (one per kind of version; the assembled docproc's instruments are `/tree/` URLs);
+  `tests/test_docproc_assemble.py` (OCR slips, another line break, a sibling caption with another number). On the
+  run's three assembled documents the new check warns on no page; with a caption taken out, on every one.

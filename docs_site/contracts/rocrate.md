@@ -126,7 +126,8 @@ step: `fixtures/chain/CTX000000003/merged/` in the hub.
   produce byte-identical output, so a crate can be diffed and committed.
 * **`datePublished` is derived, not stamped.** It is the newest run's end time, cut to a date — never the
   export clock. Without paradata there is no run, and it reads `1970-01-01`.
-* **Identifiers are stable.** A run is its `run_uuid`, a tool its release page, a distribution version its
+* **Identifiers are stable.** A run is its `run_uuid`, a tool its release page (an unreleased build: the commit
+  that ran), a distribution version its
   name and SHA-512; the exporter mints none of them.
 * **It names no local path.** Inputs and outputs are distributions, never file paths or SHA-256 `ni:` URIs.
 * **Controlled values become resolvable terms**, under the [SKOS URIs](skos.md#how-a-uri-is-minted).
