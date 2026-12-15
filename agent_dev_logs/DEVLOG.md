@@ -4826,3 +4826,28 @@ candidates are six `.3` releases carrying #6's step 1.
 * **Tests:** the shared tests (one per kind of version; the assembled docproc's instruments are `/tree/` URLs);
   `tests/test_docproc_assemble.py` (OCR slips, another line break, a sibling caption with another number). On the
   run's three assembled documents the new check warns on no page; with a caption taken out, on every one.
+
+## 2026-12-15 (second round) — before v2.1.0-beta: the ATR's run in the job crate (aiscr-docs-pipeline#13)
+
+* **Found (the cluster run of 15 December, and the open ATR at `91214a1`):** the ATR writes its run as an RO-Crate
+  of its own (`atr/paradata.py`), not as a paradata record. The cluster script converted it inline, and the
+  stored docproc's paradata showed "aiscr-atr run (unidentified)" (its run is always `#atr-run`). Its command line
+  names the original without a SHA-512; its service takes one from the caller.
+* **Built (not pushed):**
+  * `atrium_paradata.atr_run_record()`:
+    * the ATR's crate becomes a paradata 3.0 record: `atr`, its version, each component with its version and
+      own licence;
+    * the run is dated (`run_id` from its start, `run_uuid` a UUID 5 of the output and the start);
+    * it read the original by name and SHA-512 (the crate's or the caller's; both must agree);
+    * it wrote the exact bytes it hashed: `atr/docproc-json` stored, or `docproc-atr` not stored;
+    * `max_page_pixels` becomes a `sampled` limit note; any other limit is refused (D13).
+  * `atrium_rocrate.py --job-add-atr CRATE --atr-output FILE [--atr-stored] [--original-sha512 HEX]`.
+  * `rocrate_export.md` (§5.5 and the job crate's commands), the site's RO-Crate contract and the ATR section of
+    the external-tools page.
+* **Tests:** `TestAtrRun` in the shared tests:
+  * a mixed and a scanned document;
+  * a sampled limit, and an unknown one refused;
+  * other bytes, or another or an unknown original, refused;
+  * the CLI, then the merge naming a dated `aiscr-atr run`.
+
+  Crates written by the open ATR's own code (fake adapters, the dry runs) convert as well.

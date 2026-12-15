@@ -523,12 +523,29 @@ inputs=[file_entity(name, data, media_type=…)], outputs=[record_result(doc.wri
 `record_entity(doc_id, data)` for the record version read. Such an action cannot join a job crate,
 which rebuilds every action from its record (§5.4).
 
+**The ATR's run** (§5.5). The open ATR (ARUP-CAS/aiscr-atr) describes its run as an RO-Crate of its own
+(`python -m atr convert --paradata`, or its service). `--job-add-atr` turns that crate into a paradata 3.0
+record (`atrium_paradata.atr_run_record`) and adds it like any other run:
+- the tool is `atr`, at the ATR's version, and each of its components carries its version and its own
+  licence;
+- the run is dated by its start, and the same run added twice is one run;
+- it read the original, by `--original-name` and its SHA-512: the crate's when the ATR's service was given it
+  (`sha512`), else `--original-sha512`, and the two must agree;
+- it wrote its docproc: the exact bytes it hashed (`--atr-output`; other bytes are refused), named
+  `atr/docproc-json` with `--atr-stored` (a scanned document or an image, whose docproc is the stored one), else
+  `docproc-atr` with `stored: false` (the forced pages of a mixed document, which the pipeline assembles into the
+  stored docproc, aiscr-docs-pipeline#13);
+- a limit it applied becomes a limit note: `max_page_pixels` renders a large page at a lower DPI, whole
+  (`sampled`). A limit not known there fails the step (D13).
+
 **The job crate** (§5.4), created first and filled run by run, then merged:
 
 ```bash
 python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-init --doc-id CTX000000001
 export ATRIUM_PARADATA_JOB=$PWD/work/CTX000000001.job.json   # every CLI run adds itself
 python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-add work/actions/*.json   # returned actions
+python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-add-atr work/atr.paradata.json \
+    --atr-output work/atr.docproc.json --original-sha512 "$ORIGINAL_SHA512"           # the ATR's run (§5.5)
 python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-check                    # the draft check
 python3 atrium_rocrate.py --job work/CTX000000001.job.json --job-verify --expect ocr-postprocess nlp-enrich
 python3 atrium_rocrate.py --merge --job work/CTX000000001.job.json \
