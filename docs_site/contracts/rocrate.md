@@ -152,7 +152,9 @@ python atrium_rocrate.py --merge --job work/CTX000000003.job.json --store atrium
 `--document` writes one document's crate; `--fragment` its entities only (`--wrap` puts them under a stub
 root); `--run` writes a run crate whose `hasPart` references one sub-crate per document. `--job-init`,
 `--job-add`, `--job-check` and `--job-verify` work on a job crate, and `--merge` writes `merged/job/` and
-`merged/paradata/<distribution>/`. The write is atomic.
+`merged/paradata/<distribution>/`. `--job-add-atr` adds the ATR's run from its own crate (`--atr-output`: the
+docproc it wrote; `--atr-stored` when that docproc is the stored one, else it is `docproc-atr`, not stored). The
+write is atomic.
 
 A crate describes; it does not replace the record. Per-page detail — which page carries which category,
 with what confidence — stays in the record. `rocrate_export.md` §8 lists what a crate cannot yet say.

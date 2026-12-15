@@ -855,7 +855,9 @@ file goes through it whole when digital-convert finds a page without usable text
 with no text of its own that shows a picture), with those pages marked. page-classification classifies those
 pages and the pages with a picture, chart or drawing beside it, and ocr-postprocess builds the record from
 the stored docproc (under the 1.1 draft, the ATR's forced pages and digital-convert's others, assembled by the
-pipeline). An ATR failure, or a forced page the ATR does not return, fails the job.
+pipeline). An ATR failure, or a forced page the ATR does not return, fails the job. The ATR describes its run
+in an RO-Crate of its own; `atrium_rocrate.py --job-add-atr` adds that run to the document's job crate, so the
+stored docproc's paradata name it (aiscr-docs-pipeline#13).
 
 **Onward:** [the route through the pipeline](pipelines.md#the-route-through-the-pipeline)
 
