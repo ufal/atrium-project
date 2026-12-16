@@ -25,8 +25,10 @@ schedule when the code has not changed, apart from the security scans. In practi
   cross-repository fast lane and the GPU lane.
 - **Deployment** of the hub's site happens on a merge into `main` (a push to `main`): it publishes, it does
   not test.
-- **Research branches** run nothing: a tool's `research` branch has no ruleset, no CI lane, no tags and no
-  images ([release trust](release_trust.md#research-branches)). Its pull requests, into `research`, run no checks.
+- **Research branches** have no ruleset, no tags and no published images
+  ([release trust](release_trust.md#research-branches)). Their pull requests, into `research`, run the checks of
+  `test`: the standard workflows list `research` in their `pull_request` branches, and the image is built, never
+  published.
 
 `tools/ci/workflow_lint.py --event-driven`, which every repository's Workflow Policy Lint runs, refuses
 a branch push and a schedule outside these exceptions.
