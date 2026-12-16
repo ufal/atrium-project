@@ -3,7 +3,7 @@
 > **Status:** Active document (added 2026-09-30, issues [#72](https://github.com/ufal/atrium-project/issues/72)
 > and [#40](https://github.com/ufal/atrium-project/issues/40); branch rules refined 2026-11-30; research branches
 > added 2026-12-06; maintainers' direct pushes to `test` 2026-12-07; admins' direct pushes to a default branch
-> 2026-12-07, after stranak's reply on #40).
+> 2026-12-07, after stranak's reply on #40; research syncs by pull request, with checks, 2026-12-16).
 > **Scope:** the hub and the six tool repositories.
 
 AMČR builds its production images from ÚFAL release tags, after its own checks: contract tests,
@@ -223,13 +223,16 @@ The hub has no `research` branch: the Galaxy parts its split removed (the transl
 `ATRIUM_classify_ocr_translate`) are kept at commit
 [`0ba471d`](https://github.com/ufal/atrium-project/tree/0ba471dfb305c6fc035687923c138d2b57433bd5/galaxy).
 
-- **No ruleset, no CI, no tags, no images, no releases.** `scripts/release_trust.py` covers the default branch and
-  `test` only (`BRANCHES`), and no workflow runs on `research` ([CI policy](ci_policy.md)).
+- **No ruleset, no tags, no published images, no releases.** `scripts/release_trust.py` covers the default branch
+  and `test` only (`BRANCHES`). A pull request into `research` runs the checks of `test`: the standard workflows list
+  `research` in their `pull_request` branches, and the image is built, never published, since only a tag, a release
+  or a merge into `test` publishes ([CI policy](ci_policy.md)).
 - **Never merged into `test` or the default branch.** A result that becomes a durable decision is ported by its own
   pull request, from a branch cut from `test`.
 - **`research` never tracks `test`.** Never merge or rebase `test` into it: either one replays the commit that split
   the tool, and that commit deletes the experimental files (found on 2026-12-06). Its upstream is `origin/research`,
-  never `origin/test`. It takes the files `test` updated by name, once per tag release, from the tag.
+  never `origin/test`. It takes the files `test` updated by name, once per tag release, from the tag, or from
+  `test`'s tip when only issue logs followed the tag.
 
 Every command below runs in a checkout with no uncommitted changes. Each block is chained with `&&`, so a step that
 fails stops the rest.
@@ -246,14 +249,17 @@ All six tools had theirs in December 2026; each commit is named `research: sync 
 
 **At each tag release**, once the tag's Release Bundle run is green, `research` takes every file `test` added or
 changed between the last sync and the tag whose `research` copy still equals the one at the last sync. The script
-lists the other files, to merge by hand, and the files `test` removed, which `research` keeps. Set `NEW` to the tag:
+lists the other files, to merge by hand, and the files `test` removed, which `research` keeps. The sync is a pull
+request from `research-sync`, cut from `origin/research`. Set `NEW` to the tag (or to `test`'s tip, as above):
 
 ```bash
-git fetch origin --tags && git switch -C research --track origin/research
+git fetch origin --tags && git switch -C research-sync origin/research
 ```
 
+`LAST` is the last word of the last sync's subject; a squash merge's ` (#N)` is dropped first:
+
 ```bash
-LAST=$(git log -1 --format=%s --grep='^research: sync from ' | awk '{print $NF}')
+LAST=$(git log -1 --format=%s --grep='^research: sync from ' | sed 's/ (#[0-9]*)$//' | awk '{print $NF}')
 NEW=vX.Y.Z
 git diff --no-renames --name-only -z --diff-filter=AM "$LAST" "$NEW" | while IFS= read -r -d '' f; do
   if git diff --quiet "$LAST" HEAD -- "$f"; then git checkout "$NEW" -- "$f"; else echo "merge by hand: $f"; fi
@@ -261,7 +267,16 @@ done
 git diff --no-renames --name-only --diff-filter=D "$LAST" "$NEW" | sed 's/^/removed on test, kept here: /'
 ```
 
-Merge the listed files by hand, then commit:
+Merge the listed files by hand. A three-way merge against the last sync does most of it, and leaves conflict markers
+where both sides changed the same lines:
+
+```bash
+git merge-file --diff3 "$f" <(git show "$LAST:$f") <(git show "$NEW:$f")
+```
+
+Keep `research`'s experimental content and take `test`'s changes. A block both sides added at different places comes
+out twice: check the merged files for repeated sections and definitions (ruff's `F811`). Then commit; with a commit of
+`test` as `NEW`, the subject names it `test <sha>`, as the first syncs did:
 
 ```bash
 git commit -am "research: sync from $NEW"
@@ -270,12 +285,15 @@ git commit -am "research: sync from $NEW"
 This must print nothing, because no file of `research` may be deleted:
 
 ```bash
-git diff --name-only --diff-filter=D origin/research research
+git diff --name-only --diff-filter=D origin/research research-sync
 ```
 
 ```bash
-git push origin research
+git push -u origin research-sync
 ```
+
+Open the pull request from `research-sync` into `research`, list the files merged by hand and the files kept, and
+squash-merge it once every check is green, with the sync commit's subject as the title.
 
 ## Order
 
