@@ -62,7 +62,7 @@ flowchart TD
   IN -- "an image" --> ATR
   DC["digital-convert<br/>a verdict for every page"] -- "no page needs the ATR" --> OP
   DC -- "a page needs the ATR:<br/>the whole document, those pages marked" --> ATR["the ATR (AIS CR)"]
-  DC -. "the forced pages and the pages with graphics" .-> PC["page-classification<br/>page categories"]
+  DC -. "the forced pages and the pages with figure blocks" .-> PC["page-classification<br/>page categories"]
   ATR --> OP["ocr-postprocess<br/>builds the record from docproc, scores every line"]
   PC -. "categories into the page rows" .-> OP
   OP --> NLP["nlp-enrich<br/>lemmas, tags, entities, TEITOK"]
@@ -98,8 +98,11 @@ stand-in name, by its SHA-512, `stored: false`), because the docproc's pages and
   to the ATR. Under the docproc 1.1 proposal the pipeline then assembles the stored docproc one source per
   page: the ATR's pages for the forced pages, digital-convert's for the others, each page's routing saying
   which, and a page warning (`possible_caption_loss`) where a digital caption is not found in the ATR's
-  page, allowing for OCR's letter errors and line breaks. ocr-postprocess reads that one file. Until 1.1 is confirmed the November path stays: the whole
-  document through the ATR, and ocr-postprocess merging the two docprocs. An office document's forced page
+  page, allowing for OCR's letter errors and line breaks; it also normalises the open ATR's pages, whose own
+  file does not meet the 1.1 draft yet (its `route` values, `text_layer`, `bbox_precision`). ocr-postprocess
+  reads that one file. Until 1.1 is confirmed the November path stays: the whole document through the ATR,
+  and ocr-postprocess merging the two docprocs; the ATR's file it stores validates against 1.1 only once the
+  ATR writes the draft. An office document's forced page
   is read as a forced PDF page is, by the ATR alone.
 - **Existing OCR:** the earlier OCR of the two collections (ALTO from ABBYY FineReader) is converted once
   into docproc, and builds records the same way.

@@ -56,8 +56,9 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
 - **ocr-postprocess** scores language and quality line by line; its rules are tuned for Czech, so
   lines in other languages are scored less reliably. A mixed PDF, partly read from its text layer and partly
   by the ATR, fails the job when the two do not measure a text-layer page alike (`coordinate_mismatch`). The
-  open ATR now measures the displayed page (CropBox, `/Rotate`, UserUnit), as digital-convert does; one rotated
-  and one cropped page are checked once it is connected
+  open ATR measures the displayed page (CropBox, `/Rotate`, UserUnit), and so does digital-convert since the
+  rotated and cropped pages were checked against it on 16 December: both in points with the UserUnit applied,
+  and text set upright before a `/Rotate` read in the order it was set
   ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
 - **translator** needs the field list with each metadata request (`xpaths`); without it the request is
   refused (422, `cause: missing_xpaths`) from release 2.0.0-beta. It refuses a language pair its backend has
