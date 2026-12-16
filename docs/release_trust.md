@@ -259,7 +259,7 @@ git fetch origin --tags && git switch -C research-sync origin/research
 
 `LAST` is the last word of the last sync's subject; a squash merge's ` (#N)` is dropped first. The commit it is read
 from is printed: it must be the latest sync on `research`. A sync squash-merged under another subject is not found
-(five of the six on 2026-12-16), and `LAST` then comes out older without an error; set it by hand to the commit or tag
+(six of the seven on 2026-12-16), and `LAST` then comes out older without an error; set it by hand to the commit or tag
 that sync took, as its pull request's title names it:
 
 ```bash
