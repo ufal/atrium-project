@@ -3,7 +3,8 @@
 > **Status:** Active document (added 2026-09-30, issues [#72](https://github.com/ufal/atrium-project/issues/72)
 > and [#40](https://github.com/ufal/atrium-project/issues/40); branch rules refined 2026-11-30; research branches
 > added 2026-12-06; maintainers' direct pushes to `test` 2026-12-07; admins' direct pushes to a default branch
-> 2026-12-07, after stranak's reply on #40; research syncs by pull request, with checks, 2026-12-16).
+> 2026-12-07, after stranak's reply on #40; research syncs by pull request, with checks, 2026-12-16; the hand merge
+> reads its three versions from files and the sync that `LAST` comes from is shown, 2026-12-16).
 > **Scope:** the hub and the six tool repositories.
 
 AMČR builds its production images from ÚFAL release tags, after its own checks: contract tests,
@@ -256,9 +257,13 @@ request from `research-sync`, cut from `origin/research`. Set `NEW` to the tag (
 git fetch origin --tags && git switch -C research-sync origin/research
 ```
 
-`LAST` is the last word of the last sync's subject; a squash merge's ` (#N)` is dropped first:
+`LAST` is the last word of the last sync's subject; a squash merge's ` (#N)` is dropped first. The commit it is read
+from is printed: it must be the latest sync on `research`. A sync squash-merged under another subject is not found
+(five of the six on 2026-12-16), and `LAST` then comes out older without an error; set it by hand to the commit or tag
+that sync took, as its pull request's title names it:
 
 ```bash
+git log -1 --format='LAST read from %h %cs %s' --grep='^research: sync from '
 LAST=$(git log -1 --format=%s --grep='^research: sync from ' | sed 's/ (#[0-9]*)$//' | awk '{print $NF}')
 NEW=vX.Y.Z
 git diff --no-renames --name-only -z --diff-filter=AM "$LAST" "$NEW" | while IFS= read -r -d '' f; do
@@ -268,10 +273,24 @@ git diff --no-renames --name-only --diff-filter=D "$LAST" "$NEW" | sed 's/^/remo
 ```
 
 Merge the listed files by hand. A three-way merge against the last sync does most of it, and leaves conflict markers
-where both sides changed the same lines:
+where both sides changed the same lines. `git merge-file` takes its three versions as files: handed process
+substitution (`<(git show …)`), it reads nothing, exits 0 and leaves the file as it was (found on 2026-12-16), so the
+loop writes the last sync's and `test`'s copies to temporary files first. It merges every listed file and names the
+ones to look at: conflicts, and a file the merge left as `research` had it, which is right only when `research`
+already carries `test`'s change:
 
 ```bash
-git merge-file --diff3 "$f" <(git show "$LAST:$f") <(git show "$NEW:$f")
+git diff --no-renames --name-only -z --diff-filter=AM "$LAST" "$NEW" | while IFS= read -r -d '' f; do
+  git diff --quiet "$LAST" HEAD -- "$f" && continue
+  base=$(mktemp) && other=$(mktemp) && git show "$NEW:$f" >"$other" || exit
+  git show "$LAST:$f" >"$base" 2>/dev/null || : >"$base"  # added on both sides since the last sync
+  git merge-file --diff3 -L research -L "$LAST" -L "$NEW" "$f" "$base" "$other"; rc=$?
+  rm -f "$base" "$other"
+  if [ "$rc" -gt 127 ]; then echo "merge failed: $f"
+  elif [ "$rc" -gt 0 ]; then echo "conflicts ($rc): $f"
+  elif git diff --quiet HEAD -- "$f"; then echo "unchanged by the merge, check it already has test's change: $f"
+  fi
+done
 ```
 
 Keep `research`'s experimental content and take `test`'s changes. A block both sides added at different places comes
