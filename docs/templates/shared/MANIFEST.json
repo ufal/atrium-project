@@ -300,6 +300,26 @@
       "preconditions": [],
       "issue": 66,
       "note": "named _shared so it never overwrites page-classification's own tests/test_container_entrypoint.py"
+    },
+    {
+      "canonical": "atrium_assemble.py",
+      "dest": "atrium_assemble.py",
+      "selftest": true,
+      "ruff_format_exclude": true,
+      "isort_first_party": "atrium_assemble",
+      "preconditions": [],
+      "issue": null,
+      "note": "the pipeline's assemble step for a mixed PDF, as a module the worker imports, pinned like the tools (ARUP-CAS/aiscr-docs-pipeline#13); stdlib only beside atrium_paradata.py, jsonschema only for validate(); the hub's tools/e2e/docproc_assemble.py is its CLI"
+    },
+    {
+      "canonical": "test_atrium_assemble.py",
+      "dest": "tests/test_atrium_assemble.py",
+      "selftest": false,
+      "ruff_format_exclude": true,
+      "isort_first_party": null,
+      "preconditions": [],
+      "issue": null,
+      "note": "self-contained; its schema check is defined only where the repo vendors schemas/docproc/1.1/docproc.schema.json (digital-convert, ocr-postprocess), so elsewhere it adds no skip"
     }
   ]
 }

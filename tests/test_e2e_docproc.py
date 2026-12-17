@@ -398,36 +398,26 @@ def test_a_routing_entry_that_says_what_a_page_shows_fails():
     assert any("routing carries ['graphics', 'tables']" in p for p in da.check(doc, unassembled=True))
 
 
-def _flow_schema_path():
-    path = _SCHEMA.parent / "docproc.flow.schema.json"
-    if not path.is_file():
-        pytest.skip(f"no digital-convert checkout beside the hub ({path})")
-    return path
-
-
-def test_an_unplaced_office_block_is_held_to_the_flow_profile_only_when_asked(tmp_path, capsys):
-    """An office text box the rendering cannot place has no box (rich.docx's, on the digital lane):
-    digital-convert validates such a docproc against the flow profile (`docproc_writer.schema_of`), and
-    `--flow-schema` does the same here. Without it the draft holds, as for every PDF."""
-    doc = _digital()
-    doc["pages"][0]["blocks"].append(
-        {
-            "id": "p1-b1",
-            "type": "paragraph",
-            "readingOrder": 1,
-            "content": "Poznámka v rámečku.",
-            "lines": [{"text": "Poznámka v rámečku.", "bboxPrecision": "absent"}],
-        }
-    )
-    assert da.missing_geometry(doc) == 1 and da.missing_geometry(_digital()) == 0
+def test_an_unplaced_office_block_validates_when_it_declares_its_missing_box(tmp_path, capsys):
+    """An office text box the rendering cannot place has no box (rich.docx's, on the digital lane). Since
+    the draft's `7ce06fc` (ARUP-CAS/aiscr-docs-pipeline#21) it validates against the draft itself when it
+    says so (`bboxPrecision: absent`); a block that omits its box without saying so does not."""
+    if not _SCHEMA.is_file():
+        pytest.skip(f"no digital-convert checkout beside the hub ({_SCHEMA})")
+    block = {
+        "id": "p1-b1",
+        "type": "paragraph",
+        "readingOrder": 1,
+        "content": "Poznámka v rámečku.",
+        "lines": [{"text": "Poznámka v rámečku.", "bboxPrecision": "absent"}],
+    }
+    silent = _digital()
+    silent["pages"][0]["blocks"].append(dict(block))
     path = tmp_path / "rich.docproc.json"
-    path.write_text(json.dumps(doc), encoding="utf-8")
+    path.write_text(json.dumps(silent), encoding="utf-8")
     assert da.main([str(path), "--unassembled", "--schema", str(_SCHEMA)]) == 1
     assert "'bbox' is a required property" in capsys.readouterr().out
-    flow = _flow_schema_path()
-    assert da.main([str(path), "--unassembled", "--schema", str(_SCHEMA), "--flow-schema", str(flow)]) == 0
-    assert "flow profile: 1 page(s) or block(s) without a size or box" in capsys.readouterr().out
-    whole = tmp_path / "whole.docproc.json"
-    whole.write_text(json.dumps(_digital()), encoding="utf-8")
-    assert da.main([str(whole), "--unassembled", "--schema", str(_SCHEMA), "--flow-schema", str(flow)]) == 0
-    assert "flow profile" not in capsys.readouterr().out, "a docproc with its geometry keeps the draft"
+    declared = _digital()
+    declared["pages"][0]["blocks"].append({**block, "bboxPrecision": "absent"})
+    path.write_text(json.dumps(declared), encoding="utf-8")
+    assert da.main([str(path), "--unassembled", "--schema", str(_SCHEMA)]) == 0

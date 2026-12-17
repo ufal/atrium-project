@@ -44,7 +44,9 @@ text-recognition service) with those pages marked. A PDF page needs it when its 
 office document (DOCX, DOC, ODT, RTF) is read as its own text, in full, and one of its pages needs the ATR only
 by the PDF rule: it has no text of its own (none outside its header and footer) and shows a picture, such as a
 pasted scan. A picture, chart or drawing is a `figure` block in the docproc, with its box. page-classification
-classifies the forced pages and the pages with `figure` blocks, beside the ATR, and records that rule. For an
+classifies the forced pages and the pages with `figure` blocks, vector drawings included, beside the ATR, and records
+that rule (confirmed on [ARUP-CAS/aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22),
+17 December). For an
 office document both read digital-convert's rendered PDF, whose pages and boxes the docproc's are; it is not
 stored, and the paradata name it by its SHA-512 ([#84](https://github.com/ufal/atrium-project/issues/84),
 decisions 3 to 6). Images go to the ATR directly. Both write the same layout format, docproc; one docproc is stored per
@@ -98,7 +100,10 @@ stand-in name, by its SHA-512, `stored: false`), because the docproc's pages and
   to the ATR. Under the docproc 1.1 proposal the pipeline then assembles the stored docproc one source per
   page: the ATR's pages for the forced pages, digital-convert's for the others, each page's routing saying
   which, and a page warning (`possible_caption_loss`) where a digital caption is not found in the ATR's
-  page, allowing for OCR's letter errors and line breaks; it also normalises the open ATR's pages, whose own
+  page, allowing for OCR's letter errors and line breaks. In the pilot a page is forced only for want of usable
+  text: a figure page whose only digital text is a header, footer or caption keeps its digital page
+  ([ARUP-CAS/aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22), 17 December);
+  `figure_with_limited_text` and the warning stay for a caller that forces one. The step also normalises the open ATR's pages, whose own
   file does not meet the 1.1 draft yet (its `route` values, `text_layer`, `bbox_precision`). ocr-postprocess
   reads that one file. Until 1.1 is confirmed the November path stays: the whole document through the ATR,
   and ocr-postprocess merging the two docprocs; the ATR's file it stores validates against 1.1 only once the
@@ -169,14 +174,14 @@ record of it.
 
 **Stages.**
 
-| # | Stage               | Reads                                                                  | Writes                                                                                                         |
-|---|---------------------|------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
-| 1 | digital-convert     | the original (not for an image)                                        | a verdict for every page; the forced pages; `figure` blocks; an office document's rendered PDF when it is read |
-| 2 | the ATR (AIS CR)    | the whole document, the forced pages                                   | the ATR's docproc (`docproc-atr`, not stored); the pipeline assembles the stored `atr/docproc-json`            |
-| 2 | page-classification | the page images of the forced pages and the pages with `figure` blocks | `page_categories`, `pages[].category`, `category_confidence`                                                   |
-| 3 | ocr-postprocess     | the stored docproc, the seed                                           | the record: `source`, `pages`, `lines`, `content`, scores                                                      |
-| 4 | nlp-enrich          | the record                                                             | lemmas, tags, entities; `atr/teitok-xml`                                                                       |
-| 5 | keyword-extract     | the record                                                             | `keywords`, `enrichment`, `entities[].pid`                                                                     |
+| # | Stage               | Reads                                                                  | Writes                                                                                                                                   |
+|---|---------------------|------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | digital-convert     | the original (not for an image)                                        | a verdict for every page; the forced pages; `figure` blocks; an office document's rendered PDF when it is read                           |
+| 2 | the ATR (AIS CR)    | the whole document, the forced pages                                   | the ATR's docproc (`docproc-atr`, not stored); the pipeline assembles the stored `atr/docproc-json` with the shared `atrium_assemble.py` |
+| 2 | page-classification | the page images of the forced pages and the pages with `figure` blocks | `page_categories`, `pages[].category`, `category_confidence`                                                                             |
+| 3 | ocr-postprocess     | the stored docproc, the seed                                           | the record: `source`, `pages`, `lines`, `content`, scores                                                                                |
+| 4 | nlp-enrich          | the record                                                             | lemmas, tags, entities; `atr/teitok-xml`                                                                                                 |
+| 5 | keyword-extract     | the record                                                             | `keywords`, `enrichment`, `entities[].pid`                                                                                               |
 
 **Outputs.** The stored docproc, the record and the TEITOK file, each with its paradata.
 
@@ -281,7 +286,8 @@ whole, so they are the working specification of the hand-overs.
   is the synthetic single-page Czech document `CTX000000003`; a dispatch can choose one of four more.
 - **The born-digital route** (`e2e-digital-smoke.yml`). It generates small PDF and office files with
   digital-convert's `tests/fixtures/digital/make_fixtures.py`, has digital-convert write their docproc
-  (for a mixed document, assembled with the ATR stand-in's by `tools/e2e/docproc_assemble.py`),
+  (for a mixed document, assembled with the ATR stand-in's by `tools/e2e/docproc_assemble.py`, the command line of
+  the shared `atrium_assemble.py` that the worker imports, aiscr-docs-pipeline#13),
   and has ocr-postprocess build the record from it, on the command line and as two chained services
   (`/reformat` → `/build_record`).
 

@@ -59,12 +59,22 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
   open ATR measures the displayed page (CropBox, `/Rotate`, UserUnit), and so does digital-convert since the
   rotated and cropped pages were checked against it on 16 December: both in points with the UserUnit applied,
   and text set upright before a `/Rotate` read in the order it was set
-  ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
+  ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)). The open ATR (`91214a1`) still reverses
+  the word order of a text-layer page turned by `/Rotate` 180 or 270; a fix is proposed to the ATR. On a scanned
+  page the ATR reads a plan or a photo as a `figure` and returns no text from inside it (labels, lettering); how
+  much that loses is being measured
+  ([ARUP-CAS/aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22)). The open ATR
+  renders a large plan page at a lower DPI (`max_page_pixels`) and says so in its paradata, which is accepted and
+  kept on record; when its recognizer still runs out of tokens on one block (`recognition_incomplete`) the whole
+  document fails, and the message names no page. On the cluster run of 16 December, reading only the forced pages,
+  cut out of the PDF, took 62 % less ATR time over 12 reports than whole PDFs, with the same text.
 - **translator** needs the field list with each metadata request (`xpaths`); without it the request is
   refused (422, `cause: missing_xpaths`) from release 2.0.0-beta. It refuses a language pair its backend has
   no model for (422, `cause: unsupported_language_pair`) rather than routing it through another language.
   Besides LINDAT, it translates through an OpenAI-compatible model server or a CTranslate2 model run inside it
-  (`ct2`, in an image built locally from the release, not a published one).
+  (`ct2`, in an image built locally from the release, not a published one). Which of `ct2` and LINDAT the pilot
+  uses is chosen when metadata translation joins it, with LINDAT's terms
+  ([atrium-project#77](https://github.com/ufal/atrium-project/issues/77), 17 December).
 - **digital-convert** never refuses a readable document from release 2.0.0-beta: it gives every page a verdict, and a
   page without usable text sends the whole document through the ATR. The starting release `1.4.4-beta`
   still refuses a PDF that carries an OCR text layer. Its upload limit is 250 MB; a deployment can raise it
@@ -75,7 +85,8 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
   ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)).
 - **keyword-extract**'s vocabulary-controlled kind is experimental and not evaluated; the service runs it through
   OpenRouter or Ollama, and a GPU node can run it in batch on a model's own weights (`llm_run.py`, an image built
-  locally), writing the same record block. Its statistical kind needs no backend.
+  locally), writing the same record block. Its statistical kind needs no backend, and it is the only kind the
+  first pilot run uses ([atrium-project#77](https://github.com/ufal/atrium-project/issues/77), 17 December).
 - **page-classification** classifies at most `MAX_PDF_PAGES` pages of a PDF per request (default 50);
   raise it to the longest document the deployment sends.
 - **nlp-enrich** calls LINDAT's UDPipe and NameTag. Its `/jobs` are kept in memory: a restart loses them, and

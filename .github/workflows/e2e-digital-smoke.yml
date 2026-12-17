@@ -24,8 +24,9 @@
 # tests/fixtures/digital/make_fixtures.py, with `--manifest` in the work dir: the generator
 # rewrites its manifest, which would dirty the checkout (`assert-clean-tree`). The docproc schema
 # comes from the same checkout: the 1.1 draft as digital-convert vendors it
-# (schemas/docproc/1.1/docproc.schema.json), and for a text-only input, which has no page geometry,
-# the same schema without it (schemas/docproc/1.1/docproc.flow.schema.json).
+# (schemas/docproc/1.1/docproc.schema.json), for every input: since the draft's 7ce06fc
+# (ARUP-CAS/aiscr-docs-pipeline#21) a page without size or a block without a box declares it
+# (`bboxPrecision: absent`), so a text-only input validates against the draft itself.
 #
 # Event-driven only (no schedule, no push trigger): a hub pull request that touches this lane runs
 # `:test`; a dispatch runs the tag it names.
@@ -224,16 +225,9 @@ jobs:
         run: |
           set -euo pipefail
           SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.schema.json
-          FLOW_SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.flow.schema.json
-          schema_args() {  # $1 = fixture: the schema docproc_assert holds its docproc to, as digital-convert
-                           # validates it (docproc_writer.schema_of): a PDF the draft alone; a text-only input
-                           # (no page geometry) the flow profile; an office document the draft, or the flow
-                           # profile when the rendering could not place a text box or drawing
-            case "$1" in
-              *.csv|*.txt|*.tsv|*.json|*.xlsx|*.xls|*.ods) echo "--schema $FLOW_SCHEMA" ;;
-              *.docx|*.doc|*.odt|*.rtf) echo "--schema $SCHEMA --flow-schema $FLOW_SCHEMA" ;;
-              *) echo "--schema $SCHEMA" ;;
-            esac
+          schema_args() {  # $1 = fixture: every docproc is held to the draft, as digital-convert validates it;
+                           # what has no geometry declares it (`bboxPrecision: absent`, aiscr-docs-pipeline#21)
+            echo "--schema $SCHEMA"
           }
           rendered_named() {  # $1 = the --rendered-out path, $2 = the run's paradata dir,
                               # $3 = no (not rendered) / named (not read, so not written) / written
@@ -503,7 +497,6 @@ jobs:
           PY
           }
           SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.schema.json
-          FLOW_SCHEMA=work/digital-convert-src/schemas/docproc/1.1/docproc.flow.schema.json
           DOCX=application/vnd.openxmlformats-officedocument.wordprocessingml.document
 
           # The seeded happy path: docproc, then the record built from it and the same seed.
@@ -538,7 +531,6 @@ jobs:
           expect 200 "" work/api/scan_page_docx.json "$code"
           part work/api/scan_page_docx.json docproc work/api/scan_page_docx.docproc.json
           python tools/e2e/docproc_assert.py work/api/scan_page_docx.docproc.json --unassembled --schema "$SCHEMA" \
-            --flow-schema "$FLOW_SCHEMA" \
             --expect-atr-pages 2 --expect-figure-pages none
           handed_over work/api/scan_page_docx.json yes
           code=$(build work/api/scan_page_docx.record.json work/api/scan_page_docx.docproc.json \
@@ -567,7 +559,6 @@ jobs:
           expect 200 "" work/api/photo_text.json "$code"
           part work/api/photo_text.json docproc work/api/photo_text.docproc.json
           python tools/e2e/docproc_assert.py work/api/photo_text.docproc.json --unassembled --schema "$SCHEMA" \
-            --flow-schema "$FLOW_SCHEMA" \
             --expect-atr-pages none --expect-figure-pages 1
           handed_over work/api/photo_text.json yes
           code=$(build work/api/photo_text.record.json work/api/photo_text.docproc.json \
@@ -629,14 +620,14 @@ jobs:
           PY
           actions work/api/scan_page.mixed.json
 
-          # A text-only input (atrium-digital-convert#9): extracted as it is, no geometry, no ATR,
-          # and built into a born-digital record.
+          # A text-only input (atrium-digital-convert#9): extracted as it is, no geometry (declared
+          # absent, aiscr-docs-pipeline#21), no ATR, and built into a born-digital record.
           code=$(MEDIA=text/csv reformat work/api/sample_csv.json work/digital_in/sample.csv \
             -F "document_json=@work/doc_json/sample-csv.seed.json;type=application/json")
           expect 200 "" work/api/sample_csv.json "$code"
           handed_over work/api/sample_csv.json no
           part work/api/sample_csv.json docproc work/api/sample_csv.docproc.json
-          python tools/e2e/docproc_assert.py work/api/sample_csv.docproc.json --unassembled --schema "$FLOW_SCHEMA" \
+          python tools/e2e/docproc_assert.py work/api/sample_csv.docproc.json --unassembled --schema "$SCHEMA" \
             --expect-atr-pages none --expect-figure-pages none
           code=$(build work/api/sample_csv.record.json work/api/sample_csv.docproc.json \
             -F "document_json=@work/doc_json/sample-csv.seed.json;type=application/json")
