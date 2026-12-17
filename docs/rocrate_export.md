@@ -534,7 +534,8 @@ record (`atrium_paradata.atr_run_record`) and adds it like any other run:
 - it wrote its docproc: the exact bytes it hashed (`--atr-output`; other bytes are refused), named
   `atr/docproc-json` with `--atr-stored` (a scanned document or an image, whose docproc is the stored one), else
   `docproc-atr` with `stored: false` (the forced pages of a mixed document, which the pipeline assembles into the
-  stored docproc, aiscr-docs-pipeline#13);
+  stored docproc with the shared `atrium_assemble.py`, aiscr-docs-pipeline#13: its `write_paradata()` records
+  both inputs `stored: false` and the stored docproc, each by the SHA-512 of the bytes it was given);
 - a limit it applied becomes a limit note: `max_page_pixels` renders a large page at a lower DPI, whole
   (`sampled`). A limit not known there fails the step (D13).
 

@@ -4851,3 +4851,43 @@ candidates are six `.3` releases carrying #6's step 1.
   * the CLI, then the merge naming a dated `aiscr-atr run`.
 
   Crates written by the open ATR's own code (fake adapters, the dry runs) convert as well.
+
+## 2026-12-16 — the chain run's fixes merged; the five specs re-exported
+
+* **Merged into `test` (and the default branches):** #121 (the job check for the November route: an unstored end set
+  aside when one stored end remains; a `pt` is a point with the UserUnit applied once), digital-convert#50, nlp-
+  enrich#70, ocr-postprocess#41, and the specs re-exported for the re-vendored record schema
+  (page-classification#101, keyword-extract#35, translator#89). Every check green at the merges; `v1` = `4b1c8f8`.
+* **Direct to `test`:** `4bdf4a5` and `94b01ff`, docs only (`docs/release_trust.md`: the hand merge of a research sync).
+* **Research syncs** by pull request (#120's procedure): ocr-postprocess#40, digital-convert#49, page-classification#100,
+  keyword-extract#34 and #36, translator#88. keyword-extract#36's Docker smoke failed on Docker Hub's rate limit
+  (HTTP 429 pulling `moby/buildkit`), before any build.
+* **Cluster run 7678818** started at 19:03 on the heads before these merges; read on 12-17 (below).
+
+## 2026-12-17 — ARÚP's answers of 17 December and run 7678818: the round `test-schema-adapt`
+
+* **The answers** (motyc, 00:06–00:07): #84 (UserUnit kept; the ATR's word order to its pull requests; positions to
+  aiscr-docs-pipeline#20; the chain after the next releases), #77 (v1b statistical keywords; the translator's backend
+  later, with #78), digital-convert#5 (the document rule stays off), aiscr-docs-pipeline#21 (`7ce06fc`: missing
+  geometry declared), #22 (Q3 not forced, Q4 confirmed, Q5 answered; figure text; four ATR changes as K4TEL's pull
+  requests), #13 (`docproc-atr` kept; the assemble step as a module). Mapped in
+  [`plans/84.plan.md`](plans/84.plan.md) and [`plans/docproc-1.1.plan.md`](plans/docproc-1.1.plan.md).
+* **Run 7678818** against the merged fixes: [`digests/84.digest.md`](digests/84.digest.md), section
+  "2026-12-15 → 12-17".
+* **Built (one `test-schema-adapt` pull request per repository, not pushed):**
+  * the digital lane holds every docproc to digital-convert's copy of the draft at `7ce06fc`; `docproc_assert.py`
+    loses `--flow-schema`; the e2e-lanes decision of 12-17;
+  * `docs/templates/shared/atrium_assemble.py`, the assemble step the worker imports (stdlib; the caller names the
+    version; `write_paradata()` returns the record and writes nothing without a directory), with
+    `test_atrium_assemble.py`; MANIFEST rows (29 files), `docs/templates/ruff.toml`; `tools/e2e/docproc_assemble.py`
+    its command line, the lanes' commands unchanged;
+  * the site: status (12-16, 12-17, the ATR's route, figure text, the `doc-schema-v2` gate), pilot (the ATR's word
+    order, figure text, `max_page_pixels`, `recognition_incomplete`, the cut-out), pipelines, schemas, architecture,
+    rocrate export, skos, the nlp-enrich, ocr-postprocess, keyword-extract and translator workflow pages;
+  * the logs: 84, 77, the new docproc-1.1 digest and plan, `project_state_1712.md`, the #84 and #77 exports.
+* **Checked:** `tests/` 953 passed, 44 skipped; `docs/templates/shared` 273 passed, 8 skipped (the new test without a
+  skip where no schema); the manifest test against page-classification's `ruff.toml`; `mkdocs build --strict`; the
+  digital lane's ten born-digital cases run locally on `7ce06fc`, and ocr-postprocess read every output.
+* **The tools:** each re-vendors `atrium_assemble.py` and its test, with the `ruff.toml` lines, in its own
+  `test-schema-adapt`; the pins move with `scripts/pin_hub_reusables.py` once this pull request merges and `v1`
+  moves.

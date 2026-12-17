@@ -16,7 +16,9 @@ authored: true
 ## Purpose
 
 Finding an archival document by what it is about needs its keywords, and two kinds answer different questions. In
-the AMČR pipeline this workflow reads the record that nlp-enrich leaves and adds its statistical keywords to it.
+the AMČR pipeline this workflow reads the record that nlp-enrich leaves and adds its statistical keywords to it;
+the first pilot run uses the statistical kind only ([#77](https://github.com/ufal/atrium-project/issues/77),
+17 December).
 **Statistical keywords** are the phrases that characterise a document or a page against the rest of its text; they
 need no vocabulary, and each says which method found it, with its score and rank. **Controlled keywords** are
 given per line. A language model picks the terms of the AMČR keyword lists or the TEATER thesaurus that describe

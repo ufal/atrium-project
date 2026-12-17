@@ -30,7 +30,7 @@ What holds them together is the hub, `atrium-project`, and it does so in two way
 ```mermaid
 flowchart TB
   subgraph HUB["atrium-project — the hub"]
-    SHARED["docs/templates/shared/<br/>27 canonical files + MANIFEST.json"]
+    SHARED["docs/templates/shared/<br/>29 canonical files + MANIFEST.json"]
     REUSE["8 reusable workflows<br/>pinned by callers to a commit"]
     E2E["3 end-to-end workflows"]
     SITE["this site"]
@@ -87,7 +87,7 @@ flowchart LR
 
 ## What is canonical, and what is vendored
 
-The hub does not publish the shared code as a package. It **enforces it by copy**: 24
+The hub does not publish the shared code as a package. It **enforces it by copy**: 29
 canonical files live under `docs/templates/shared/`, each tool repository carries a copy at a
 fixed path, and CI fails the tool repository if a single byte differs.
 
@@ -111,6 +111,7 @@ its destination in a tool repository, and whether it has a `--selftest` that CI 
 | `atrium_service.py`                         | `service/atrium_service.py`                 |          | the shared HTTP service contract — `/info`, `/health`, `/ready`, drain                                                         |
 | `healthcheck.py`                            | `service/healthcheck.py`                    |          | the container healthcheck probe                                                                                                |
 | `container_entrypoint.py`                   | `container_entrypoint.py`                   |          | the batch image's entry point: arguments go to the tool's program; a first argument naming a shell or Python runs that program |
+| `atrium_assemble.py`                        | `atrium_assemble.py`                        | ✓        | the pipeline's assemble step for a mixed PDF, the module the worker imports (aiscr-docs-pipeline#13)                           |
 | `test_para_licenses.py`                     | `tests/test_para_licenses.py`               |          |                                                                                                                                |
 | `test_document_originators.py`              | `tests/test_document_originators.py`        |          | block ownership for both originators                                                                                           |
 | `test_atrium_vocab.py`                      | `tests/test_atrium_vocab.py`                |          |                                                                                                                                |
@@ -123,6 +124,7 @@ its destination in a tool repository, and whether it has a `--selftest` that CI 
 | `test_limits_contract.py`                   | `tests/test_limits_contract.py`             |          | every limit is a documented setting that `/info` reports                                                                       |
 | `test_openapi_contract.py`                  | `tests/test_openapi_contract.py`            |          | the committed spec is current; typed responses; one error body                                                                 |
 | `test_container_entrypoint_shared.py`       | `tests/test_container_entrypoint_shared.py` |          | the entry point's two paths                                                                                                    |
+| `test_atrium_assemble.py`                   | `tests/test_atrium_assemble.py`             |          |                                                                                                                                |
 
 `test_env_contract.py` additionally needs a repo-local `tests/env_contract_data.py` — the
 list of variables that particular service reads — which each repository keeps and which is
@@ -240,7 +242,7 @@ This table records **provenance**: what this page was written from, not a build 
 
 | Source                                                                                                             | What was taken from it                                             |
 |--------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| `atrium-project/docs/templates/shared/MANIFEST.json`                                                               | the 27 files and their destinations                                |
+| `atrium-project/docs/templates/shared/MANIFEST.json`                                                               | the 29 files and their destinations                                |
 | `atrium-page-classification@adee922`, `atrium-translator@71feaef`                                                  | vendored destinations, repository-local helpers, Dockerfile stages |
 | `atrium-project/scripts/revendor_shared.sh`                                                                        | the re-vendoring procedure and its exit semantics                  |
 | `atrium-project/.github/workflows/*.reusable.yml` and the hub-own workflows                                        | the federation                                                     |

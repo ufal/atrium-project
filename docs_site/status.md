@@ -34,25 +34,30 @@ What each tool does, in plain words, and what a person should check: [For archiv
 
 ## The pilot
 
-| When                           | What                                                                                                                                                                                                                 | Who        |
-|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
-| 4 November 2026                | the release set of [#77](https://github.com/ufal/atrium-project/issues/77), the pilot's starting point                                                                                                               | ÚFAL       |
-| 12 November 2026               | ARÚP's output contract: the route, the record and the paradata for the pilot                                                                                                                                         | ARÚP, ÚFAL |
-| 28 November 2026               | the 2.0.0-beta releases of the six tools: the route, record schema 2.0 and paradata 3.0 ([#84](https://github.com/ufal/atrium-project/issues/84))                                                                    | ÚFAL       |
-| 30 November – 18 December 2026 | AMČR's pipeline assembled in Docker Compose, step by step ([aiscr-docs-pipeline#15](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/15))                                                                      | AMČR       |
-| 2 December 2026                | the 2.0.1-beta releases of the six tools: a failed or incomplete step fails the job ([#84](https://github.com/ufal/atrium-project/issues/84))                                                                        | ÚFAL       |
-| 13 December 2026               | ARÚP's answers on [#84](https://github.com/ufal/atrium-project/issues/84#issuecomment-7677181580): up to three terms a line, physical page numbers, the stored record's bytes, the original's name from the workflow | ARÚP       |
-| December 2026                  | the 2.1.0-beta releases of the six tools: experiments on `research` branches, up to three vocabulary terms a line, paradata merged per distribution, ARÚP's answers of 13 December                                   | ÚFAL       |
-| January 2027                   | about 15 real office reports from ARÚP for digital-convert; a rotated and a cropped page checked against the open ATR once it is connected                                                                           | ARÚP, ÚFAL |
-| December 2026 – January 2027   | the AMČR pilot: the chain assembled step by step, each step with the release proven when it joins                                                                                                                    | AMČR       |
-| February 2027                  | the move to AMČR's cluster: acceptance there, one result row per service, and the run through the assembled chain that `doc-schema-v2` waits for                                                                     | AMČR, ÚFAL |
+| When                           | What                                                                                                                                                                                                                                                                                                                          | Who        |
+|--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| 4 November 2026                | the release set of [#77](https://github.com/ufal/atrium-project/issues/77), the pilot's starting point                                                                                                                                                                                                                        | ÚFAL       |
+| 12 November 2026               | ARÚP's output contract: the route, the record and the paradata for the pilot                                                                                                                                                                                                                                                  | ARÚP, ÚFAL |
+| 28 November 2026               | the 2.0.0-beta releases of the six tools: the route, record schema 2.0 and paradata 3.0 ([#84](https://github.com/ufal/atrium-project/issues/84))                                                                                                                                                                             | ÚFAL       |
+| 30 November – 18 December 2026 | AMČR's pipeline assembled in Docker Compose, step by step ([aiscr-docs-pipeline#15](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/15))                                                                                                                                                                               | AMČR       |
+| 2 December 2026                | the 2.0.1-beta releases of the six tools: a failed or incomplete step fails the job ([#84](https://github.com/ufal/atrium-project/issues/84))                                                                                                                                                                                 | ÚFAL       |
+| 13 December 2026               | ARÚP's answers on [#84](https://github.com/ufal/atrium-project/issues/84#issuecomment-7677181580): up to three terms a line, physical page numbers, the stored record's bytes, the original's name from the workflow                                                                                                          | ARÚP       |
+| December 2026                  | the 2.1.0-beta releases of the six tools: experiments on `research` branches, up to three vocabulary terms a line, paradata merged per distribution, ARÚP's answers of 13 December                                                                                                                                            | ÚFAL       |
+| 16 December 2026               | the 15 reports through digital-convert, the open ATR and the assembled chain on the cluster: the rotated and cropped pages checked; the faults it found (NameTag's tokens, a table cell's line break, rotation and UserUnit in digital-convert, the November route's paradata) fixed on `test`                                |
+| 17 December 2026               | ARÚP's answers on [aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22) and [#84](https://github.com/ufal/atrium-project/issues/84): figure pages not forced in the pilot, the UserUnit applied once in the record, missing boxes declared in docproc 1.1, the assemble step as a shared module |
+| January 2027                   | about 15 real office reports from ARÚP for digital-convert                                                                                                                                                                                                                                                                    |
+| December 2026 – January 2027   | the AMČR pilot: the chain assembled step by step, each step with the release proven when it joins                                                                                                                                                                                                                             | AMČR       |
+| February 2027                  | the move to AMČR's cluster: acceptance there, one result row per service, and the run through the assembled chain that `doc-schema-v2` waits for                                                                                                                                                                              | AMČR, ÚFAL |
 
 The handover, the runbooks and the contacts: [Production pilot](pilot.md).
 
 ## What the tools depend on
 
-- **The ATR**, AIS CR's text-recognition service, reads the scanned pages; a document with any page that
-  needs it goes through it whole.
+- **The ATR**, AIS CR's text-recognition service, reads the scanned pages. Under the November agreement a
+  document with any page that needs it goes through it whole; under the docproc 1.1 draft the pipeline stores one
+  source per page, the ATR's for the forced pages, assembled by the shared `atrium_assemble.py`. ÚFAL has confirmed
+  1.1; it waits for the ATR's confirmation
+  ([aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22)).
 - **LINDAT's public services** (UDPipe, NameTag, translation) have no service-level agreement. A
   deployment can run its own copies instead. Until their terms are settled
   ([#78](https://github.com/ufal/atrium-project/issues/78)), AMČR does not publish outputs made through
@@ -72,7 +77,9 @@ The handover, the runbooks and the contacts: [Production pilot](pilot.md).
   the translator (its default backend) and nlp-enrich (UDPipe, NameTag) call, are still open
   ([#78](https://github.com/ufal/atrium-project/issues/78)).
 - **`doc-schema-v2`**, the record schema 2.0 as a published tag, is tagged only once the pilot has proven it
-  end to end; until then the published record schema is `doc-schema-v1`.
+  end to end: after the next releases of the six tools, a complete run through the assembled chain with them
+  ([#84](https://github.com/ufal/atrium-project/issues/84), 17 December). Until then the published record schema
+  is `doc-schema-v1`.
 - **Parked during the AMČR pilot**, not part of the pipeline or the services: decision models
   ([their formats](contracts/schemas.md#decision-model-formats),
   [#83](https://github.com/ufal/atrium-project/issues/83)), Galaxy work beyond the wrappers handed to DARIAH,
@@ -87,6 +94,10 @@ The handover, the runbooks and the contacts: [Production pilot](pilot.md).
   model run inside it; each has an image built locally, not published.
 - **The document-understanding benchmark**, which compares off-the-shelf models with these tools, is deferred
   until after the pilot ([#22](https://github.com/ufal/atrium-project/issues/22)).
+- **Text inside figures on scanned pages**: the ATR reads a plan or a photo as a figure and returns no text from
+  inside it. ARÚP asked how much that loses and whether the ATR can read it
+  ([aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22), 17 December); it does not
+  change the December pilot.
 
 ## Sources
 

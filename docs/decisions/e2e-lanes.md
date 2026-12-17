@@ -15,6 +15,16 @@ a quote are as of when it was written; the workflow is the authority on what hol
 What each lane proves, and its gaps, is in the responsibility map of [`ci_policy.md`](../ci_policy.md);
 the image side of both lanes is in [`docker-tool-reusable.md`](docker-tool-reusable.md).
 
+## 2026-12-17 — one schema for every input: missing geometry declared (ARUP-CAS/aiscr-docs-pipeline#21)
+
+**Decision.** Both lanes hold every docproc to digital-convert's verbatim copy of the draft at `7ce06fc`, text-only
+inputs and office documents included: `docproc_assert.py` loses `--flow-schema`, and the digital lane passes one
+`--schema`. **Why.** On 17 December ARÚP made missing geometry explicit instead of optional: a page's size is all of
+`width`, `height` and `coordinateUnit` or none; a page without size has no box; a block without a box declares
+`bboxPrecision: absent`. digital-convert writes that and dropped `docproc.flow.schema.json`. **Consequence.**
+`rich.docx`'s framed note (no box) validates because it says `absent`; a block that omits its box silently fails the
+lane, as on every PDF.
+
 ## 2026-12-15 — the caption check allows for OCR (ARUP-CAS/aiscr-docs-pipeline#22)
 
 **Decision.** `docproc_assemble.caption_found` holds a digital caption's first line as read when it occurs in the

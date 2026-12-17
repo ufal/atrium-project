@@ -113,7 +113,9 @@ English metadata.
   general multilingual OntoNotes model, not an archaeological one, so its entity types are general.
 * **LINDAT is required.** Every run sends the text to LINDAT's UDPipe 2 and NameTag 3, or to the instances
   `UDPIPE_URL` and `NAMETAG_URL` name; there is no local fallback. Without them a run stops after its retries,
-  about a minute, and the service answers 502 or 504. Nothing partial is returned.
+  about a minute, and the service answers 502 or 504. Nothing partial is returned. A long document goes to UDPipe in
+  chunks of about 900 words and to NameTag in requests of whole sentences under 1 MB (`NAMETAG_CHUNK_BYTES`; LINDAT
+  refused a whole report's 3.8 MB on 16 December), both annotated in full and noted as `split` in the paradata.
 * **Word positions are estimates.** A record has line boxes at best, so its word boxes are shared out from the line
   geometry. A line whose box is only its block's, ATR text without line breaks, gets no coordinates, and the TEITOK
   header says how many.

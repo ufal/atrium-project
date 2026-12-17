@@ -148,7 +148,10 @@ answer, which carry that paradata; the bare XML answer, the default for a direct
 
 * **A record-level job of the AMČR pilot.** When a record is archived, its metadata is translated
   into `metadata-en`, with the field list AMČR sends; AMČR's pipeline adds the job type
-  (ARUP-CAS/aiscr-docs-pipeline#13). It is not a stage of the document chain.
+  (ARUP-CAS/aiscr-docs-pipeline#13). It is not a stage of the document chain. Its backend for the pilot, the
+  `ct2` model run inside it or LINDAT, is chosen when metadata translation joins the pilot
+  ([#77](https://github.com/ufal/atrium-project/issues/77), 17 December), with LINDAT's terms
+  ([#78](https://github.com/ufal/atrium-project/issues/78)).
 * **Automated translations** step of the AMČR text workflow
   [`0xSpVP`](https://marketplace.sshopencloud.eu/workflow/0xSpVP), where it translates AMČR
   metadata records.
