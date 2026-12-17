@@ -620,14 +620,14 @@ jobs:
           PY
           actions work/api/scan_page.mixed.json
 
-          # A text-only input (atrium-digital-convert#9): extracted as it is, no geometry, no ATR,
-          # and built into a born-digital record.
+          # A text-only input (atrium-digital-convert#9): extracted as it is, no geometry (declared
+          # absent, aiscr-docs-pipeline#21), no ATR, and built into a born-digital record.
           code=$(MEDIA=text/csv reformat work/api/sample_csv.json work/digital_in/sample.csv \
             -F "document_json=@work/doc_json/sample-csv.seed.json;type=application/json")
           expect 200 "" work/api/sample_csv.json "$code"
           handed_over work/api/sample_csv.json no
           part work/api/sample_csv.json docproc work/api/sample_csv.docproc.json
-          python tools/e2e/docproc_assert.py work/api/sample_csv.docproc.json --unassembled --schema "$FLOW_SCHEMA" \
+          python tools/e2e/docproc_assert.py work/api/sample_csv.docproc.json --unassembled --schema "$SCHEMA" \
             --expect-atr-pages none --expect-figure-pages none
           code=$(build work/api/sample_csv.record.json work/api/sample_csv.docproc.json \
             -F "document_json=@work/doc_json/sample-csv.seed.json;type=application/json")

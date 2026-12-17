@@ -4891,3 +4891,22 @@ candidates are six `.3` releases carrying #6's step 1.
 * **The tools:** each re-vendors `atrium_assemble.py` and its test, with the `ruff.toml` lines, in its own
   `test-schema-adapt`; the pins move with `scripts/pin_hub_reusables.py` once this pull request merges and `v1`
   moves.
+
+## 2026-12-17 (second round) — #122's checks: a race with the tools' `:test`, and a flow schema left behind
+
+* **Run 50066198916 (`digital-branch`, `8e3341d`):** `rich.docx`'s block 8 failed `'bbox' is a required property`.
+  A race, not a defect: the lane pulled `:test` at 13:40:18; digital-convert#51 promoted its image at 13:40:34 and
+  ocr-postprocess#42 at 13:43, so the lane ran both pre-merge images against the `7ce06fc` schema it read from
+  digital-convert's `test`. On `140a45a` the step passed.
+* **Run 50066198921 (Hub Self-Check, `8e3341d`):** `test_ruff_toml_prose_count_matches_the_manifest` read
+  page-classification's `test` (27 files) before page-classification#102 merged (29); green on `140a45a`. A
+  `siblings:<branch>` label lets a hub pull request read its siblings' branch instead of `test`.
+* **Run 50078486214 (`digital-branch`, `140a45a`):** the services step died at `sample.csv` on `FLOW_SCHEMA: unbound
+  variable`, the one use of the dropped variable that `fc8b2b8` missed. Fixed: `--schema "$SCHEMA"`.
+* **Guard:** `tests/test_workflow_shell_vars.py`: every upper-case variable a hub workflow's `run:` body expands is
+  set by an `env:`, by the body or by an earlier step's `$GITHUB_ENV` line. actionlint and ShellCheck take such a
+  name for the runner's and say nothing. It fails on `140a45a` with exactly `$FLOW_SCHEMA`.
+* **Checked:** both lane steps replayed locally, the two tools' merged `test` standing in for their `:test` images:
+  the born-digital cases (141 checks) and the services step (84 checks, `sample.csv` and the wrong digest included)
+  pass; on `140a45a` the replay stops where the run did (`FLOW_SCHEMA: unbound variable`). `tests/` 925 passed;
+  ruff clean. **Not pushed.**
