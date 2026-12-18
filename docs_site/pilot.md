@@ -60,14 +60,23 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
   rotated and cropped pages were checked against it on 16 December: both in points with the UserUnit applied,
   and text set upright before a `/Rotate` read in the order it was set
   ([atrium-project#84](https://github.com/ufal/atrium-project/issues/84)). The open ATR (`91214a1`) still reverses
-  the word order of a text-layer page turned by `/Rotate` 180 or 270; a fix is proposed to the ATR. On a scanned
-  page the ATR reads a plan or a photo as a `figure` and returns no text from inside it (labels, lettering); how
-  much that loses is being measured
+  the word order of a text-layer page turned by `/Rotate` 180 or 270; the fix is proposed in
+  [ARUP-CAS/aiscr-atr#9](https://github.com/ARUP-CAS/aiscr-atr/pull/9). The ATR reads a plan or a photo as a
+  `figure` and returns no text from inside it (labels, lettering): on the cluster runs of 16 and 18 December its
+  answer lacked 19 % and 32 % of the words digital-convert found inside figures on pages it read from the text
+  layer, and nearly all on the few it read by OCR
   ([ARUP-CAS/aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22)). The open ATR
   renders a large plan page at a lower DPI (`max_page_pixels`) and says so in its paradata, which is accepted and
-  kept on record; when its recognizer still runs out of tokens on one block (`recognition_incomplete`) the whole
-  document fails, and the message names no page. On the cluster run of 16 December, reading only the forced pages,
-  cut out of the PDF, took 62 % less ATR time over 12 reports than whole PDFs, with the same text.
+  kept on record; when its recognizer still runs out of tokens on one block (`recognition_incomplete`, seen on
+  drawing sheets and a noisy scan) the whole document fails, and the message names no page. A garbled text layer
+  that the ATR reads itself can bring control characters into a line; ocr-postprocess then fails the record and
+  names the page and block
+  ([ufal/atrium-ocr-postprocess#44](https://github.com/ufal/atrium-ocr-postprocess/pull/44)). Reading only the
+  forced pages took 62 % less ATR time over 12 reports on 16 December (the pages cut out of the PDF) and 54 % less
+  over 14 on 18 December (the ATR's `pages`, proposed in
+  [ARUP-CAS/aiscr-atr#7](https://github.com/ARUP-CAS/aiscr-atr/pull/7)), with the same layout. The text differs on
+  some pages, but no more often than between two whole-PDF calls: the recognizer gives a different text on about
+  15 % of the pages from one call to the next.
 - **translator** needs the field list with each metadata request (`xpaths`); without it the request is
   refused (422, `cause: missing_xpaths`) from release 2.0.0-beta. It refuses a language pair its backend has
   no model for (422, `cause: unsupported_language_pair`) rather than routing it through another language.

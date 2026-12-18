@@ -126,9 +126,11 @@ step: `fixtures/chain/CTX000000003/merged/` in the hub.
   produce byte-identical output, so a crate can be diffed and committed.
 * **`datePublished` is derived, not stamped.** It is the newest run's end time, cut to a date — never the
   export clock. Without paradata there is no run, and it reads `1970-01-01`.
-* **Identifiers are stable.** A run is its `run_uuid`, a tool its release page (an unreleased build: the commit
-  that ran), a distribution version its
-  name and SHA-512; the exporter mints none of them.
+* **Identifiers are stable.** A run is its `run_uuid`, a tool its release page (an unreleased build whose version
+  names its commit: that commit; any other development version: its repository), a distribution version its
+  name and SHA-512; the exporter mints none of them. The version is the one in the tool's `para_config.txt`, so a
+  build from a default branch between two releases, which still carries the last release's version, is named as
+  that release: only a run at a release's tag shows what that release does.
 * **It names no local path.** Inputs and outputs are distributions, never file paths or SHA-256 `ni:` URIs.
 * **Controlled values become resolvable terms**, under the [SKOS URIs](skos.md#how-a-uri-is-minted).
 * **It is validated.** The hub's CI runs the RO-Crate validator on the module's sample crates (the job

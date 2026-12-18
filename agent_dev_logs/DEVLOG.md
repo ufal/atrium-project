@@ -1,6 +1,6 @@
 # 📓 atrium-project — agent_dev_logs/DEVLOG.md (timeline index)
-> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `0ba471d` (`v1`, 12-04, several vocabulary terms a line), which all six tools call by commit; `main` = `test` = `012021d` (#105). The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-14 (#84: ARÚP's answers of 13 December mapped and built in all seven; not pushed), at the end of the file (this file is not in date order)._
-> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: `digests/project_state_0612.md` (prior: `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
+> _Hub/planning repo. 18 open issues (#4, #6, #10, #13, #15, #16, #17, #22, #24, #40, #56, #66, #67, #77, #78, #79, #83, #84); #72 and #81 closed 11-16. The starting set of the pilot phase (11-04, #77): page-classification v1.12.3, ocr-postprocess v1.15.3, nlp-enrich v1.3.3, digital-convert v1.4.4, keyword-extract v1.6.4, translator v1.7.5-beta. Released since, the starting set unchanged: ocr-postprocess v1.15.4, nlp-enrich v1.3.4, digital-convert v1.4.5 and v1.4.7, keyword-extract v1.6.5, page-classification v1.13.0 and v1.14.2, translator v1.7.8-beta; and on 11-28 all six as **v2.0.0-beta** (record 2.0; digital-convert `27f94a5`, ocr-postprocess `6008e0c`, page-classification `9d5f4b8`, nlp-enrich `328da74`, translator `a2559aa`, keyword-extract `e93cc67`), each on its `test` head, which its default branch equals; then **v2.0.1-beta** (12-02) and **v2.0.2-beta** (12-04). On 12-06 the research split merged in all seven (each tool's experiments on its `research` branch, which takes files from `test` at each tag release; 2.1.0-beta not yet tagged). Hub workflows pinned to `4b1c8f8` (`v1`, 12-16, #121), which all six tools call by commit; `main` = `test` = `9fafeb1` (#122, 12-17); 2.1.0-beta tagged 12-15. The `v*` tag ruleset is on all six (10-29); freeze tag `doc-schema-v1` = `544298b` (#54), not covered by any hub ruleset. Latest entry: 2026-12-18 (#84: the merged round through the chain; the ATR's pull requests; comments drafted), at the end of the file (this file is not in date order)._
+> _Per-issue detail: `digests/{id}.digest.md` · `plans/{id}.plan.md` (#84: `84.*` since 11-16; the CAA manuscript checked: `digests/13.findings.md`) · `issues/` exports (source of truth). Pairs of closed issues removed 2026-11-19: #51, #72, #81, #82; kept: #18, #31, #32, #53, #55, #57 (cited elsewhere). Cross-repo snapshot: (prior: `project_state_1712.md`, `project_state_0612.md`, `project_state_2811.md`, `project_state_1911.md`, `project_state_1111.md`, `project_state_0411.md`, `project_state_3009.md`, `project_state_2609.md`, `project_state_0709.md`, `project_state_3007.md`, `project_state_0208.md`, `project_state_2207.md`, `project_state_1307.md`, `project_state_2706.md`)._
 
 ## 2026-03-13
 - **#4 SSH Open Marketplace records** — Opened by stranak: create SSHOMP records for every tool in our workflows (UDPipe ✅,
@@ -4910,3 +4910,26 @@ candidates are six `.3` releases carrying #6's step 1.
   the born-digital cases (141 checks) and the services step (84 checks, `sample.csv` and the wrong digest included)
   pass; on `140a45a` the replay stops where the run did (`FLOW_SCHEMA: unbound variable`). `tests/` 925 passed;
   ruff clean. **Not pushed.**
+
+## 2026-12-18 — #84: the merged round through the chain; the ATR's pull requests; heads-up comments drafted
+
+* **Merged since 12-17's entry:** #122 (`9fafeb1`) and the six tools' `test-schema-adapt` (12-17); digital-convert's
+  `research` synced (#52); ocr-postprocess#43, #44 (12-18). `v1` is still `4b1c8f8`. K4TEL opened
+  ARUP-CAS/aiscr-atr#7 (the 1.1 writer, `pages`), #8 (boxes clipped), #9 (rotated word order) on 12-17; none reviewed.
+* **Cluster runs 7696912 and 7700792** (12-18): R1 takes 13 of 15 AMČR reports through the record contract, R5 12, R4
+  10 of 13 mixed, the samples all; 44 records pass paradata and the contract. The stops: the ATR (one page fails a
+  report: recognition loops, `forced_page_empty`) and ocr-postprocess#44's guard (the ATR's control characters on
+  CTX202000362). T4, T5 and Q1 measured. [`digests/84.digest.md`](digests/84.digest.md) and
+  [`digests/docproc-1.1.digest.md`](digests/docproc-1.1.digest.md), sections "2026-12-18".
+* **Found for the hub:** the crates of a run from `test` name each tool's last release (`para_config.txt`); the rule
+  "an unreleased build: its commit" in the RO-Crate docs said otherwise. RECOMMENDED `ro-crate-1.2_57.1` on the job
+  crate's one-item `result` lists (the shared writer; next round). A `pages` answer fails H5 alone (T6, after
+  aiscr-atr#7). No fixture changes: the ATR stand-in and H5 follow the ATR as merged (`91214a1`).
+* **Docs** (one pull request into `test`): `docs_site/pilot.md` (the 16 December cut-out claimed the same text; the
+  figure-text counts; `pages`; the control-character guard; aiscr-atr#9), `docs_site/status.md` (the 18 December row,
+  three rows without "Who", figure text measured, the ATR's pull requests), `docs_site/contracts/rocrate.md` and
+  `docs/rocrate_export.md` (a build between releases is named as the last release).
+* **Logs:** 84 digest and plan (Q27–Q29 for the meeting), docproc-1.1 digest and plan (T6), `project_state_1812.md`.
+* **The user's decisions (12-18):** the ATR changes only through pull requests, nothing new before #7–#9 merge;
+  results archives only when needed, the comments carry the findings; logs-only archives need no PR description.
+* **Not pushed.**
