@@ -285,6 +285,10 @@ sample paradata (the versions are illustrative) it reads:
   build whose version names its commit (`git-<sha>`, `0.1.0.dev0+<sha>`) is the code at that commit,
   `<repository>/tree/<sha>`, and any other development version is its repository, never a release page that does
   not exist (aiscr-docs-pipeline#13). It carries `version` (never `softwareVersion`) and its authors as `creator`.
+  The version is `para_config.txt`'s `[tool] version`: a build from a default branch after a release keeps that
+  release's version until the next one is cut, and is named as that release. The cluster chain run of 18 December
+  ran every tool 3 to 7 commits after `v2.1.0-beta` and its crates named `v2.1.0-beta`; a run that is to show what a
+  release does runs at its tag ([#84](https://github.com/ufal/atrium-project/issues/84)).
 * **`containerImage`** is the image the service runs as (`ATRIUM_RUNNER_IMAGE`).
 * **`object`** is what the call read and **`result`** what it wrote, each a distribution by name
   and SHA-512 (§4.2), from the paradata `inputs` and `outputs`. The record's result carries
