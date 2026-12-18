@@ -68,7 +68,7 @@ Each runbook has a **Known limits** section. These are the ones a pilot user mee
   ([ARUP-CAS/aiscr-docs-pipeline#22](https://github.com/ARUP-CAS/aiscr-docs-pipeline/issues/22)). The open ATR
   renders a large plan page at a lower DPI (`max_page_pixels`) and says so in its paradata, which is accepted and
   kept on record; when its recognizer still runs out of tokens on one block (`recognition_incomplete`, seen on
-  drawing sheets and a noisy scan) the whole document fails, and the message names no page. A garbled text layer
+  drawing sheets and a noisy scan) the whole document fails at the first such page, which the message names. A garbled text layer
   that the ATR reads itself can bring control characters into a line; ocr-postprocess then fails the record and
   names the page and block
   ([ufal/atrium-ocr-postprocess#44](https://github.com/ufal/atrium-ocr-postprocess/pull/44)). Reading only the
